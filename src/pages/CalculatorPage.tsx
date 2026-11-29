@@ -1,13 +1,242 @@
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
+import SectionCard from "../components/calculator/SectionCard";
+import PreviewPanel from "../components/calculator/PreviewPanel";
+import RecipeInfoSection from "../components/calculator/RecipeInfoSection";
+import SizesSection from "../components/calculator/SizesSection";
+import type { SizesRecipe } from "../types/recipe.types";
+import PartsSection from "../components/calculator/PartsSection";
+
+const sections = [
+    { id: "sec1", number: 1, title: "Receptinformation" },
+    { id: "sec2", number: 2, title: "Ljus och behållare" },
+    { id: "sec3", number: 3, title: "Lager och dekorationer" },
+    { id: "sec4", number: 4, title: "Ingredienser" },
+    { id: "sec5", number: 5, title: "Vekar" },
+    { id: "sec6", number: 6, title: "Material, kostnader och pris" },
+];
 
 function CalculatorPage() {
+    const [recipeName, setRecipeName] = useState("");
+    const [recipeNotes, setRecipeNotes] = useState("");
+
+    const [sizesRecipe, setSizesRecipe] = useState<SizesRecipe>({
+        calculationMode: "perCandle",
+        totalMass: "",
+        sizes: [
+            {
+                id: crypto.randomUUID(),
+                name: "Storlek A",
+                quantity: "",
+                containerId: null,
+                fillPercentage: "90",
+                weightPerCandle: "",
+                manualWeightTotalMode: null,
+                fragrancePercentage: "8",
+                parts: [],
+            },
+        ],
+    });
+
+    const [selectedSizeId, setSelectedSizeId] = useState(
+        () => sizesRecipe.sizes[0]?.id ?? "",
+    );
+
+    // Se till att en befintlig storlek alltid är vald.
+    useEffect(() => {
+        const selectedSizeExists = sizesRecipe.sizes.some(
+            (size) => size.id === selectedSizeId,
+        );
+
+        if (!selectedSizeExists) {
+            setSelectedSizeId(sizesRecipe.sizes[0]?.id ?? "");
+        }
+    }, [sizesRecipe.sizes, selectedSizeId]);
+
+    const [openSections, setOpenSections] = useState<Record<number, boolean>>({
+        1: true,
+        2: false,
+        3: false,
+        4: false,
+        5: false,
+        6: false,
+    });
+
+    const toggleSection = (number: number) => {
+        setOpenSections((current) => ({
+            ...current,
+            [number]: !current[number],
+        }));
+    };
+
+    const openNextSection = (number: number) => {
+        const nextNumber = number + 1;
+
+        setOpenSections((current) => ({
+            ...current,
+            [number]: false,
+            [nextNumber]: true,
+        }));
+
+        requestAnimationFrame(() => {
+            document.getElementById(`sec${nextNumber}`)?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+        });
+    };
+
+    const totalCandles = sizesRecipe.sizes.reduce(
+        (total, size) => total + (Number(size.quantity) || 0),
+        0,
+    );
+
+    const sizesSummary = `${sizesRecipe.sizes.length} ${sizesRecipe.sizes.length === 1 ? "storlek" : "storlekar"
+        } · ${totalCandles} ljus`;
+
+    const sizesComplete = sizesRecipe.sizes.every((size) => {
+        const quantity = Number(size.quantity);
+        const fill = Number(size.fillPercentage);
+
+        return (
+            quantity > 0 &&
+            Boolean(size.containerId) &&
+            fill >= 1 &&
+            fill <= 100
+        );
+    });
+
     return (
-        <section>
-            <PageHeader
-                title="Receptkalkylator"
-                description="Skapa dina ljussrecept" />
+        <section className="pb-[120px] lg:pb-10">
+            <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                    <PageHeader
+                        title="Receptkalkylator"
+                        description="Fyll i sektionerna uppifrån och ned. Förhandsvisningen räknas om direkt."
+                    />
+
+                    <p className="mt-2 text-xs text-[#6B625A]">
+                        Fält med{" "}
+                        <span className="font-semibold text-[#9B6257]">*</span>{" "}
+                        krävs för att spara receptet som Ej testat. Utkast sparas ändå.
+                    </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 lg:justify-end">
+                    <span className="rounded-full bg-[#E9D6B6] px-3 py-1 text-xs font-semibold text-[#5C4630]">
+                        Utkast
+                    </span>
+
+                    <div
+                        role="status"
+                        aria-live="polite"
+                        className="flex items-center gap-2 text-sm font-semibold text-[#3F5434]"
+                    >
+                        <span className="h-2 w-2 rounded-full bg-[#3F5434]" />
+                        Utkast sparat [tid]
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
+                <div className="flex flex-col gap-3 lg:gap-4">
+                    {sections.map((section) => (
+                        <SectionCard
+                            key={section.id}
+                            id={section.id}
+                            number={section.number}
+                            title={section.title}
+                            summary={
+                                section.number === 1
+                                    ? recipeName.trim() || "Receptnamn ej angivet"
+                                    : section.number === 2
+                                        ? sizesSummary
+                                        : section.number === 3
+                                            ? `${sizesRecipe.sizes.reduce(
+                                                (total, size) => total + size.parts.length,
+                                                0,
+                                            )} delar`
+                                            : "Ej påbörjad"
+                            }
+                            status={
+                                section.number === 1
+                                    ? recipeName.trim()
+                                        ? "done"
+                                        : "neutral"
+                                    : section.number === 2
+                                        ? sizesComplete
+                                            ? "done"
+                                            : "neutral"
+                                        : section.number === 3
+                                            ? sizesRecipe.sizes.every((size) =>
+                                                size.parts.every(
+                                                    (part) => Number(part.amount) > 0,
+                                                ),
+                                            ) &&
+                                                sizesRecipe.sizes.some(
+                                                    (size) => size.parts.length > 0,
+                                                )
+                                                ? "done"
+                                                : "neutral"
+                                            : "neutral"
+                            }
+                            open={openSections[section.number]}
+                            onToggle={() => toggleSection(section.number)}
+                            onNext={
+                                section.number < 6
+                                    ? () => openNextSection(section.number)
+                                    : undefined
+                            }
+                            nextLabel={sections[section.number]?.title}
+                            isLast={section.number === 6}
+                        >
+                            {section.number === 1 ? (
+                                <RecipeInfoSection
+                                    name={recipeName}
+                                    notes={recipeNotes}
+                                    onNameChange={setRecipeName}
+                                    onNotesChange={setRecipeNotes}
+                                />
+                            ) : section.number === 2 ? (
+                                <SizesSection
+                                    recipe={sizesRecipe}
+                                    onRecipeChange={setSizesRecipe}
+                                />
+                            ) : section.number === 3 ? (
+                                <PartsSection
+                                    recipe={sizesRecipe}
+                                    onRecipeChange={setSizesRecipe}
+                                    selectedSizeId={selectedSizeId}
+                                    setSelectedSizeId={setSelectedSizeId}
+                                />
+                            ) : (
+                                <p className="text-sm text-[#6B625A]">
+                                    Formuläret byggs i nästa steg.
+                                </p>
+                            )}
+                        </SectionCard>
+                    ))}
+                </div>
+
+                <div className="lg:sticky lg:top-6 lg:self-start">
+                    <PreviewPanel />
+                </div>
+            </div>
+
+            <a
+                href="#forhandsvisning"
+                className="fixed bottom-4 left-4 right-4 z-50 flex min-h-[52px] items-center justify-between rounded-[14px] bg-[#8C6843] px-5 text-[15px] font-semibold text-[#FAF7F2] shadow-[0_6px_18px_rgba(52,45,38,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6843] lg:hidden"
+            >
+                <span>Visa förhandsvisning</span>
+
+                <span className="flex items-center gap-2">
+                    – totalt
+                    <ChevronDown size={18} aria-hidden="true" />
+                </span>
+            </a>
         </section>
-    )
+    );
 }
 
 export default CalculatorPage;
