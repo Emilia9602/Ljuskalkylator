@@ -4,6 +4,23 @@ export type PartType = "layer" | "decoration";
 
 export type PartUnit = "pct" | "g";
 
+export type IngredientUnit = "pct" | "g";
+
+export type FragranceMode = "pct" | "g" | "auto";
+
+export interface PartWax {
+    id: string;
+    materialId: string | null;
+    ratio: string;
+}
+
+export interface PartDye {
+    id: string;
+    materialId: string | null;
+    amount: string;
+    unit: IngredientUnit;
+}
+
 export interface CandlePart {
     id: string;
     name: string;
@@ -12,6 +29,14 @@ export interface CandlePart {
     unit: PartUnit;
     sourceTemplateId: string | null;
     sourceTemplateName: string | null;
+
+    // Ingredienser
+    wax: PartWax[];
+    dyes: PartDye[];
+
+    // Doftfördelning
+    fragranceValue: string;
+    fragranceMode: FragranceMode;
 }
 
 export interface CandleSize {
@@ -30,4 +55,8 @@ export interface SizesRecipe {
     calculationMode: CalculationMode;
     totalMass: string;
     sizes: CandleSize[];
+
+    // Gemensamma doftinställningar för receptet
+    hasFragrance: boolean;
+    fragranceMaterialId: string | null;
 }

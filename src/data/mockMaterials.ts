@@ -1,8 +1,27 @@
+
 export interface MockContainer {
     id: string;
     name: string;
     volume: number | null;
     price: number;
+    archived: boolean;
+}
+
+export interface MockWax {
+    id: string;
+    name: string;
+    archived: boolean;
+}
+
+export interface MockFragrance {
+    id: string;
+    name: string;
+    archived: boolean;
+}
+
+export interface MockDye {
+    id: string;
+    name: string;
     archived: boolean;
 }
 
@@ -26,6 +45,50 @@ export const mockContainers: MockContainer[] = [
         name: "Glasburk, utan registrerad volym",
         volume: null,
         price: 14,
+        archived: false,
+    },
+];
+
+export const mockWaxes: MockWax[] = [
+    {
+        id: "sojavax",
+        name: "Sojavax",
+        archived: false,
+    },
+    {
+        id: "paraffin",
+        name: "Paraffin",
+        archived: false,
+    },
+    {
+        id: "gelevax",
+        name: "Gelvax",
+        archived: false,
+    },
+];
+
+export const mockFragrances: MockFragrance[] = [
+    {
+        id: "golden-amber",
+        name: "Golden Amber",
+        archived: false,
+    },
+    {
+        id: "rabarber",
+        name: "Rabarber",
+        archived: false,
+    },
+];
+
+export const mockDyes: MockDye[] = [
+    {
+        id: "rosa",
+        name: "Rosa",
+        archived: false,
+    },
+    {
+        id: "bla",
+        name: "Blå",
         archived: false,
     },
 ];

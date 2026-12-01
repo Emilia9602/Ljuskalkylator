@@ -7,6 +7,7 @@ import RecipeInfoSection from "../components/calculator/RecipeInfoSection";
 import SizesSection from "../components/calculator/SizesSection";
 import type { SizesRecipe } from "../types/recipe.types";
 import PartsSection from "../components/calculator/PartsSection";
+import IngredientsSection from "../components/calculator/IngredientsSection";
 
 const sections = [
     { id: "sec1", number: 1, title: "Receptinformation" },
@@ -24,6 +25,8 @@ function CalculatorPage() {
     const [sizesRecipe, setSizesRecipe] = useState<SizesRecipe>({
         calculationMode: "perCandle",
         totalMass: "",
+        hasFragrance: true,
+        fragranceMaterialId: null,
         sizes: [
             {
                 id: crypto.randomUUID(),
@@ -42,6 +45,8 @@ function CalculatorPage() {
     const [selectedSizeId, setSelectedSizeId] = useState(
         () => sizesRecipe.sizes[0]?.id ?? "",
     );
+
+    const [openPanels, setOpenPanels] = useState<Record<string, boolean>>({});
 
     // Se till att en befintlig storlek alltid är vald.
     useEffect(() => {
@@ -68,6 +73,30 @@ function CalculatorPage() {
             ...current,
             [number]: !current[number],
         }));
+    };
+
+    const openIngredients = (sizeId: string, partId: string) => {
+        setSelectedSizeId(sizeId);
+
+        setOpenSections((current) => ({
+            ...current,
+            3: false,
+            4: true,
+        }));
+
+        setOpenPanels((current) => ({
+            ...current,
+            [partId]: true,
+        }));
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                document.getElementById(`ing-${partId}`)?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                });
+            });
+        });
     };
 
     const openNextSection = (number: number) => {
@@ -209,6 +238,16 @@ function CalculatorPage() {
                                     onRecipeChange={setSizesRecipe}
                                     selectedSizeId={selectedSizeId}
                                     setSelectedSizeId={setSelectedSizeId}
+                                    openIngredients={openIngredients}
+                                />
+                            ) : section.number === 4 ? (
+                                <IngredientsSection
+                                    recipe={sizesRecipe}
+                                    onRecipeChange={setSizesRecipe}
+                                    selectedSizeId={selectedSizeId}
+                                    setSelectedSizeId={setSelectedSizeId}
+                                    openPanels={openPanels}
+                                    setOpenPanels={setOpenPanels}
                                 />
                             ) : (
                                 <p className="text-sm text-[#6B625A]">
