@@ -8,6 +8,19 @@ export type IngredientUnit = "pct" | "g";
 
 export type FragranceMode = "pct" | "g" | "auto";
 
+export type PricingMethod = "markup" | "margin";
+
+export type CustomPriceBasis = "inclVat" | "exclVat";
+
+export interface CandlePricing {
+    method: PricingMethod;
+    markup: string;
+    margin: string;
+    vat: string;
+    customPrice: string;
+    customBasis: CustomPriceBasis;
+}
+
 export interface PartWax {
     id: string;
     materialId: string | null;
@@ -50,6 +63,7 @@ export interface CandleSize {
     fragrancePercentage: string;
     parts: CandlePart[];
     wicks: CandleWick[];
+    pricing: CandlePricing;
 }
 
 export interface SizesRecipe {

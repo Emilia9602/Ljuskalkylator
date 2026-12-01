@@ -42,8 +42,8 @@ function SectionCard({
         <section
             id={id}
             className={`overflow-hidden rounded-[18px] border bg-[#FAF7F2] shadow-[0_1px_3px_rgba(52,45,38,0.06)] transition-colors lg:rounded-[20px] ${open
-                    ? "border-[#D9BE95] lg:border-[#E6D3B4]"
-                    : "border-[#E6D3B4]"
+                ? "border-[#D9BE95] lg:border-[#E6D3B4]"
+                : "border-[#E6D3B4]"
                 }`}
         >
             <h2>
@@ -63,12 +63,12 @@ function SectionCard({
                                     : undefined
                         }
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold sm:h-[30px] sm:w-[30px] sm:text-sm ${status === "done"
-                                ? "bg-[#DCE3D0] text-[#3F5434]"
-                                : status === "warn"
-                                    ? "bg-[#F3E3DE] text-[#9B6257]"
-                                    : open
-                                        ? "bg-[#D9BE95] text-[#342D26] lg:bg-[#EFE4D2] lg:text-[#8C6843]"
-                                        : "bg-[#EFE4D2] text-[#8C6843]"
+                            ? "bg-[#DCE3D0] text-[#3F5434]"
+                            : status === "warn"
+                                ? "bg-[#F3E3DE] text-[#9B6257]"
+                                : open
+                                    ? "bg-[#D9BE95] text-[#342D26] lg:bg-[#EFE4D2] lg:text-[#8C6843]"
+                                    : "bg-[#EFE4D2] text-[#8C6843]"
                             }`}
                     >
                         {status === "done" ? (
@@ -87,8 +87,8 @@ function SectionCard({
 
                         <span
                             className={`mt-0.5 block text-[13px] ${status === "warn"
-                                    ? "font-semibold text-[#9B6257]"
-                                    : "text-[#6B625A]"
+                                ? "font-semibold text-[#9B6257]"
+                                : "text-[#6B625A]"
                                 }`}
                         >
                             {summary}
@@ -97,10 +97,10 @@ function SectionCard({
 
                     <span
                         className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-semibold lg:inline-flex ${status === "done"
-                                ? "bg-[#DCE3D0] text-[#3F5434]"
-                                : status === "warn"
-                                    ? "bg-[#F3E3DE] text-[#9B6257]"
-                                    : "bg-[#E9D6B6] text-[#5C4630]"
+                            ? "bg-[#DCE3D0] text-[#3F5434]"
+                            : status === "warn"
+                                ? "bg-[#F3E3DE] text-[#9B6257]"
+                                : "bg-[#E9D6B6] text-[#5C4630]"
                             }`}
                     >
                         {statusLabels[status]}
@@ -118,7 +118,7 @@ function SectionCard({
             {open && (
                 <div
                     id={contentId}
-                    className="flex flex-col gap-[18px] px-4 pb-4 sm:px-6 sm:pb-6"
+                    className="flex flex-col gap-[18px] px-2 pb-4 sm:px-6 sm:pb-6"
                 >
                     {children}
 
@@ -134,10 +134,16 @@ function SectionCard({
                         <button
                             type="button"
                             onClick={onNext}
-                            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border border-[#D9BE95] bg-[#FAF7F2] px-4 text-[15px] font-semibold text-[#8C6843] transition-colors hover:bg-[#FAF6EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6843] lg:hidden"
+                            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border border-[#D9BE95] bg-[#FAF7F2] px-4 py-3 text-center text-[15px] font-semibold leading-snug text-[#8C6843] transition-colors hover:bg-[#FAF6EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6843] lg:hidden"
                         >
-                            Nästa: {nextLabel}
-                            <ChevronDown size={18} aria-hidden="true" />
+                            <span className="min-w-0">
+                                Nästa: {nextLabel}
+                            </span>
+                            <ChevronDown
+                                size={18}
+                                className="shrink-0"
+                                aria-hidden="true"
+                            />
                         </button>
                     ) : null}
                 </div>

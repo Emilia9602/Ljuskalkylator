@@ -8,6 +8,7 @@ import SizesSection from "../components/calculator/SizesSection";
 import PartsSection from "../components/calculator/PartsSection";
 import IngredientsSection from "../components/calculator/IngredientsSection";
 import WicksSection from "../components/calculator/WicksSection";
+import PriceSection from "../components/calculator/PriceSection";
 import type { SizesRecipe } from "../types/recipe.types";
 
 const sections = [
@@ -46,6 +47,14 @@ function CalculatorPage() {
                         quantity: "",
                     },
                 ],
+                pricing: {
+                    method: "markup",
+                    markup: "50",
+                    margin: "30",
+                    vat: "25",
+                    customPrice: "",
+                    customBasis: "inclVat",
+                },
             },
         ],
     });
@@ -213,6 +222,35 @@ function CalculatorPage() {
             ? `${wickStats.entered} angivna vekar – receptet är inte komplett`
             : "Inga vekar angivna än";
 
+    // Status för material, kostnader och pris.
+    const pricingComplete = sizesRecipe.sizes.every((size) => {
+        const pricing = size.pricing;
+
+        if (!pricing) return false;
+
+        const methodValue = Number(
+            pricing.method === "markup"
+                ? pricing.markup
+                : pricing.margin,
+        );
+
+        const vat = Number(pricing.vat);
+        const customPrice = pricing.customPrice.trim();
+
+        const methodIsValid =
+            pricing.method === "markup"
+                ? methodValue >= 0
+                : methodValue >= 0 && methodValue < 100;
+
+        const vatIsValid = pricing.vat.trim() !== "" && vat >= 0;
+
+        const customPriceIsValid =
+            customPrice === "" ||
+            (Number(customPrice) > 0 && Number.isFinite(Number(customPrice)));
+
+        return methodIsValid && vatIsValid && customPriceIsValid;
+    });
+
     return (
         <section className="pb-[120px] lg:pb-10">
             <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -266,7 +304,9 @@ function CalculatorPage() {
                                             )} delar`
                                             : section.number === 5
                                                 ? wicksSummary
-                                                : "Ej påbörjad"
+                                                : section.number === 6
+                                                    ? "Material –"
+                                                    : "Ej påbörjad"
                             }
                             status={
                                 section.number === 1
@@ -293,7 +333,11 @@ function CalculatorPage() {
                                                 ? wickStats.allComplete
                                                     ? "done"
                                                     : "neutral"
-                                                : "neutral"
+                                                : section.number === 6
+                                                    ? pricingComplete
+                                                        ? "done"
+                                                        : "neutral"
+                                                    : "neutral"
                             }
                             open={openSections[section.number]}
                             onToggle={() => toggleSection(section.number)}
@@ -340,9 +384,11 @@ function CalculatorPage() {
                                     onRecipeChange={setSizesRecipe}
                                 />
                             ) : (
-                                <p className="text-sm text-[#6B625A]">
-                                    Formuläret byggs i nästa steg.
-                                </p>
+                                <PriceSection
+                                    recipe={sizesRecipe}
+                                    onRecipeChange={setSizesRecipe}
+                                    isEditMode={false}
+                                />
                             )}
                         </SectionCard>
                     ))}

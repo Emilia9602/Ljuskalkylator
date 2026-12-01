@@ -73,6 +73,14 @@ function SizesSection({
                     quantity: "",
                 },
             ],
+            pricing: {
+                method: "markup",
+                markup: "50",
+                margin: "30",
+                vat: "25",
+                customPrice: "",
+                customBasis: "inclVat",
+            },
         };
 
         onRecipeChange({
