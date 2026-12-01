@@ -108,19 +108,24 @@ export default function ModalAlert({ modal, onClose }: Props) {
                     )}
 
                     {isConfirm ? (
-                        <Button
-                            variant={confirmVariant}
+                        <button
+                            type="button"
                             onClick={modal.onConfirm}
                             disabled={modal.isLoading || !modal.onConfirm}
+                            className="min-h-11 rounded-xl border border-[#B85C5C] bg-[#B85C5C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#9F4B4B] disabled:opacity-60"
                         >
                             {modal.isLoading
                                 ? "Arbetar..."
                                 : modal.confirmText ?? "Bekräfta"}
-                        </Button>
+                        </button>
                     ) : (
-                        <Button onClick={onClose}>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="min-h-11 rounded-xl border border-[#D9BE95]/50 bg-[#D9BE95] px-5 py-2 text-sm font-semibold text-[#342D26] transition-colors hover:bg-[#CFB58C]"
+                        >
                             Tack
-                        </Button>
+                        </button>
                     )}
                 </div>
             </div>
