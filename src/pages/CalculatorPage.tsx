@@ -10,6 +10,7 @@ import IngredientsSection from "../components/calculator/IngredientsSection";
 import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
 import type { SizesRecipe } from "../types/recipe.types";
+import { buildPreviewPlaceholder } from "../utils/buildPreviewPlaceholder";
 
 const sections = [
     { id: "sec1", number: 1, title: "Receptinformation" },
@@ -138,6 +139,8 @@ function CalculatorPage() {
         0,
     );
 
+    const preview = buildPreviewPlaceholder(sizesRecipe);
+
     const sizesSummary = `${sizesRecipe.sizes.length} ${sizesRecipe.sizes.length === 1 ? "storlek" : "storlekar"
         } · ${totalCandles} ljus`;
 
@@ -252,7 +255,7 @@ function CalculatorPage() {
     });
 
     return (
-        <section className="pb-[120px] lg:pb-10">
+        <section id="toppen" className="pb-[120px] lg:pb-10">
             <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                     <PageHeader
@@ -395,7 +398,7 @@ function CalculatorPage() {
                 </div>
 
                 <div className="lg:sticky lg:top-6 lg:self-start">
-                    <PreviewPanel />
+                    <PreviewPanel preview={preview} />
                 </div>
             </div>
 
@@ -406,7 +409,7 @@ function CalculatorPage() {
                 <span>Visa förhandsvisning</span>
 
                 <span className="flex items-center gap-2">
-                    – totalt
+                    {preview.fabText}
                     <ChevronDown size={18} aria-hidden="true" />
                 </span>
             </a>
