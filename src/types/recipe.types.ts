@@ -49,6 +49,7 @@ export interface CandleSize {
     manualWeightTotalMode: string | null;
     fragrancePercentage: string;
     parts: CandlePart[];
+    wicks: CandleWick[];
 }
 
 export interface SizesRecipe {
@@ -59,4 +60,10 @@ export interface SizesRecipe {
     // Gemensamma doftinställningar för receptet
     hasFragrance: boolean;
     fragranceMaterialId: string | null;
+}
+
+export interface CandleWick {
+    id: string;
+    materialId: string | null;
+    quantity: string;
 }

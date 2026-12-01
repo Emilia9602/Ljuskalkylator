@@ -92,3 +92,27 @@ export const mockDyes: MockDye[] = [
         archived: false,
     },
 ];
+
+export interface MockWick {
+    id: string;
+    name: string;
+    archived: boolean;
+}
+
+export const mockWicks: MockWick[] = [
+    {
+        id: "wedo-12",
+        name: "WEDO 12",
+        archived: false,
+    },
+    {
+        id: "wedo-13",
+        name: "WEDO 13",
+        archived: false,
+    },
+    {
+        id: "swh-60",
+        name: "SWH 60",
+        archived: false,
+    },
+];

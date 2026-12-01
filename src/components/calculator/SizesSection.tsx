@@ -66,6 +66,13 @@ function SizesSection({
             manualWeightTotalMode: null,
             fragrancePercentage: "8",
             parts: [],
+            wicks: [
+                {
+                    id: crypto.randomUUID(),
+                    materialId: null,
+                    quantity: "",
+                },
+            ],
         };
 
         onRecipeChange({
@@ -138,8 +145,8 @@ function SizesSection({
         const weight = getWeight(size);
 
         return `${size.quantity || "–"} st · ${container?.volume
-                ? `${container.volume} ml`
-                : "ingen behållare"
+            ? `${container.volume} ml`
+            : "ingen behållare"
             } · ${weight ? `${weight} g per ljus` : "vikt saknas"}`;
     };
 
@@ -216,8 +223,8 @@ function SizesSection({
                         }
                         aria-pressed={recipe.calculationMode === "perCandle"}
                         className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-[#342D26] transition-colors lg:flex-none lg:px-3.5 ${recipe.calculationMode === "perCandle"
-                                ? "border-[#C8A97E] bg-[#D9BE95]"
-                                : "border-[#EADBC2] bg-[#F8F4EC] hover:border-[#D9BE95] hover:bg-[#FAF7F2]"
+                            ? "border-[#C8A97E] bg-[#D9BE95]"
+                            : "border-[#EADBC2] bg-[#F8F4EC] hover:border-[#D9BE95] hover:bg-[#FAF7F2]"
                             }`}
                     >
                         Antal ljus och vikt
@@ -230,8 +237,8 @@ function SizesSection({
                         }
                         aria-pressed={recipe.calculationMode === "totalMass"}
                         className={`min-h-11 flex-1 rounded-[9px] border px-5 py-1.5 text-sm font-semibold leading-tight text-[#342D26] transition-colors lg:flex-none lg:px-6 ${recipe.calculationMode === "totalMass"
-                                ? "border-[#C8A97E] bg-[#D9BE95]"
-                                : "border-[#EADBC2] bg-[#F8F4EC] hover:border-[#D9BE95] hover:bg-[#FAF7F2]"
+                            ? "border-[#C8A97E] bg-[#D9BE95]"
+                            : "border-[#EADBC2] bg-[#F8F4EC] hover:border-[#D9BE95] hover:bg-[#FAF7F2]"
                             }`}
                     >
                         Total mängd ljusmassa

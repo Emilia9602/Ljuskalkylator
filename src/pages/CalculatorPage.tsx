@@ -5,9 +5,10 @@ import SectionCard from "../components/calculator/SectionCard";
 import PreviewPanel from "../components/calculator/PreviewPanel";
 import RecipeInfoSection from "../components/calculator/RecipeInfoSection";
 import SizesSection from "../components/calculator/SizesSection";
-import type { SizesRecipe } from "../types/recipe.types";
 import PartsSection from "../components/calculator/PartsSection";
 import IngredientsSection from "../components/calculator/IngredientsSection";
+import WicksSection from "../components/calculator/WicksSection";
+import type { SizesRecipe } from "../types/recipe.types";
 
 const sections = [
     { id: "sec1", number: 1, title: "Receptinformation" },
@@ -38,6 +39,13 @@ function CalculatorPage() {
                 manualWeightTotalMode: null,
                 fragrancePercentage: "8",
                 parts: [],
+                wicks: [
+                    {
+                        id: crypto.randomUUID(),
+                        materialId: null,
+                        quantity: "",
+                    },
+                ],
             },
         ],
     });
@@ -136,6 +144,75 @@ function CalculatorPage() {
         );
     });
 
+    // Sammanfattning och status för vekar.
+    const wickStats = sizesRecipe.sizes.reduce(
+        (total, size) => {
+            const wicks = size.wicks ?? [];
+
+            const validWicks = wicks.filter(
+                (wick) =>
+                    Boolean(wick.materialId) &&
+                    wick.quantity.trim() !== "" &&
+                    Number.isInteger(Number(wick.quantity)) &&
+                    Number(wick.quantity) >= 1,
+            );
+
+            const emptyRows = wicks.filter(
+                (wick) =>
+                    !wick.materialId && !wick.quantity.trim(),
+            );
+
+            const incompleteRows =
+                wicks.length - validWicks.length - emptyRows.length;
+
+            const sizeComplete =
+                validWicks.length > 0 &&
+                emptyRows.length === 0 &&
+                incompleteRows === 0;
+
+            const sizeTotal = validWicks.reduce(
+                (sum, wick) =>
+                    sum +
+                    Number(wick.quantity) *
+                    (Number(size.quantity) || 0),
+                0,
+            );
+
+            return {
+                entered: total.entered + sizeTotal,
+                allComplete: total.allComplete && sizeComplete,
+                hasWicks: total.hasWicks || validWicks.length > 0,
+            };
+        },
+        {
+            entered: 0,
+            allComplete: sizesRecipe.sizes.length > 0,
+            hasWicks: false,
+        },
+    );
+
+    const wicksSummary = wickStats.allComplete
+        ? `${sizesRecipe.sizes.reduce(
+            (total, size) =>
+                total +
+                (size.wicks ?? []).reduce(
+                    (sum, wick) =>
+                        sum +
+                        (wick.materialId &&
+                            wick.quantity.trim() !== "" &&
+                            Number.isInteger(Number(wick.quantity)) &&
+                            Number(wick.quantity) >= 1
+                            ? Number(wick.quantity) *
+                            (Number(size.quantity) || 0)
+                            : 0),
+                    0,
+                ),
+            0,
+        )} vekar för ${totalCandles} ljus`
+        : wickStats.hasWicks
+            ? `${wickStats.entered} angivna vekar – receptet är inte komplett`
+            : "Inga vekar angivna än";
+
     return (
         <section className="pb-[120px] lg:pb-10">
             <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -183,10 +260,13 @@ function CalculatorPage() {
                                         ? sizesSummary
                                         : section.number === 3
                                             ? `${sizesRecipe.sizes.reduce(
-                                                (total, size) => total + size.parts.length,
+                                                (total, size) =>
+                                                    total + size.parts.length,
                                                 0,
                                             )} delar`
-                                            : "Ej påbörjad"
+                                            : section.number === 5
+                                                ? wicksSummary
+                                                : "Ej påbörjad"
                             }
                             status={
                                 section.number === 1
@@ -200,7 +280,8 @@ function CalculatorPage() {
                                         : section.number === 3
                                             ? sizesRecipe.sizes.every((size) =>
                                                 size.parts.every(
-                                                    (part) => Number(part.amount) > 0,
+                                                    (part) =>
+                                                        Number(part.amount) > 0,
                                                 ),
                                             ) &&
                                                 sizesRecipe.sizes.some(
@@ -208,7 +289,11 @@ function CalculatorPage() {
                                                 )
                                                 ? "done"
                                                 : "neutral"
-                                            : "neutral"
+                                            : section.number === 5
+                                                ? wickStats.allComplete
+                                                    ? "done"
+                                                    : "neutral"
+                                                : "neutral"
                             }
                             open={openSections[section.number]}
                             onToggle={() => toggleSection(section.number)}
@@ -248,6 +333,11 @@ function CalculatorPage() {
                                     setSelectedSizeId={setSelectedSizeId}
                                     openPanels={openPanels}
                                     setOpenPanels={setOpenPanels}
+                                />
+                            ) : section.number === 5 ? (
+                                <WicksSection
+                                    recipe={sizesRecipe}
+                                    onRecipeChange={setSizesRecipe}
                                 />
                             ) : (
                                 <p className="text-sm text-[#6B625A]">
