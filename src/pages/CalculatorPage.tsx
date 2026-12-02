@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import PageHeader from "../components/ui/PageHeader";
 import SectionCard from "../components/calculator/SectionCard";
@@ -11,6 +11,14 @@ import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
 import type { SizesRecipe } from "../types/recipe.types";
 import { buildPreviewPlaceholder } from "../utils/buildPreviewPlaceholder";
+import {
+    mockDyes,
+    mockFragrances,
+    mockWaxes,
+} from "../data/mockMaterials";
+
+import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe";
+import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights";
 
 const sections = [
     { id: "sec1", number: 1, title: "Receptinformation" },
@@ -59,6 +67,63 @@ function CalculatorPage() {
             },
         ],
     });
+
+    const materialDensities = useMemo<MaterialDensities>(() => ({
+        fragrance:
+            mockFragrances.find(
+                (material) =>
+                    material.id === sizesRecipe.fragranceMaterialId,
+            )?.density ?? null,
+
+        dyes: Object.fromEntries(
+            mockDyes.map((material) => [
+                material.id,
+                material.density,
+            ]),
+        ),
+
+        waxes: Object.fromEntries(
+            mockWaxes.map((material) => [
+                material.id,
+                material.density,
+            ]),
+        ),
+    }), [sizesRecipe.fragranceMaterialId]);
+
+    const calculatedRecipe = useMemo(
+        () => calculateFullRecipe(sizesRecipe, materialDensities),
+        [sizesRecipe, materialDensities],
+    );
+
+    useEffect(() => {
+        console.group("🕯️ LJUSRECEPT – BERÄKNINGSDEBUG");
+
+        console.log("1. Receptets indata:", sizesRecipe);
+        console.log("2. Materialens densiteter:", materialDensities);
+        console.log("3. Beräkningsresultat:", calculatedRecipe);
+
+        console.log("4. Beräkningsstatus:", {
+            antalStorlekar: sizesRecipe.sizes.length,
+            harDoft: sizesRecipe.hasFragrance,
+            valdDoft: sizesRecipe.fragranceMaterialId,
+            lyckadBeräkning: calculatedRecipe !== null,
+        });
+
+        console.log(
+            "5. Fullständig indata och beräkning:",
+            JSON.stringify(
+                {
+                    recipe: sizesRecipe,
+                    densities: materialDensities,
+                    result: calculatedRecipe,
+                },
+                null,
+                2,
+            ),
+        );
+
+        console.groupEnd();
+    }, [sizesRecipe, materialDensities, calculatedRecipe]);
 
     const [selectedSizeId, setSelectedSizeId] = useState(
         () => sizesRecipe.sizes[0]?.id ?? "",
@@ -390,6 +455,7 @@ function CalculatorPage() {
                                 <PriceSection
                                     recipe={sizesRecipe}
                                     onRecipeChange={setSizesRecipe}
+                                    calculatedRecipe={calculatedRecipe}
                                     isEditMode={false}
                                 />
                             )}

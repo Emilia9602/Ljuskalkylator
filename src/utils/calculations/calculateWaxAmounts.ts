@@ -12,7 +12,7 @@ export function calculateWaxAmounts(
     totalWaxWeight: number,
 ): CalculatedWaxAmount[] {
     return wax.map((row) => {
-        const ratio = row.ratio.trim()
+        const parsedRatio = row.ratio.trim()
             ? Number(row.ratio)
             : null;
 
@@ -21,9 +21,11 @@ export function calculateWaxAmounts(
             totalWaxWeight > 0;
 
         const isValidRatio =
-            ratio !== null &&
-            Number.isFinite(ratio) &&
-            ratio >= 0;
+            parsedRatio !== null &&
+            Number.isFinite(parsedRatio) &&
+            parsedRatio >= 0;
+
+        const ratio = isValidRatio ? parsedRatio : null;
 
         return {
             id: row.id,
@@ -31,7 +33,7 @@ export function calculateWaxAmounts(
             ratio,
             amount:
                 isValidWeight && isValidRatio
-                    ? (totalWaxWeight * ratio) / 100
+                    ? (totalWaxWeight * parsedRatio) / 100
                     : null,
         };
     });

@@ -5,16 +5,19 @@ import type {
     CandlePricing,
     SizesRecipe,
 } from "../../types/recipe.types";
+import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients";
 
 interface PriceSectionProps {
     recipe: SizesRecipe;
     onRecipeChange: (recipe: SizesRecipe) => void;
+    calculatedRecipe: CalculatedRecipeIngredients | null;
     isEditMode?: boolean;
 }
 
 function PriceSection({
     recipe,
     onRecipeChange,
+    calculatedRecipe,
     isEditMode = false,
 }: PriceSectionProps) {
     const updateSizePricing = (
@@ -53,7 +56,10 @@ function PriceSection({
 
             {/* Materialöversikt */}
             <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-[#FAF6EE] p-4">
-                <MaterialOverview recipe={recipe} />
+                <MaterialOverview
+                    recipe={recipe}
+                    calculatedRecipe={calculatedRecipe}
+                />
             </section>
 
             {/* Kostnader per ljusstorlek */}

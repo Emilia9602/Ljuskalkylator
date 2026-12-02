@@ -21,6 +21,7 @@ function UnitSelect({ id, value, onChange }: UnitSelectProps) {
             >
                 <option value="pct">% av vax</option>
                 <option value="g">Gram</option>
+                <option value="ml">Milliliter</option>
             </select>
 
             <ChevronDown
