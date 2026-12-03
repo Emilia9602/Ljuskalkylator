@@ -30,18 +30,18 @@ function StatCard({
                 )}
 
                 <div className="flex flex-col items-center gap-2 sm:items-start sm:gap-4">
-                    <p className="order-2 text-center text-xs font-semibold uppercase tracking-[0.07em] text-[#8C6843] sm:order-1 sm:text-left sm:text-sm sm:font-medium sm:normal-case sm:tracking-normal">
+                    <p className="order-2 text-center text-xs font-semibold uppercase tracking-[0.07em] text-accent sm:order-1 sm:text-left sm:text-sm sm:font-medium sm:normal-case sm:tracking-normal">
                         {title}
                     </p>
 
-                    <p className="order-1 text-center text-[30px] font-bold leading-none text-[#342D26] sm:order-2 sm:text-left sm:text-3xl sm:font-semibold">
+                    <p className="order-1 text-center text-[30px] font-bold leading-none text-foreground sm:order-2 sm:text-left sm:text-3xl sm:font-semibold">
                         {value}
                     </p>
                 </div>
             </div>
 
             {description && (
-                <p className="mt-2 hidden text-sm leading-relaxed text-[#6B625A] sm:block">
+                <p className="mt-2 hidden text-sm leading-relaxed text-muted sm:block">
                     {description}
                 </p>
             )}

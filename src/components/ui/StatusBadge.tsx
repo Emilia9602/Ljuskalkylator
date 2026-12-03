@@ -6,18 +6,18 @@ type StatusBadgeProps = {
 const STATUS_STYLES = {
     utkast: {
         label: "Utkast",
-        style: "border border-dashed border-[#D9BE95] bg-[#F1E8DA] text-[#6B625A]",
-        dot: "border-[1.5px] border-[#6B625A] bg-transparent",
+        style: "border border-dashed border-accent-light bg-status-draft-bg text-muted",
+        dot: "border-[1.5px] border-muted bg-transparent",
     },
     ejTestat: {
         label: "Ej testat",
-        style: "bg-[#E9D6B6] text-[#5C4630]",
-        dot: "bg-[#5C4630]",
+        style: "bg-status-pending-bg text-status-pending-text",
+        dot: "bg-status-pending-text",
     },
     godkant: {
         label: "Godkänt",
-        style: "bg-[#DCE3D0] text-[#3F5434]",
-        dot: "bg-[#3F5434]",
+        style: "bg-success-bg text-success",
+        dot: "bg-success",
     },
 }
 

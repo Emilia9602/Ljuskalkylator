@@ -6,7 +6,7 @@ function Header() {
     return (
         <Link
             to="/"
-            className="flex items-center gap-2.5 rounded-xl text-[#342D26] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8C6843]"
+            className="flex items-center gap-2.5 rounded-xl text-foreground no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
         >
             <IconBox
                 size="lg"

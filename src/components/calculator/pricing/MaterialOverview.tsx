@@ -175,31 +175,31 @@ function MaterialOverview({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h3 className="text-base font-semibold text-[#342D26]">
+                <h3 className="text-base font-semibold text-foreground">
                     Materialöversikt
                 </h3>
 
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[#6B625A]">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted">
                     <input
                         type="checkbox"
                         checked={showGrams}
                         onChange={(event) =>
                             setShowGrams(event.target.checked)
                         }
-                        className="h-[18px] w-[18px] shrink-0 accent-[#8C6843]"
+                        className="h-[18px] w-[18px] shrink-0 accent-accent"
                     />
                     Visa även gram för doftolja och färg
                 </label>
             </div>
 
-            <p className="text-sm leading-relaxed text-[#6B625A]">
+            <p className="text-sm leading-relaxed text-muted">
                 Samma material summeras över alla delar och storlekar. Mängd
                 per ljus visas för varje storlek, eftersom storlekarna kan ha
                 olika recept.
             </p>
 
             {!hasMaterials ? (
-                <div className="rounded-xl border border-dashed border-[#EADBC2] px-4 py-6 text-center text-sm text-[#6B625A]">
+                <div className="rounded-xl border border-dashed border-[#EADBC2] px-4 py-6 text-center text-sm text-muted">
                     Inga material ännu. De visas här när storlekar, delar och
                     ingredienser är angivna.
                 </div>
@@ -210,11 +210,11 @@ function MaterialOverview({
 
                         return (
                             <div key={group.key} className="flex flex-col">
-                                <h4 className="mb-2 text-sm font-semibold text-[#8C6843]">
+                                <h4 className="mb-2 text-sm font-semibold text-accent">
                                     {group.title}
                                 </h4>
 
-                                <div className="hidden grid-cols-[1.5fr_1.5fr_0.9fr_0.8fr] gap-3 border-b border-[#EADBC2] pb-2 text-xs font-medium text-[#6B625A] md:grid">
+                                <div className="hidden grid-cols-[1.5fr_1.5fr_0.9fr_0.8fr] gap-3 border-b border-[#EADBC2] pb-2 text-xs font-medium text-muted md:grid">
                                     <span>Material</span>
                                     <span>Per ljus</span>
                                     <span className="text-right">Totalt</span>
@@ -269,17 +269,17 @@ function MaterialOverview({
                                             className="grid grid-cols-1 gap-2 border-b border-[#EADBC2] py-3 last:border-b-0 md:grid-cols-[1.5fr_1.5fr_0.9fr_0.8fr] md:items-center md:gap-3"
                                         >
                                             <div className="min-w-0">
-                                                <p className="text-sm font-semibold text-[#342D26]">
+                                                <p className="text-sm font-semibold text-foreground">
                                                     {material.name}
                                                 </p>
 
-                                                <p className="mt-0.5 text-xs leading-relaxed text-[#6B625A]">
+                                                <p className="mt-0.5 text-xs leading-relaxed text-muted">
                                                     Används i{" "}
                                                     {material.usedIn.join(", ")}
                                                 </p>
                                             </div>
 
-                                            <div className="flex flex-col gap-1 text-[13px] text-[#6B625A]">
+                                            <div className="flex flex-col gap-1 text-[13px] text-muted">
                                                 <span className="font-medium md:hidden">
                                                     Per ljus
                                                 </span>
@@ -303,7 +303,7 @@ function MaterialOverview({
                                                 )}
                                             </div>
 
-                                            <div className="flex items-center justify-between text-[13px] text-[#6B625A] md:justify-end">
+                                            <div className="flex items-center justify-between text-[13px] text-muted md:justify-end">
                                                 <span className="font-medium md:hidden">
                                                     Totalt
                                                 </span>
@@ -318,7 +318,7 @@ function MaterialOverview({
                                                 </span>
                                             </div>
 
-                                            <div className="flex items-center justify-between text-[13px] text-[#6B625A] md:justify-end">
+                                            <div className="flex items-center justify-between text-[13px] text-muted md:justify-end">
                                                 <span className="font-medium md:hidden">
                                                     Kostnad
                                                 </span>
@@ -335,7 +335,7 @@ function MaterialOverview({
             )}
 
             {!calculatedRecipe && hasMaterials && (
-                <p className="text-xs leading-relaxed text-[#8C6843]">
+                <p className="text-xs leading-relaxed text-accent">
                     Mängder visas när tillräckliga uppgifter finns för
                     beräkningen. För att visa ml krävs även registrerad
                     densitet för materialet.

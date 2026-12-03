@@ -1,3 +1,5 @@
+import Button from "./Button"
+
 type ErrorStateProps = {
     message?: string
     onRetry?: () => void
@@ -14,7 +16,7 @@ function ErrorState({
             role="alert"
             className="flex flex-col items-center justify-center px-4 py-8 text-center"
         >
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F4DADA] text-[#9B6257]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-danger-bg text-danger">
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width="24"
@@ -33,23 +35,23 @@ function ErrorState({
                 </svg>
             </div>
 
-            <h2 className="mt-4 text-lg font-semibold text-[#342D26]">
+            <h2 className="mt-4 text-lg font-semibold text-foreground">
                 Något gick fel
             </h2>
 
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#6B625A]">
+            <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">
                 {message}
             </p>
 
             {onRetry && (
-                <button
-                    type="button"
+                <Button
+                    variant="secondary"
                     onClick={onRetry}
                     disabled={isRetrying}
-                    className="mt-5 rounded-xl border border-[#D9BE95]/50 bg-[#D9BE95] px-5 py-2.5 text-sm font-semibold text-[#342D26] transition-colors hover:bg-[#CFB58C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6843] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-5"
                 >
                     {isRetrying ? "Försöker igen..." : "Försök igen"}
-                </button>
+                </Button>
             )}
         </div>
     )

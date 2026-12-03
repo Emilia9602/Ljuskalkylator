@@ -11,11 +11,11 @@ function LoadingState({
             className="flex flex-col items-center justify-center px-4 py-8"
         >
             <div
-                className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#D9BE95]/40 border-t-[#8C6843]"
+                className="h-8 w-8 animate-spin rounded-full border-[3px] border-accent-light/40 border-t-accent"
                 aria-hidden="true"
             />
 
-            <p className="mt-4 text-sm font-medium tracking-wide text-[#8C6843] sm:text-base">
+            <p className="mt-4 text-sm font-medium tracking-wide text-accent sm:text-base">
                 {message}
             </p>
         </div>

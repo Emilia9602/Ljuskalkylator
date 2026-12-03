@@ -33,9 +33,9 @@ const sizeClasses: Record<IconBoxSize, { box: string; radius: string }> = {
 }
 
 const toneClasses: Record<IconBoxTone, string> = {
-    default: "bg-[#EFE4D2] text-[#8C6843]",
-    success: "bg-[#DCE3D0] text-[#3F5434]",
-    danger: "bg-[#F3E3DE] text-[#9B6257]",
+    default: "bg-icon-default-bg text-accent",
+    success: "bg-success-bg text-success",
+    danger: "bg-danger-soft text-danger",
 }
 
 export default function IconBox({

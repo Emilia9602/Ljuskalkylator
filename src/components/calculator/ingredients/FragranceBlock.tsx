@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { mockFragrances } from "../../../data/mockMaterials";
 import type { SizesRecipe } from "../../../types/recipe.types";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
+import MaterialSelect from "../shared/MaterialSelect";
 
 interface FragranceBlockProps {
     recipe: SizesRecipe;
@@ -21,10 +22,10 @@ function FragranceBlock({
             fragrance.id === recipe.fragranceMaterialId
     );
 
-    const updateFragranceMaterial = (materialId: string) => {
+    const updateFragranceMaterial = (materialId: string | null) => {
         onRecipeChange({
             ...recipe,
-            fragranceMaterialId: materialId || null,
+            fragranceMaterialId: materialId,
         });
     };
 
@@ -49,25 +50,25 @@ function FragranceBlock({
             message: "Doftoljan tas bort från receptet. Dina inställda doftprocent per storlek behålls.",
             confirmText: "Ta bort",
             onConfirm: () => {
-                updateFragranceMaterial("");
+                updateFragranceMaterial(null);
                 setModal(null);
             },
         });
     };
 
     return (
-        <div className="space-y-5 rounded-2xl border border-[#E6D3B4] bg-[#FAF6EE] p-4 sm:p-5">
+        <div className="space-y-5 rounded-2xl border border-border bg-background p-4 sm:p-5">
             <div>
-                <h3 className="text-sm font-semibold text-[#342D26]">
+                <h3 className="text-sm font-semibold text-foreground">
                     Doft i receptet
                 </h3>
-                <p className="mt-1 text-sm text-[#6B625A]">
+                <p className="mt-1 text-sm text-muted">
                     Välj om receptet ska innehålla doftolja.
                 </p>
             </div>
 
             <div
-                className="flex gap-1.5 rounded-xl border border-[#E6D3B4] bg-[#EFE4D2] p-1.5 lg:inline-flex lg:self-start"
+                className="flex gap-1.5 rounded-xl border border-border bg-icon-default-bg p-1.5 lg:inline-flex lg:self-start"
                 role="group"
                 aria-label="Välj om receptet ska ha doft"
             >
@@ -80,9 +81,9 @@ function FragranceBlock({
                             hasFragrance: false,
                         })
                     }
-                    className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-[#342D26] transition-colors lg:flex-none lg:px-3.5 ${!recipe.hasFragrance
-                            ? "border-[#C8A97E] bg-[#D9BE95]"
-                            : "border-[#EADBC2] bg-[#F8F4EC] hover:border-[#D9BE95] hover:bg-[#FAF7F2]"
+                    className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${!recipe.hasFragrance
+                            ? "border-[#C8A97E] bg-accent-light"
+                            : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Doftfritt
@@ -97,9 +98,9 @@ function FragranceBlock({
                             hasFragrance: true,
                         })
                     }
-                    className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-[#342D26] transition-colors lg:flex-none lg:px-3.5 ${recipe.hasFragrance
-                            ? "border-[#C8A97E] bg-[#D9BE95]"
-                            : "border-[#EADBC2] bg-[#F8F4EC] hover:border-[#D9BE95] hover:bg-[#FAF7F2]"
+                    className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${recipe.hasFragrance
+                            ? "border-[#C8A97E] bg-accent-light"
+                            : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Med doft
@@ -107,63 +108,43 @@ function FragranceBlock({
             </div>
 
             {!recipe.hasFragrance ? (
-                <p className="rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] p-3 text-sm text-[#6B625A]">
+                <p className="rounded-xl border border-border bg-surface p-3 text-sm text-muted">
                     Receptet är doftfritt. Dina tidigare doftinställningar
                     sparas om du väljer att aktivera doft igen.
                 </p>
             ) : (
                 <div className="space-y-5">
-                    <div>
-                        <label
-                            htmlFor="fragrance-material"
-                            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-[#8C6843]"
-                        >
-                            Doftolja
-                        </label>
-
-                        <div className="flex items-center gap-2">
-                            <select
+                    <div className="flex items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                            <MaterialSelect
                                 id="fragrance-material"
-                                value={recipe.fragranceMaterialId ?? ""}
-                                onChange={(event) =>
-                                    updateFragranceMaterial(event.target.value)
-                                }
-                                className="min-h-11 min-w-0 flex-1 appearance-none rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] px-3 pr-10 text-sm text-[#342D26] outline-none focus:border-[#8C6843] focus:ring-1 focus:ring-[#8C6843]"
-                            >
-                                <option value="">Välj doftolja</option>
-
-                                {availableFragrances.map((fragrance) => (
-                                    <option
-                                        key={fragrance.id}
-                                        value={fragrance.id}
-                                    >
-                                        {fragrance.name}
-                                        {fragrance.archived
-                                            ? " (arkiverad)"
-                                            : ""}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <button
-                                type="button"
-                                onClick={confirmRemoveFragrance}
-                                disabled={!recipe.fragranceMaterialId}
-                                aria-label="Ta bort vald doftolja"
-                                title="Ta bort doftolja"
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] text-[#9B6257] transition hover:border-[#D9BE95] hover:bg-[#F3E3DE] focus-visible:outline-2 focus-visible:outline-[#9B6257] disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                <Trash2 size={17} />
-                            </button>
+                                label="Doftolja"
+                                value={recipe.fragranceMaterialId}
+                                materials={availableFragrances}
+                                placeholder="Välj doftolja"
+                                onChange={updateFragranceMaterial}
+                                labelClassName="mb-2 block text-xs font-semibold uppercase tracking-wide text-accent"
+                            />
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={confirmRemoveFragrance}
+                            disabled={!recipe.fragranceMaterialId}
+                            aria-label="Ta bort vald doftolja"
+                            title="Ta bort doftolja"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <Trash2 size={17} />
+                        </button>
                     </div>
 
                     <div className="space-y-3">
                         <div>
-                            <h4 className="text-sm font-semibold text-[#342D26]">
+                            <h4 className="text-sm font-semibold text-foreground">
                                 Doftprocent per storlek
                             </h4>
-                            <p className="mt-1 text-xs text-[#6B625A]">
+                            <p className="mt-1 text-xs text-muted">
                                 Ange önskad doftprocent för varje storlek.
                             </p>
                         </div>
@@ -171,14 +152,14 @@ function FragranceBlock({
                         {recipe.sizes.map((size) => (
                             <div
                                 key={size.id}
-                                className="grid grid-cols-1 gap-3 rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] p-3 sm:grid-cols-[1fr_120px_100px] sm:items-end"
+                                className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[1fr_120px_100px] sm:items-end"
                             >
                                 <div>
-                                    <p className="text-sm font-medium text-[#342D26]">
+                                    <p className="text-sm font-medium text-foreground">
                                         {size.name}
                                     </p>
                                     {size.weightPerCandle && (
-                                        <p className="mt-1 text-xs text-[#6B625A]">
+                                        <p className="mt-1 text-xs text-muted">
                                             {size.weightPerCandle} g per ljus
                                         </p>
                                     )}
@@ -187,7 +168,7 @@ function FragranceBlock({
                                 <div>
                                     <label
                                         htmlFor={`fragrance-${size.id}`}
-                                        className="mb-1 block text-xs font-semibold text-[#8C6843]"
+                                        className="mb-1 block text-xs font-semibold text-accent"
                                     >
                                         Doftprocent
                                     </label>
@@ -204,19 +185,19 @@ function FragranceBlock({
                                                     event.target.value
                                                 )
                                             }
-                                            className="min-h-11 w-full rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] px-3 pr-8 text-sm text-[#342D26] outline-none focus:border-[#8C6843] focus:ring-1 focus:ring-[#8C6843]"
+                                            className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 pr-8 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                                         />
-                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#6B625A]">
+                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
                                             %
                                         </span>
                                     </div>
                                 </div>
 
                                 <div>
-                                    <p className="mb-1 text-xs font-semibold text-[#8C6843]">
+                                    <p className="mb-1 text-xs font-semibold text-accent">
                                         Beräknad mängd
                                     </p>
-                                    <p className="flex min-h-11 items-center rounded-xl border border-dashed border-[#D9BE95] bg-[#FAF7F2] px-3 text-sm text-[#6B625A]">
+                                    <p className="flex min-h-11 items-center rounded-xl border border-dashed border-accent-light bg-surface px-3 text-sm text-muted">
                                         – g
                                     </p>
                                 </div>
@@ -224,11 +205,11 @@ function FragranceBlock({
                         ))}
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-[#E6D3B4] pt-4">
-                        <span className="text-sm font-semibold text-[#342D26]">
+                    <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                        <span className="text-sm font-semibold text-foreground">
                             Total doftolja i receptet
                         </span>
-                        <span className="text-sm font-semibold text-[#8C6843]">
+                        <span className="text-sm font-semibold text-accent">
                             – g
                         </span>
                     </div>

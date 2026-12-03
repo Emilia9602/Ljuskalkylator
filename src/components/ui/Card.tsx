@@ -8,10 +8,11 @@ type CardProps = {
 function Card({ children, className = "" }: CardProps) {
     return (
         <div
-            className={`rounded-2xl border border-[#E6D3B4] bg-[#FAF7F2] p-5 shadow-sm ${className}`}>
+            className={`rounded-2xl border border-border bg-surface p-5 shadow-sm ${className}`}
+        >
             {children}
         </div>
     )
 }
 
-export default Card;
+export default Card

@@ -37,15 +37,15 @@ function PriceSection({
     return (
         <div className="flex min-w-0 flex-col gap-4">
             {/* Hjälptext */}
-            <p className="text-sm leading-relaxed text-[#6B625A]">
+            <p className="text-sm leading-relaxed text-muted">
                 Mängder och kostnader räknas fram från sektion 2–5.
                 Prisinställningarna gäller per ljusstorlek.
             </p>
 
             {/* Information om sparade materialpriser */}
             {isEditMode && (
-                <div className="rounded-xl border border-[#E6D3B4] bg-[#FAF6EE] p-3.5">
-                    <p className="text-sm leading-relaxed text-[#6B625A]">
+                <div className="rounded-xl border border-border bg-background p-3.5">
+                    <p className="text-sm leading-relaxed text-muted">
                         Materialpriserna är sparade priser från {"{datum}"}.
                         De uppdateras endast via ”Uppdatera materialpriser”
                         på receptets detaljsida, inte när materialregistret
@@ -55,7 +55,7 @@ function PriceSection({
             )}
 
             {/* Materialöversikt */}
-            <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-[#FAF6EE] p-4">
+            <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-background p-4">
                 <MaterialOverview
                     recipe={recipe}
                     calculatedRecipe={calculatedRecipe}
@@ -63,18 +63,18 @@ function PriceSection({
             </section>
 
             {/* Kostnader per ljusstorlek */}
-            <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-[#FAF6EE] p-4">
+            <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-background p-4">
                 <SizeCostCards recipe={recipe} />
             </section>
 
             {/* Prissättning per ljusstorlek */}
-            <section className="flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-[#FAF6EE] p-3.5 sm:gap-3.5 sm:p-4">
+            <section className="flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-background p-3.5 sm:gap-3.5 sm:p-4">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <h3 className="text-base font-semibold text-[#342D26]">
+                    <h3 className="text-base font-semibold text-foreground">
                         Prissättning per ljusstorlek
                     </h3>
 
-                    <p className="text-sm leading-relaxed text-[#6B625A]">
+                    <p className="text-sm leading-relaxed text-muted">
                         Förifyllt från Inställningar. Ändringar gäller bara
                         den storleken. Ditt eget försäljningspris behålls
                         när moms eller prismetod ändras – det motsvarande
@@ -95,12 +95,12 @@ function PriceSection({
                         ))}
                     </div>
                 ) : (
-                    <p className="text-sm text-[#6B625A]">
+                    <p className="text-sm text-muted">
                         Lägg till en ljusstorlek i sektion 2 först.
                     </p>
                 )}
 
-                <p className="text-xs leading-relaxed text-[#6B625A]">
+                <p className="text-xs leading-relaxed text-muted">
                     Belopp kvar efter materialkostnad är inte nettovinst –
                     arbetstid och andra kostnader ingår inte. Avrundade
                     delsummor summerar inte alltid exakt till den avrundade

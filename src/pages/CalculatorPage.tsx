@@ -328,24 +328,24 @@ function CalculatorPage() {
                         description="Fyll i sektionerna uppifrån och ned. Förhandsvisningen räknas om direkt."
                     />
 
-                    <p className="mt-2 text-xs text-[#6B625A]">
+                    <p className="mt-2 text-xs text-muted">
                         Fält med{" "}
-                        <span className="font-semibold text-[#9B6257]">*</span>{" "}
+                        <span className="font-semibold text-danger">*</span>{" "}
                         krävs för att spara receptet som Ej testat. Utkast sparas ändå.
                     </p>
                 </div>
 
                 <div className="flex items-center justify-between gap-4 lg:justify-end">
-                    <span className="rounded-full bg-[#E9D6B6] px-3 py-1 text-xs font-semibold text-[#5C4630]">
+                    <span className="rounded-full bg-status-pending-bg px-3 py-1 text-xs font-semibold text-status-pending-text">
                         Utkast
                     </span>
 
                     <div
                         role="status"
                         aria-live="polite"
-                        className="flex items-center gap-2 text-sm font-semibold text-[#3F5434]"
+                        className="flex items-center gap-2 text-sm font-semibold text-success"
                     >
-                        <span className="h-2 w-2 rounded-full bg-[#3F5434]" />
+                        <span className="h-2 w-2 rounded-full bg-success" />
                         Utkast sparat [tid]
                     </div>
                 </div>
@@ -470,7 +470,7 @@ function CalculatorPage() {
 
             <a
                 href="#forhandsvisning"
-                className="fixed bottom-4 left-4 right-4 z-50 flex min-h-[52px] items-center justify-between rounded-[14px] bg-[#8C6843] px-5 text-[15px] font-semibold text-[#FAF7F2] shadow-[0_6px_18px_rgba(52,45,38,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6843] lg:hidden"
+                className="fixed bottom-4 left-4 right-4 z-50 flex min-h-[52px] items-center justify-between rounded-[14px] bg-accent px-5 text-[15px] font-semibold text-surface shadow-[0_6px_18px_rgba(52,45,38,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
             >
                 <span>Visa förhandsvisning</span>
 

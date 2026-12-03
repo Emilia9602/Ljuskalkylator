@@ -4,6 +4,7 @@ import type {
     CustomPriceBasis,
     PricingMethod,
 } from "../../../types/recipe.types";
+import FormField from "../../ui/FormField";
 import SegmentedControl from "../../ui/SegmentedControl";
 
 interface SizePricingCardProps {
@@ -99,29 +100,29 @@ function SizePricingCard({
             : "";
 
     const labelClassName =
-        "mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]";
+        "mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-accent";
 
     const fieldClassName =
-        "flex min-h-11 items-center overflow-hidden rounded-xl border bg-[#FAF6EE] focus-within:border-[#8C6843]";
+        "flex min-h-11 items-center overflow-hidden rounded-xl border bg-background focus-within:border-accent";
 
     const inputClassName =
-        "w-full min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm text-[#342D26] outline-none max-sm:text-[15px]";
+        "w-full min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm text-foreground outline-none max-sm:text-[15px]";
 
     const unitClassName =
-        "whitespace-nowrap px-3 text-[13px] text-[#6B625A]";
+        "whitespace-nowrap px-3 text-[13px] text-muted";
 
     const errorClassName =
-        "mt-1.5 text-xs font-semibold text-[#9B6257]";
+        "mt-1.5 text-xs font-semibold text-danger";
 
     return (
-        <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#EADBC2] bg-[#FAF7F2] p-3.5">
+        <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#EADBC2] bg-surface p-3.5">
             {/* Rubrik */}
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-[#342D26]">
+                <h3 className="text-sm font-semibold text-foreground">
                     {size.name}
                 </h3>
 
-                <span className="text-xs text-[#6B625A]">
+                <span className="text-xs text-muted">
                     Material {result.costPerText} per ljus
                 </span>
             </div>
@@ -144,19 +145,17 @@ function SizePricingCard({
 
             {/* Påslag / marginal och moms */}
             <div className="grid grid-cols-2 gap-2.5">
-                <div className="min-w-0">
-                    <label
-                        htmlFor={`pricing-method-${size.id}`}
-                        className={labelClassName}
-                    >
-                        {isMarkup ? "Påslag" : "Marginal"}{" "}
-                        <span className="font-bold text-[#9B6257]">*</span>
-                    </label>
-
+                <FormField
+                    id={`pricing-method-${size.id}`}
+                    label={isMarkup ? "Påslag" : "Marginal"}
+                    required
+                    labelClassName={labelClassName}
+                    className="gap-0"
+                >
                     <div
                         className={`${fieldClassName} ${methodError
-                                ? "border-[#9B6257]"
-                                : "border-[#E6D3B4]"
+                                ? "border-danger"
+                                : "border-border"
                             }`}
                     >
                         <input
@@ -184,21 +183,19 @@ function SizePricingCard({
                     {methodError && (
                         <p className={errorClassName}>{methodError}</p>
                     )}
-                </div>
+                </FormField>
 
-                <div className="min-w-0">
-                    <label
-                        htmlFor={`pricing-vat-${size.id}`}
-                        className={labelClassName}
-                    >
-                        Moms{" "}
-                        <span className="font-bold text-[#9B6257]">*</span>
-                    </label>
-
+                <FormField
+                    id={`pricing-vat-${size.id}`}
+                    label="Moms"
+                    required
+                    labelClassName={labelClassName}
+                    className="gap-0"
+                >
                     <div
                         className={`${fieldClassName} ${vatError
-                                ? "border-[#9B6257]"
-                                : "border-[#E6D3B4]"
+                                ? "border-danger"
+                                : "border-border"
                             }`}
                     >
                         <input
@@ -223,24 +220,22 @@ function SizePricingCard({
                     {vatError && (
                         <p className={errorClassName}>{vatError}</p>
                     )}
-                </div>
+                </FormField>
             </div>
 
             {/* Eget försäljningspris */}
-            <div>
-                <label
-                    htmlFor={`pricing-custom-${size.id}`}
-                    className={labelClassName}
-                >
-                    Eget försäljningspris (valfritt)
-                </label>
-
+            <FormField
+                id={`pricing-custom-${size.id}`}
+                label="Eget försäljningspris (valfritt)"
+                labelClassName={labelClassName}
+                className="gap-0"
+            >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1">
                         <div
                             className={`${fieldClassName} ${customPriceError
-                                    ? "border-[#9B6257]"
-                                    : "border-[#E6D3B4]"
+                                    ? "border-danger"
+                                    : "border-border"
                                 }`}
                         >
                             <input
@@ -280,57 +275,57 @@ function SizePricingCard({
                         />
                     </div>
                 </div>
-            </div>
+            </FormField>
 
             {/* Prisresultat */}
             <div className="flex flex-col gap-2 border-t border-[#EADBC2] pt-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm text-[#342D26]">
+                    <span className="text-sm text-foreground">
                         Prisförslag
                     </span>
 
-                    <span className="text-sm font-semibold text-[#342D26]">
+                    <span className="text-sm font-semibold text-foreground">
                         {result.suggestionText}
                     </span>
                 </div>
 
                 {customPrice !== "" && (
-                    <div className="-mx-1 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px] bg-[#F1E8DA] px-2.5 py-2">
-                        <span className="text-sm font-semibold text-[#342D26]">
+                    <div className="-mx-1 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px] bg-status-draft-bg px-2.5 py-2">
+                        <span className="text-sm font-semibold text-foreground">
                             Eget pris{" "}
-                            <span className="text-xs font-normal text-[#6B625A]">
+                            <span className="text-xs font-normal text-muted">
                                 används
                             </span>
                         </span>
 
-                        <span className="text-sm font-semibold text-[#342D26]">
+                        <span className="text-sm font-semibold text-foreground">
                             Kan inte beräknas än
                         </span>
                     </div>
                 )}
 
                 {result.incomplete && (
-                    <p className="text-xs text-[#9B6257]">
+                    <p className="text-xs text-danger">
                         Baserat på ofullständig materialkostnad.
                     </p>
                 )}
 
                 <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm text-[#342D26]">
+                    <span className="text-sm text-foreground">
                         Belopp kvar efter materialkostnad, per ljus
                     </span>
 
-                    <span className="shrink-0 text-sm font-semibold text-[#342D26]">
+                    <span className="shrink-0 text-sm font-semibold text-foreground">
                         {result.leftPerText}
                     </span>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm text-[#342D26]">
+                    <span className="text-sm text-foreground">
                         För hela storleken
                     </span>
 
-                    <span className="shrink-0 text-sm font-semibold text-[#342D26]">
+                    <span className="shrink-0 text-sm font-semibold text-foreground">
                         {result.leftTotalText}
                     </span>
                 </div>
