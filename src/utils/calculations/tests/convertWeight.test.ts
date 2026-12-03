@@ -13,6 +13,10 @@ describe("omvandling från gram till milliliter", () => {
         expect(convertGramsToMilliliters(0, 0.8)).toBe(0);
     });
 
+    it("behåller decimalprecision vid omvandling", () => {
+        expect(convertGramsToMilliliters(1, 0.86)).toBe(1 / 0.86);
+    });
+
     it("returnerar null vid noll eller negativ densitet", () => {
         expect(convertGramsToMilliliters(100, 0)).toBeNull();
         expect(convertGramsToMilliliters(100, -0.8)).toBeNull();
@@ -31,6 +35,10 @@ describe("omvandling från milliliter till gram", () => {
 
     it("returnerar noll när mängden är noll", () => {
         expect(convertMillilitersToGrams(0, 0.8)).toBe(0);
+    });
+
+    it("behåller decimalprecision vid omvandling", () => {
+        expect(convertMillilitersToGrams(1.25, 0.86)).toBe(1.25 * 0.86);
     });
 
     it("returnerar null vid noll eller negativ densitet", () => {
