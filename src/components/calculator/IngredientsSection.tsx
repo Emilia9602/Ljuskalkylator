@@ -1,21 +1,21 @@
-import { ChevronDown } from "lucide-react";
-import FragranceBlock from "./ingredients/FragranceBlock";
-import PartIngredientPanel from "./ingredients/PartIngredientPanel";
+import FragranceBlock from "./ingredients/FragranceBlock"
+import PartIngredientPanel from "./ingredients/PartIngredientPanel"
+import CandleSizeSelector from "./shared/CandleSizeSelector"
 import type {
     CandlePart,
     CandleSize,
     SizesRecipe,
-} from "../../types/recipe.types";
+} from "../../types/recipe.types"
 
 interface IngredientsSectionProps {
-    recipe: SizesRecipe;
-    onRecipeChange: (recipe: SizesRecipe) => void;
-    selectedSizeId: string;
-    setSelectedSizeId: (sizeId: string) => void;
-    openPanels: Record<string, boolean>;
+    recipe: SizesRecipe
+    onRecipeChange: (recipe: SizesRecipe) => void
+    selectedSizeId: string
+    setSelectedSizeId: (sizeId: string) => void
+    openPanels: Record<string, boolean>
     setOpenPanels: React.Dispatch<
         React.SetStateAction<Record<string, boolean>>
-    >;
+    >
 }
 
 function IngredientsSection({
@@ -28,7 +28,7 @@ function IngredientsSection({
 }: IngredientsSectionProps) {
     const selectedSize = recipe.sizes.find(
         (size) => size.id === selectedSizeId,
-    );
+    )
 
     const updateSize = (
         sizeId: string,
@@ -41,8 +41,8 @@ function IngredientsSection({
                     ? { ...size, ...changes }
                     : size,
             ),
-        });
-    };
+        })
+    }
 
     const updatePart = (
         sizeId: string,
@@ -51,9 +51,9 @@ function IngredientsSection({
     ) => {
         const size = recipe.sizes.find(
             (item) => item.id === sizeId,
-        );
+        )
 
-        if (!size) return;
+        if (!size) return
 
         updateSize(sizeId, {
             parts: size.parts.map((part) =>
@@ -61,92 +61,22 @@ function IngredientsSection({
                     ? { ...part, ...changes }
                     : part,
             ),
-        });
-    };
+        })
+    }
 
     const togglePanel = (partId: string, isOpen: boolean) => {
         setOpenPanels((current) => ({
             ...current,
             [partId]: isOpen,
-        }));
-    };
-
-    const renderSizeSelector = () => (
-        <div className="flex flex-col gap-2">
-            <label
-                htmlFor="ingredient-candle-size"
-                className="text-xs font-semibold uppercase tracking-wide text-accent"
-            >
-                Ljusstorlek
-            </label>
-
-            {recipe.sizes.length > 3 ? (
-                <>
-                    <div className="hidden flex-wrap gap-2 lg:flex">
-                        {recipe.sizes.map((size) => (
-                            <button
-                                key={size.id}
-                                type="button"
-                                onClick={() => setSelectedSizeId(size.id)}
-                                aria-pressed={selectedSizeId === size.id}
-                                className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${selectedSizeId === size.id
-                                    ? "border-[#C8A97E] bg-accent-light text-foreground"
-                                    : "border-border bg-surface text-muted hover:bg-icon-default-bg"
-                                    }`}
-                            >
-                                {size.name}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="relative lg:hidden">
-                        <select
-                            id="ingredient-candle-size"
-                            value={selectedSizeId}
-                            onChange={(event) =>
-                                setSelectedSizeId(event.target.value)
-                            }
-                            className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-4 py-2 pr-10 text-sm text-foreground outline-none focus:border-accent"
-                        >
-                            {recipe.sizes.map((size) => (
-                                <option key={size.id} value={size.id}>
-                                    {size.name}
-                                </option>
-                            ))}
-                        </select>
-
-                        <span className="pointer-events-none absolute right-3 top-0 flex h-11 items-center text-accent">
-                            <ChevronDown size={16} strokeWidth={1.8} />
-                        </span>
-                    </div>
-                </>
-            ) : (
-                <div className="flex flex-wrap gap-2">
-                    {recipe.sizes.map((size) => (
-                        <button
-                            key={size.id}
-                            type="button"
-                            onClick={() => setSelectedSizeId(size.id)}
-                            aria-pressed={selectedSizeId === size.id}
-                            className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${selectedSizeId === size.id
-                                ? "border-[#C8A97E] bg-accent-light text-foreground"
-                                : "border-border bg-surface text-muted hover:bg-icon-default-bg"
-                                }`}
-                        >
-                            {size.name}
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
+        }))
+    }
 
     if (recipe.sizes.length === 0) {
         return (
             <p className="text-sm text-muted">
                 Lägg till en ljusstorlek i sektion 2 först.
             </p>
-        );
+        )
     }
 
     if (!selectedSize) {
@@ -154,19 +84,19 @@ function IngredientsSection({
             <p className="text-sm text-muted">
                 Välj en ljusstorlek för att fortsätta.
             </p>
-        );
+        )
     }
 
     const totalParts = recipe.sizes.reduce(
         (total, size) => total + size.parts.length,
         0,
-    );
+    )
 
     const fragranceName = recipe.hasFragrance
         ? recipe.fragranceMaterialId
             ? "Doftolja vald"
             : "Ingen doftolja vald"
-        : "Doftfritt";
+        : "Doftfritt"
 
     return (
         <div className="flex flex-col gap-5">
@@ -184,7 +114,14 @@ function IngredientsSection({
             />
 
             {/* Val av ljusstorlek */}
-            {renderSizeSelector()}
+            <CandleSizeSelector
+                sizes={recipe.sizes}
+                selectedSizeId={selectedSizeId}
+                onSelect={setSelectedSizeId}
+                selectId="ingredient-candle-size"
+                activeBorderClassName="border-[#C8A97E]"
+                selectBorderClassName="border-border"
+            />
 
             {/* Vald storlek */}
             <section className="flex flex-col gap-4">
@@ -217,7 +154,7 @@ function IngredientsSection({
                     <div className="flex flex-col gap-3">
                         {selectedSize.parts.map((part, index) => {
                             const isOpen =
-                                openPanels[part.id] ?? index === 0;
+                                openPanels[part.id] ?? index === 0
 
                             return (
                                 <PartIngredientPanel
@@ -236,7 +173,7 @@ function IngredientsSection({
                                         )
                                     }
                                 />
-                            );
+                            )
                         })}
                     </div>
                 ) : (
@@ -305,7 +242,7 @@ function IngredientsSection({
                 </p>
             </div>
         </div>
-    );
+    )
 }
 
-export default IngredientsSection;
+export default IngredientsSection

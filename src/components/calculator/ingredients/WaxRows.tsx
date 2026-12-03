@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { mockWaxes } from "../../../data/mockMaterials";
 import type { PartWax } from "../../../types/recipe.types";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
+import FormField from "../../ui/FormField";
+import MaterialSelect from "../shared/MaterialSelect";
 
 interface WaxRowsProps {
     wax: PartWax[];
@@ -48,6 +50,9 @@ function WaxRows({ wax, onChange }: WaxRowsProps) {
         });
     };
 
+    const fieldLabelClassName =
+        "mb-1.5 block text-xs font-semibold text-accent";
+
     return (
         <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
@@ -78,56 +83,23 @@ function WaxRows({ wax, onChange }: WaxRowsProps) {
                             key={row.id}
                             className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[1fr_130px_90px]"
                         >
-                            <div>
-                                <label
-                                    htmlFor={`wax-material-${row.id}`}
-                                    className="mb-1.5 block text-xs font-semibold text-accent"
-                                >
-                                    Vaxtyp {index + 1}
-                                </label>
+                            <MaterialSelect
+                                id={`wax-material-${row.id}`}
+                                label={`Vaxtyp ${index + 1}`}
+                                value={row.materialId}
+                                materials={availableWaxes}
+                                placeholder="Välj vax"
+                                onChange={(materialId) =>
+                                    updateWax(row.id, { materialId })
+                                }
+                            />
 
-                                <div className="relative">
-                                    <select
-                                        id={`wax-material-${row.id}`}
-                                        value={row.materialId ?? ""}
-                                        onChange={(event) =>
-                                            updateWax(row.id, {
-                                                materialId:
-                                                    event.target.value || null,
-                                            })
-                                        }
-                                        className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 pr-10 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-                                    >
-                                        <option value="">Välj vax</option>
-
-                                        {availableWaxes.map((material) => (
-                                            <option
-                                                key={material.id}
-                                                value={material.id}
-                                            >
-                                                {material.name}
-                                                {material.archived
-                                                    ? " (arkiverat)"
-                                                    : ""}
-                                            </option>
-                                        ))}
-                                    </select>
-
-                                    <ChevronDown
-                                        size={16}
-                                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-accent"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label
-                                    htmlFor={`wax-ratio-${row.id}`}
-                                    className="mb-1.5 block text-xs font-semibold text-accent"
-                                >
-                                    Fördelning
-                                </label>
-
+                            <FormField
+                                id={`wax-ratio-${row.id}`}
+                                label="Fördelning"
+                                labelClassName={fieldLabelClassName}
+                                className="gap-0"
+                            >
                                 <div className="relative">
                                     <input
                                         id={`wax-ratio-${row.id}`}
@@ -148,7 +120,7 @@ function WaxRows({ wax, onChange }: WaxRowsProps) {
                                         %
                                     </span>
                                 </div>
-                            </div>
+                            </FormField>
 
                             <div className="flex items-end gap-2">
                                 <div className="min-w-0 flex-1">

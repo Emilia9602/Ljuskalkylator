@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { mockFragrances } from "../../../data/mockMaterials";
 import type { SizesRecipe } from "../../../types/recipe.types";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
+import MaterialSelect from "../shared/MaterialSelect";
 
 interface FragranceBlockProps {
     recipe: SizesRecipe;
@@ -21,10 +22,10 @@ function FragranceBlock({
             fragrance.id === recipe.fragranceMaterialId
     );
 
-    const updateFragranceMaterial = (materialId: string) => {
+    const updateFragranceMaterial = (materialId: string | null) => {
         onRecipeChange({
             ...recipe,
-            fragranceMaterialId: materialId || null,
+            fragranceMaterialId: materialId,
         });
     };
 
@@ -49,7 +50,7 @@ function FragranceBlock({
             message: "Doftoljan tas bort från receptet. Dina inställda doftprocent per storlek behålls.",
             confirmText: "Ta bort",
             onConfirm: () => {
-                updateFragranceMaterial("");
+                updateFragranceMaterial(null);
                 setModal(null);
             },
         });
@@ -113,49 +114,29 @@ function FragranceBlock({
                 </p>
             ) : (
                 <div className="space-y-5">
-                    <div>
-                        <label
-                            htmlFor="fragrance-material"
-                            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-accent"
-                        >
-                            Doftolja
-                        </label>
-
-                        <div className="flex items-center gap-2">
-                            <select
+                    <div className="flex items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                            <MaterialSelect
                                 id="fragrance-material"
-                                value={recipe.fragranceMaterialId ?? ""}
-                                onChange={(event) =>
-                                    updateFragranceMaterial(event.target.value)
-                                }
-                                className="min-h-11 min-w-0 flex-1 appearance-none rounded-xl border border-border bg-surface px-3 pr-10 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-                            >
-                                <option value="">Välj doftolja</option>
-
-                                {availableFragrances.map((fragrance) => (
-                                    <option
-                                        key={fragrance.id}
-                                        value={fragrance.id}
-                                    >
-                                        {fragrance.name}
-                                        {fragrance.archived
-                                            ? " (arkiverad)"
-                                            : ""}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <button
-                                type="button"
-                                onClick={confirmRemoveFragrance}
-                                disabled={!recipe.fragranceMaterialId}
-                                aria-label="Ta bort vald doftolja"
-                                title="Ta bort doftolja"
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                                <Trash2 size={17} />
-                            </button>
+                                label="Doftolja"
+                                value={recipe.fragranceMaterialId}
+                                materials={availableFragrances}
+                                placeholder="Välj doftolja"
+                                onChange={updateFragranceMaterial}
+                                labelClassName="mb-2 block text-xs font-semibold uppercase tracking-wide text-accent"
+                            />
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={confirmRemoveFragrance}
+                            disabled={!recipe.fragranceMaterialId}
+                            aria-label="Ta bort vald doftolja"
+                            title="Ta bort doftolja"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <Trash2 size={17} />
+                        </button>
                     </div>
 
                     <div className="space-y-3">

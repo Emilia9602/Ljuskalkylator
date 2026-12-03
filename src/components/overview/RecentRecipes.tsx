@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { ChevronRight, NotebookPen } from "lucide-react"
 import StatusBadge from "../ui/StatusBadge"
+import LinkButton from "../ui/LinkButton"
 
 const RECENT_RECIPES = [
     {
@@ -123,12 +124,12 @@ function RecentRecipes() {
                         sparas automatiskt som utkast.
                     </p>
 
-                    <Link
+                    <LinkButton
                         to="/calculator"
-                        className="mt-1.5 inline-flex min-h-11 items-center justify-center rounded-xl border border-accent-light bg-surface px-4 text-sm font-semibold text-accent no-underline transition-colors hover:bg-status-draft-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="mt-1.5"
                     >
                         Skapa nytt recept
-                    </Link>
+                    </LinkButton>
                 </div>
             )}
         </section>

@@ -6,6 +6,8 @@ import {
     Layers,
 } from "lucide-react"
 import ModalAlert, { type ModalAlertData } from "../ui/ModalAlert"
+import FormField from "../ui/FormField"
+import CandleSizeSelector from "./shared/CandleSizeSelector"
 import type {
     CandlePart,
     PartType,
@@ -129,76 +131,6 @@ function PartsSection({
         size.parts.every((part) => Number(part.amount) > 0),
     )
 
-    const renderSizeSelector = () => (
-        <div className="flex flex-col gap-2">
-            <label
-                htmlFor="selected-candle-size"
-                className="text-xs font-semibold uppercase tracking-wide text-accent"
-            >
-                Ljusstorlek
-            </label>
-
-            {recipe.sizes.length > 3 ? (
-                <>
-                    <div className="hidden flex-wrap gap-2 lg:flex">
-                        {recipe.sizes.map((size) => (
-                            <button
-                                key={size.id}
-                                type="button"
-                                onClick={() => setSelectedSizeId(size.id)}
-                                aria-pressed={selectedSizeId === size.id}
-                                className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${selectedSizeId === size.id
-                                        ? "border-accent-soft bg-accent-light text-foreground"
-                                        : "border-border bg-surface text-muted hover:bg-icon-default-bg"
-                                    }`}
-                            >
-                                {size.name}
-                            </button>
-                        ))}
-                    </div>
-
-                    <div className="relative lg:hidden">
-                        <select
-                            id="selected-candle-size"
-                            value={selectedSizeId}
-                            onChange={(event) =>
-                                setSelectedSizeId(event.target.value)
-                            }
-                            className="min-h-11 w-full appearance-none rounded-xl border border-accent-light/50 bg-surface px-4 py-2 pr-10 text-sm text-foreground outline-none focus:border-accent"
-                        >
-                            {recipe.sizes.map((size) => (
-                                <option key={size.id} value={size.id}>
-                                    {size.name}
-                                </option>
-                            ))}
-                        </select>
-
-                        <span className="pointer-events-none absolute right-3 top-0 flex h-11 items-center text-accent">
-                            <ChevronDown size={16} strokeWidth={1.8} />
-                        </span>
-                    </div>
-                </>
-            ) : (
-                <div className="flex flex-wrap gap-2">
-                    {recipe.sizes.map((size) => (
-                        <button
-                            key={size.id}
-                            type="button"
-                            onClick={() => setSelectedSizeId(size.id)}
-                            aria-pressed={selectedSizeId === size.id}
-                            className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${selectedSizeId === size.id
-                                    ? "border-accent-soft bg-accent-light text-foreground"
-                                    : "border-border bg-surface text-muted hover:bg-icon-default-bg"
-                                }`}
-                        >
-                            {size.name}
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
-    )
-
     const renderPart = (part: CandlePart) => {
         const isOpen = openParts.includes(part.id)
         const isOnlyPart = parts.length === 1
@@ -288,14 +220,10 @@ function PartsSection({
                         )}
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div className="flex flex-col gap-2">
-                                <label
-                                    htmlFor={`part-name-${part.id}`}
-                                    className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                >
-                                    Namn
-                                </label>
-
+                            <FormField
+                                id={`part-name-${part.id}`}
+                                label="Namn"
+                            >
                                 <input
                                     id={`part-name-${part.id}`}
                                     value={part.name}
@@ -306,16 +234,12 @@ function PartsSection({
                                     }
                                     className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                                 />
-                            </div>
+                            </FormField>
 
-                            <div className="flex flex-col gap-2">
-                                <label
-                                    htmlFor={`part-type-${part.id}`}
-                                    className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                >
-                                    Typ
-                                </label>
-
+                            <FormField
+                                id={`part-type-${part.id}`}
+                                label="Typ"
+                            >
                                 <div className="relative">
                                     <select
                                         id={`part-type-${part.id}`}
@@ -357,16 +281,12 @@ function PartsSection({
                                         />
                                     </span>
                                 </div>
-                            </div>
+                            </FormField>
 
-                            <div className="flex flex-col gap-2">
-                                <label
-                                    htmlFor={`part-amount-${part.id}`}
-                                    className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                >
-                                    Mängd
-                                </label>
-
+                            <FormField
+                                id={`part-amount-${part.id}`}
+                                label="Mängd"
+                            >
                                 <input
                                     id={`part-amount-${part.id}`}
                                     type="number"
@@ -380,16 +300,12 @@ function PartsSection({
                                     placeholder="Ange mängd"
                                     className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                                 />
-                            </div>
+                            </FormField>
 
-                            <div className="flex flex-col gap-2">
-                                <label
-                                    htmlFor={`part-unit-${part.id}`}
-                                    className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                >
-                                    Enhet
-                                </label>
-
+                            <FormField
+                                id={`part-unit-${part.id}`}
+                                label="Enhet"
+                            >
                                 <div className="relative">
                                     <select
                                         id={`part-unit-${part.id}`}
@@ -414,7 +330,7 @@ function PartsSection({
                                         />
                                     </span>
                                 </div>
-                            </div>
+                            </FormField>
                         </div>
 
                         <div className="rounded-xl border border-dashed border-accent-light bg-row-hover p-3">
@@ -497,7 +413,14 @@ function PartsSection({
                     ljusstorlek har sina egna delar.
                 </p>
 
-                {renderSizeSelector()}
+                <CandleSizeSelector
+                    sizes={recipe.sizes}
+                    selectedSizeId={selectedSizeId}
+                    onSelect={setSelectedSizeId}
+                    selectId="selected-candle-size"
+                    activeBorderClassName="border-accent-soft"
+                    selectBorderClassName="border-accent-light/50"
+                />
             </div>
 
             <div className="flex flex-col gap-3">

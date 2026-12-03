@@ -1,3 +1,5 @@
+import FormField from "../ui/FormField"
+
 interface RecipeInfoSectionProps {
     name: string
     notes: string
@@ -13,14 +15,11 @@ function RecipeInfoSection({
 }: RecipeInfoSectionProps) {
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-                <label
-                    htmlFor="recipe-name"
-                    className="text-xs font-semibold uppercase tracking-wide text-accent"
-                >
-                    Receptnamn <span className="text-danger">*</span>
-                </label>
-
+            <FormField
+                id="recipe-name"
+                label="Receptnamn"
+                required
+            >
                 <input
                     id="recipe-name"
                     type="text"
@@ -29,16 +28,12 @@ function RecipeInfoSection({
                     placeholder="T.ex. namnet på doften eller kollektionen"
                     className="min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                 />
-            </div>
+            </FormField>
 
-            <div className="flex flex-col gap-2">
-                <label
-                    htmlFor="recipe-notes"
-                    className="text-xs font-semibold uppercase tracking-wide text-accent"
-                >
-                    Anteckningar
-                </label>
-
+            <FormField
+                id="recipe-notes"
+                label="Anteckningar"
+            >
                 <textarea
                     id="recipe-notes"
                     rows={3}
@@ -47,7 +42,7 @@ function RecipeInfoSection({
                     placeholder="Valfritt – t.ex. idéer inför provgjutningen"
                     className="w-full resize-y rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                 />
-            </div>
+            </FormField>
         </div>
     )
 }

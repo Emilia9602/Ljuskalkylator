@@ -7,7 +7,6 @@ export type ModalAlertData = {
     title: string
     message: string
     confirmText?: string
-    confirmVariant?: "primary" | "destructive"
     onConfirm?: () => void
     isLoading?: boolean
 }
@@ -37,7 +36,6 @@ export default function ModalAlert({ modal, onClose }: Props) {
     if (!modal) return null
 
     const isConfirm = modal.type === "confirm"
-    const confirmVariant = modal.confirmVariant ?? "destructive"
 
     return (
         <div
@@ -96,7 +94,7 @@ export default function ModalAlert({ modal, onClose }: Props) {
                     </div>
                 </div>
 
-                <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <div className="mt-6 flex flex-row justify-end gap-2">
                     {isConfirm && (
                         <Button
                             variant="secondary"

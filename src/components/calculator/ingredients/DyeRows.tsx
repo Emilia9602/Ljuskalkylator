@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { mockDyes } from "../../../data/mockMaterials";
 import type { PartDye } from "../../../types/recipe.types";
 import UnitSelect from "./UnitSelect";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
+import FormField from "../../ui/FormField";
+import MaterialSelect from "../shared/MaterialSelect";
 
 interface DyeRowsProps {
     dyes: PartDye[];
@@ -50,6 +52,9 @@ function DyeRows({ dyes, onChange }: DyeRowsProps) {
         });
     };
 
+    const fieldLabelClassName =
+        "mb-1.5 block text-xs font-semibold text-accent";
+
     return (
         <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
@@ -85,58 +90,23 @@ function DyeRows({ dyes, onChange }: DyeRowsProps) {
                                 key={row.id}
                                 className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[1fr_150px_90px]"
                             >
-                                <div>
-                                    <label
-                                        htmlFor={`dye-material-${row.id}`}
-                                        className="mb-1.5 block text-xs font-semibold text-accent"
-                                    >
-                                        Färgämne {index + 1}
-                                    </label>
+                                <MaterialSelect
+                                    id={`dye-material-${row.id}`}
+                                    label={`Färgämne ${index + 1}`}
+                                    value={row.materialId}
+                                    materials={availableDyes}
+                                    placeholder="Välj färgämne"
+                                    onChange={(materialId) =>
+                                        updateDye(row.id, { materialId })
+                                    }
+                                />
 
-                                    <div className="relative">
-                                        <select
-                                            id={`dye-material-${row.id}`}
-                                            value={row.materialId ?? ""}
-                                            onChange={(event) =>
-                                                updateDye(row.id, {
-                                                    materialId:
-                                                        event.target.value || null,
-                                                })
-                                            }
-                                            className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 pr-10 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-                                        >
-                                            <option value="">
-                                                Välj färgämne
-                                            </option>
-
-                                            {availableDyes.map((material) => (
-                                                <option
-                                                    key={material.id}
-                                                    value={material.id}
-                                                >
-                                                    {material.name}
-                                                    {material.archived
-                                                        ? " (arkiverat)"
-                                                        : ""}
-                                                </option>
-                                            ))}
-                                        </select>
-
-                                        <ChevronDown
-                                            size={16}
-                                            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-accent"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label
-                                        htmlFor={`dye-amount-${row.id}`}
-                                        className="mb-1.5 block text-xs font-semibold text-accent"
-                                    >
-                                        Mängd
-                                    </label>
-
+                                <FormField
+                                    id={`dye-amount-${row.id}`}
+                                    label="Mängd"
+                                    labelClassName={fieldLabelClassName}
+                                    className="gap-0"
+                                >
                                     <input
                                         id={`dye-amount-${row.id}`}
                                         type="number"
@@ -151,16 +121,14 @@ function DyeRows({ dyes, onChange }: DyeRowsProps) {
                                         placeholder="Ange mängd"
                                         className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                                     />
-                                </div>
+                                </FormField>
 
-                                <div>
-                                    <label
-                                        htmlFor={`dye-unit-${row.id}`}
-                                        className="mb-1.5 block text-xs font-semibold text-accent"
-                                    >
-                                        Enhet
-                                    </label>
-
+                                <FormField
+                                    id={`dye-unit-${row.id}`}
+                                    label="Enhet"
+                                    labelClassName={fieldLabelClassName}
+                                    className="gap-0"
+                                >
                                     <UnitSelect
                                         id={`dye-unit-${row.id}`}
                                         value={row.unit}
@@ -168,7 +136,7 @@ function DyeRows({ dyes, onChange }: DyeRowsProps) {
                                             updateDye(row.id, { unit })
                                         }
                                     />
-                                </div>
+                                </FormField>
 
                                 <div className="flex items-center justify-between gap-3 sm:col-span-3">
                                     <p className="text-xs text-muted">

@@ -1,10 +1,11 @@
-import { ChevronDown, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { mockWicks } from "../../data/mockMaterials";
 import type {
     CandleSize,
     CandleWick,
     SizesRecipe,
 } from "../../types/recipe.types";
+import MaterialSelect from "./shared/MaterialSelect";
 
 interface WicksSectionProps {
     recipe: SizesRecipe;
@@ -115,6 +116,13 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                     const isArchived = selectedWick?.archived ?? false;
                     const summary = getSizeSummary(size);
 
+                    const availableWicks = mockWicks.map((item) => ({
+                        ...item,
+                        disabled:
+                            item.archived &&
+                            item.id !== wick.materialId,
+                    }));
+
                     return (
                         <article
                             key={size.id}
@@ -125,61 +133,26 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                             </h3>
 
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                                    <label
-                                        htmlFor={`wick-material-${size.id}`}
-                                        className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                    >
-                                        Veke
-                                    </label>
-
-                                    <div className="relative">
-                                        <select
-                                            id={`wick-material-${size.id}`}
-                                            value={wick.materialId ?? ""}
-                                            onChange={(event) => {
-                                                const materialId =
-                                                    event.target.value || null;
-
-                                                updateWick(size, {
-                                                    materialId,
-                                                    quantity:
-                                                        materialId &&
-                                                            !wick.quantity.trim()
-                                                            ? "1"
-                                                            : wick.quantity,
-                                                });
-                                            }}
-                                            className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 py-2 pr-10 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-                                        >
-                                            <option value="">
-                                                Välj veke…
-                                            </option>
-
-                                            {mockWicks.map((item) => (
-                                                <option
-                                                    key={item.id}
-                                                    value={item.id}
-                                                    disabled={
-                                                        item.archived &&
-                                                        item.id !== wick.materialId
-                                                    }
-                                                >
-                                                    {item.name}
-                                                    {item.archived
-                                                        ? " (arkiverad)"
-                                                        : ""}
-                                                </option>
-                                            ))}
-                                        </select>
-
-                                        <span className="pointer-events-none absolute right-3 top-1/2 flex h-11 -translate-y-1/2 items-center text-accent">
-                                            <ChevronDown
-                                                size={16}
-                                                strokeWidth={1.8}
-                                            />
-                                        </span>
-                                    </div>
+                                <div className="min-w-0 flex-1">
+                                    <MaterialSelect
+                                        id={`wick-material-${size.id}`}
+                                        label="Veke"
+                                        value={wick.materialId}
+                                        materials={availableWicks}
+                                        placeholder="Välj veke…"
+                                        onChange={(materialId) => {
+                                            updateWick(size, {
+                                                materialId,
+                                                quantity:
+                                                    materialId &&
+                                                        !wick.quantity.trim()
+                                                        ? "1"
+                                                        : wick.quantity,
+                                            });
+                                        }}
+                                        labelClassName="text-xs font-semibold uppercase tracking-wide text-accent"
+                                        iconStrokeWidth={1.8}
+                                    />
                                 </div>
 
                                 <div className="flex flex-col gap-2 sm:w-36 sm:shrink-0">
@@ -233,8 +206,8 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
 
                                 <span
                                     className={`text-xs leading-relaxed ${summary.complete
-                                        ? "text-foreground"
-                                        : "text-muted"
+                                            ? "text-foreground"
+                                            : "text-muted"
                                         }`}
                                 >
                                     {summary.text}

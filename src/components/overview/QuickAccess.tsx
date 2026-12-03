@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom"
 import { Package, Plus } from "lucide-react"
 import Card from "../ui/Card"
+import LinkButton from "../ui/LinkButton"
 
 function QuickAccess() {
     return (
@@ -10,21 +10,22 @@ function QuickAccess() {
             </h2>
 
             <div className="flex flex-col gap-2.5 sm:gap-3">
-                <Link
+                <LinkButton
                     to="/calculator"
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-accent bg-accent px-4 py-2 text-[15px] font-semibold text-surface no-underline transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    variant="primary"
+                    className="min-h-12 w-full text-[15px]"
                 >
                     <Plus size={18} strokeWidth={2} aria-hidden="true" />
                     Nytt recept
-                </Link>
+                </LinkButton>
 
-                <Link
+                <LinkButton
                     to="/materials"
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-accent-light bg-surface px-4 py-2 text-[15px] font-semibold text-accent no-underline transition-colors hover:bg-status-draft-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="min-h-12 w-full text-[15px]"
                 >
                     <Package size={18} strokeWidth={1.8} aria-hidden="true" />
                     Materialregister
-                </Link>
+                </LinkButton>
             </div>
         </Card>
     )

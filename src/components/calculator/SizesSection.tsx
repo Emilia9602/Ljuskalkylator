@@ -6,6 +6,7 @@ import {
     Trash2,
 } from "lucide-react"
 import Button from "../ui/Button"
+import FormField from "../ui/FormField"
 import ModalAlert, { type ModalAlertData } from "../ui/ModalAlert"
 import { mockContainers } from "../../data/mockMaterials"
 import type { CandleSize, SizesRecipe } from "../../types/recipe.types"
@@ -121,7 +122,6 @@ function SizesSection({
             title: `Ta bort ${size.name}?`,
             message: `${size.name} tas bort tillsammans med storlekens lager, dekorationer, ingredienser, doftinställningar och vekar.`,
             confirmText: "Ta bort storlek",
-            confirmVariant: "destructive",
             onConfirm: () => confirmRemoveSize(size),
         })
     }
@@ -152,8 +152,8 @@ function SizesSection({
         const weight = getWeight(size)
 
         return `${size.quantity || "–"} st · ${container?.volume
-                ? `${container.volume} ml`
-                : "ingen behållare"
+            ? `${container.volume} ml`
+            : "ingen behållare"
             } · ${weight ? `${weight} g per ljus` : "vikt saknas"}`
     }
 
@@ -165,18 +165,13 @@ function SizesSection({
         unit?: string,
         type: "text" | "number" = "text",
         disabled = false,
+        required = false,
     ) => (
-        <div className="flex min-w-0 flex-col gap-2">
-            <label
-                htmlFor={id}
-                className="text-xs font-semibold uppercase tracking-wide text-accent"
-            >
-                {label}
-                {["Antal ljus", "Fyllnadsgrad"].includes(label) && (
-                    <span className="text-danger"> *</span>
-                )}
-            </label>
-
+        <FormField
+            id={id}
+            label={label}
+            required={required}
+        >
             <div className="relative">
                 <input
                     id={id}
@@ -195,7 +190,7 @@ function SizesSection({
                     </span>
                 )}
             </div>
-        </div>
+        </FormField>
     )
 
     return (
@@ -218,8 +213,8 @@ function SizesSection({
                         }
                         aria-pressed={recipe.calculationMode === "perCandle"}
                         className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${recipe.calculationMode === "perCandle"
-                                ? "border-accent-soft bg-accent-light"
-                                : "border-border bg-row-hover hover:border-accent-light hover:bg-surface"
+                            ? "border-accent-soft bg-accent-light"
+                            : "border-border bg-row-hover hover:border-accent-light hover:bg-[#F8F4EC]"
                             }`}
                     >
                         Antal ljus och vikt
@@ -232,8 +227,8 @@ function SizesSection({
                         }
                         aria-pressed={recipe.calculationMode === "totalMass"}
                         className={`min-h-11 flex-1 rounded-[9px] border px-5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-6 ${recipe.calculationMode === "totalMass"
-                                ? "border-accent-soft bg-accent-light"
-                                : "border-border bg-row-hover hover:border-accent-light hover:bg-surface"
+                            ? "border-accent-soft bg-accent-light"
+                            : "border-border bg-row-hover hover:border-accent-light hover:bg-[#F8F4EC]"
                             }`}
                     >
                         Total mängd ljusmassa
@@ -417,13 +412,10 @@ function SizesSection({
                                 </div>
 
                                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
-                                    <div className="flex flex-col gap-2">
-                                        <label
-                                            htmlFor={`size-name-${size.id}`}
-                                            className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                        >
-                                            Namn
-                                        </label>
+                                    <FormField
+                                        id={`size-name-${size.id}`}
+                                        label="Namn"
+                                    >
                                         <input
                                             id={`size-name-${size.id}`}
                                             value={size.name}
@@ -434,7 +426,7 @@ function SizesSection({
                                             }
                                             className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                                         />
-                                    </div>
+                                    </FormField>
 
                                     {renderField(
                                         "Antal ljus",
@@ -446,18 +438,16 @@ function SizesSection({
                                             }),
                                         "st",
                                         "number",
+                                        false,
+                                        true,
                                     )}
 
                                     {/* Behållare */}
-                                    <div className="flex flex-col gap-2">
-                                        <label
-                                            htmlFor={`size-container-${size.id}`}
-                                            className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                        >
-                                            Behållare
-                                            <span className="text-danger"> *</span>
-                                        </label>
-
+                                    <FormField
+                                        id={`size-container-${size.id}`}
+                                        label="Behållare"
+                                        required
+                                    >
                                         <div className="relative">
                                             <select
                                                 id={`size-container-${size.id}`}
@@ -491,7 +481,7 @@ function SizesSection({
                                                 />
                                             </span>
                                         </div>
-                                    </div>
+                                    </FormField>
 
                                     <div className="flex flex-col gap-2">
                                         <span className="text-xs font-semibold uppercase tracking-wide text-accent">
@@ -535,15 +525,14 @@ function SizesSection({
                                             }),
                                         "%",
                                         "number",
+                                        false,
+                                        true,
                                     )}
 
-                                    <div className="flex flex-col gap-2">
-                                        <label
-                                            htmlFor={`size-weight-${size.id}`}
-                                            className="text-xs font-semibold uppercase tracking-wide text-accent"
-                                        >
-                                            Vikt per ljus
-                                        </label>
+                                    <FormField
+                                        id={`size-weight-${size.id}`}
+                                        label="Vikt per ljus"
+                                    >
                                         <div className="relative">
                                             <input
                                                 id={`size-weight-${size.id}`}
@@ -563,13 +552,14 @@ function SizesSection({
                                                 g
                                             </span>
                                         </div>
-                                        {isLocked && (
-                                            <p className="text-xs text-muted">
-                                                Låst – med en storlek bestäms
-                                                vikten av totalmängden.
-                                            </p>
-                                        )}
-                                    </div>
+                                    </FormField>
+
+                                    {isLocked && (
+                                        <p className="text-xs text-muted">
+                                            Låst – med en storlek bestäms
+                                            vikten av totalmängden.
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="flex flex-col gap-2 border-t border-border pt-3 text-[13px] text-status-pending-text">

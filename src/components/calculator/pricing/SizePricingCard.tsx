@@ -4,6 +4,7 @@ import type {
     CustomPriceBasis,
     PricingMethod,
 } from "../../../types/recipe.types";
+import FormField from "../../ui/FormField";
 import SegmentedControl from "../../ui/SegmentedControl";
 
 interface SizePricingCardProps {
@@ -144,19 +145,17 @@ function SizePricingCard({
 
             {/* Påslag / marginal och moms */}
             <div className="grid grid-cols-2 gap-2.5">
-                <div className="min-w-0">
-                    <label
-                        htmlFor={`pricing-method-${size.id}`}
-                        className={labelClassName}
-                    >
-                        {isMarkup ? "Påslag" : "Marginal"}{" "}
-                        <span className="font-bold text-danger">*</span>
-                    </label>
-
+                <FormField
+                    id={`pricing-method-${size.id}`}
+                    label={isMarkup ? "Påslag" : "Marginal"}
+                    required
+                    labelClassName={labelClassName}
+                    className="gap-0"
+                >
                     <div
                         className={`${fieldClassName} ${methodError
-                            ? "border-danger"
-                            : "border-border"
+                                ? "border-danger"
+                                : "border-border"
                             }`}
                     >
                         <input
@@ -184,21 +183,19 @@ function SizePricingCard({
                     {methodError && (
                         <p className={errorClassName}>{methodError}</p>
                     )}
-                </div>
+                </FormField>
 
-                <div className="min-w-0">
-                    <label
-                        htmlFor={`pricing-vat-${size.id}`}
-                        className={labelClassName}
-                    >
-                        Moms{" "}
-                        <span className="font-bold text-danger">*</span>
-                    </label>
-
+                <FormField
+                    id={`pricing-vat-${size.id}`}
+                    label="Moms"
+                    required
+                    labelClassName={labelClassName}
+                    className="gap-0"
+                >
                     <div
                         className={`${fieldClassName} ${vatError
-                            ? "border-danger"
-                            : "border-border"
+                                ? "border-danger"
+                                : "border-border"
                             }`}
                     >
                         <input
@@ -223,24 +220,22 @@ function SizePricingCard({
                     {vatError && (
                         <p className={errorClassName}>{vatError}</p>
                     )}
-                </div>
+                </FormField>
             </div>
 
             {/* Eget försäljningspris */}
-            <div>
-                <label
-                    htmlFor={`pricing-custom-${size.id}`}
-                    className={labelClassName}
-                >
-                    Eget försäljningspris (valfritt)
-                </label>
-
+            <FormField
+                id={`pricing-custom-${size.id}`}
+                label="Eget försäljningspris (valfritt)"
+                labelClassName={labelClassName}
+                className="gap-0"
+            >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1">
                         <div
                             className={`${fieldClassName} ${customPriceError
-                                ? "border-danger"
-                                : "border-border"
+                                    ? "border-danger"
+                                    : "border-border"
                                 }`}
                         >
                             <input
@@ -280,7 +275,7 @@ function SizePricingCard({
                         />
                     </div>
                 </div>
-            </div>
+            </FormField>
 
             {/* Prisresultat */}
             <div className="flex flex-col gap-2 border-t border-[#EADBC2] pt-2.5">
