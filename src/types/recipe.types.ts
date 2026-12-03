@@ -4,9 +4,9 @@ export type PartType = "layer" | "decoration";
 
 export type PartUnit = "pct" | "g";
 
-export type IngredientUnit = "pct" | "g";
+export type IngredientUnit = "pct" | "g" | "ml";
 
-export type FragranceMode = "pct" | "g" | "auto";
+export type FragranceMode = "pct" | "g" | "ml" | "auto";
 
 export type PricingMethod = "markup" | "margin";
 

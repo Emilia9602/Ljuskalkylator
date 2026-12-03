@@ -41,12 +41,12 @@ Användaren ska kunna skapa nya ljusrecept och beräkna ingredienser utifrån ö
 - Doftolja och färgämnen ska anges i procent av den totala vaxmängden.
 - Ett recept får innehålla högst en doftolja, men flera färgämnen.
 - Doftoljan ska kunna fördelas mellan receptets olika lager och dekorationer.
-- Fördelningen ska anges i gram eller procent av receptets totala doftoljemängd.
-- Den sammanlagda fördelningen ska motsvara 100% av receptets doftolja.
+- Doftoljan ska kunna fördelas mellan receptets olika lager och dekorationer med tre metoder: fast mängd i gram, procentuell andel av ljusstorlekens totala doftmängd eller automatisk fördelning av återstående doftmängd.
+- Den sammanlagda doftmängden för alla lager och dekorationer ska motsvara den angivna totala doftmängden för ljusstorleken.
 - Enskilda lager och dekorationer ska kunna vara doftfria.
 - Behållare och vekar ska kunna väljas separat för olika ljusstorlekar.
 - Ett recept ska kunna innehålla flera ljusstorlekar med olika antal och vikt per ljus.
-- Ingrediensernas totala mängder ska visas för hela receptet, inte separat för varje ljusstorlek.
+- Visa en samlad sammanställning av varje ingrediens totala mängd för hela receptet, samt möjlighet att se mängderna uppdelade per ljusstorlek, lager och dekoration.
 - Förhandsvisningen ska visa varje ingrediens separat i gram och milliliter där det är relevant.
 - Visa total materialkostnad för hela receptet och kostnad per ljus.
 - Visa materialkostnad och försäljningspris separat för varje ljusstorlek.

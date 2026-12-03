@@ -132,6 +132,7 @@ function PartIngredientPanel({
                                     >
                                         <option value="pct">Procent</option>
                                         <option value="g">Gram</option>
+                                        <option value="ml">Milliliter</option>
                                         <option value="auto">Automatisk</option>
                                     </select>
                                 </div>

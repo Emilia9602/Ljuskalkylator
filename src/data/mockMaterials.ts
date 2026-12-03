@@ -10,18 +10,21 @@ export interface MockContainer {
 export interface MockWax {
     id: string;
     name: string;
+    density: number | null;
     archived: boolean;
 }
 
 export interface MockFragrance {
     id: string;
     name: string;
+    density: number | null;
     archived: boolean;
 }
 
 export interface MockDye {
     id: string;
     name: string;
+    density: number | null;
     archived: boolean;
 }
 
@@ -54,16 +57,19 @@ export const mockWaxes: MockWax[] = [
         id: "sojavax",
         name: "Sojavax",
         archived: false,
+        density: null,
     },
     {
         id: "paraffin",
         name: "Paraffin",
         archived: false,
+        density: null,
     },
     {
         id: "gelevax",
         name: "Gelvax",
         archived: false,
+        density: null,
     },
 ];
 
@@ -72,11 +78,13 @@ export const mockFragrances: MockFragrance[] = [
         id: "golden-amber",
         name: "Golden Amber",
         archived: false,
+        density: null,
     },
     {
         id: "rabarber",
         name: "Rabarber",
         archived: false,
+        density: null,
     },
 ];
 
@@ -85,11 +93,13 @@ export const mockDyes: MockDye[] = [
         id: "rosa",
         name: "Rosa",
         archived: false,
+        density: 0.8
     },
     {
         id: "bla",
         name: "Blå",
         archived: false,
+        density: null,
     },
 ];
 
