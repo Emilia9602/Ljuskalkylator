@@ -271,4 +271,34 @@ describe("färgämnesberäkningar", () => {
 
         expect(result).toBeNull();
     });
+
+    it("beräknar färgämnets vikt men returnerar null för volymen när densitet saknas", () => {
+        const result = calculatePartWaxWeights(
+            [
+                {
+                    part: createPart({
+                        dyes: [
+                            {
+                                id: "dye-1",
+                                materialId: "color-1",
+                                amount: "2",
+                                unit: "g",
+                            },
+                        ],
+                    }),
+                    finishedWeight: 100,
+                },
+            ],
+            0,
+            false,
+            {
+                fragrance: null,
+                dyes: {},
+            },
+        );
+
+        expect(result).not.toBeNull();
+        expect(result![0].dyeAmounts[0].weight).toBe(2);
+        expect(result![0].dyeAmounts[0].volume).toBeNull();
+    });
 });

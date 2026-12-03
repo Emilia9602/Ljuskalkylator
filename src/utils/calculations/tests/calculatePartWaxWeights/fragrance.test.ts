@@ -159,6 +159,30 @@ describe("doftberäkningar", () => {
         expect(result![0].fragranceWeight).toBeCloseTo(9);
         expect(result![0].fragranceVolume).toBeCloseTo(10);
     });
+
+    it("beräknar doftvikten men returnerar null för volymen när densitet saknas", () => {
+        const result = calculatePartWaxWeights(
+            [
+                {
+                    part: createPart({
+                        fragranceMode: "g",
+                        fragranceValue: "5",
+                    }),
+                    finishedWeight: 100,
+                },
+            ],
+            10,
+            true,
+            {
+                fragrance: null,
+                dyes: {},
+            },
+        );
+
+        expect(result).not.toBeNull();
+        expect(result![0].fragranceWeight).toBe(5);
+        expect(result![0].fragranceVolume).toBeNull();
+    });
 });
 
 describe("ogiltiga doftvärden", () => {
