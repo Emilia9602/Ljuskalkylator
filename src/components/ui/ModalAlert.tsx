@@ -41,7 +41,7 @@ export default function ModalAlert({ modal, onClose }: Props) {
 
     return (
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#342D26]/50 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/50 p-4 backdrop-blur-sm"
             onClick={(event) => {
                 if (
                     event.target === event.currentTarget &&
@@ -56,7 +56,7 @@ export default function ModalAlert({ modal, onClose }: Props) {
                 aria-modal="true"
                 aria-labelledby="modal-title"
                 aria-describedby="modal-description"
-                className="w-full max-w-sm rounded-2xl border border-[#D9BE95]/50 bg-[#FAF6EE] p-6 shadow-2xl"
+                className="w-full max-w-sm rounded-2xl border border-accent-light/50 bg-background p-6 shadow-2xl"
             >
                 <div className="flex items-start gap-3">
                     <IconBox
@@ -82,14 +82,14 @@ export default function ModalAlert({ modal, onClose }: Props) {
                     <div>
                         <h2
                             id="modal-title"
-                            className="text-lg font-semibold text-[#342D26]"
+                            className="text-lg font-semibold text-foreground"
                         >
                             {modal.title}
                         </h2>
 
                         <p
                             id="modal-description"
-                            className="mt-2 text-sm leading-relaxed text-[#6B625A]"
+                            className="mt-2 text-sm leading-relaxed text-muted"
                         >
                             {modal.message}
                         </p>
@@ -112,7 +112,7 @@ export default function ModalAlert({ modal, onClose }: Props) {
                             type="button"
                             onClick={modal.onConfirm}
                             disabled={modal.isLoading || !modal.onConfirm}
-                            className="min-h-11 rounded-xl border border-[#B85C5C] bg-[#B85C5C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#9F4B4B] disabled:opacity-60"
+                            className={`min-h-11 rounded-xl border border-danger-strong bg-danger-strong px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-danger-strong-hover disabled:opacity-60`}
                         >
                             {modal.isLoading
                                 ? "Arbetar..."
@@ -122,7 +122,7 @@ export default function ModalAlert({ modal, onClose }: Props) {
                         <button
                             type="button"
                             onClick={onClose}
-                            className="min-h-11 rounded-xl border border-[#D9BE95]/50 bg-[#D9BE95] px-5 py-2 text-sm font-semibold text-[#342D26] transition-colors hover:bg-[#CFB58C]"
+                            className="min-h-11 rounded-xl border border-accent-light/50 bg-accent-light px-5 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-accent-soft"
                         >
                             Tack
                         </button>

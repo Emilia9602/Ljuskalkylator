@@ -30,11 +30,11 @@ function OverviewPage() {
                     value="0"
                     icon={<NotebookText size={20} strokeWidth={1.8} />}
                 >
-                    <div className="hidden border-t border-[#EFE4D2] pt-3.5 sm:block">
+                    <div className="hidden border-t border-row-border pt-3.5 sm:block">
                         {hasRecipes ? (
                             <StatusBreakdown counts={recipeCounts} />
                         ) : (
-                            <p className="mt-4 text-sm text-[#6B625A]">
+                            <p className="mt-4 text-sm text-muted">
                                 Dina recept och deras status visas här när du har skapat ditt första recept.
                             </p>
                         )}
@@ -48,18 +48,18 @@ function OverviewPage() {
                     icon={<Package size={20} strokeWidth={1.8} />}
                 >
                     {hasMaterials ? (
-                        <p className="text-sm text-[#6B625A]">
+                        <p className="text-sm text-muted">
                             Dina aktiva material visas här.
                         </p>
                     ) : (
-                        <p className="text-sm text-[#6B625A]">
+                        <p className="text-sm text-muted">
                             Dina material visas här när du har lagt till ditt första material.
                         </p>
                     )}
                 </StatCard>
 
-                <section className="col-span-full flex flex-col gap-3 rounded-[18px] border border-[#E6D3B4] bg-[#FAF7F2] p-4 shadow-[0_1px_3px_rgba(52,45,38,0.06)] sm:hidden">
-                    <h2 className="m-0 text-center text-xs font-semibold uppercase tracking-[0.1em] text-[#8C6843]">
+                <section className="col-span-full flex flex-col gap-3 rounded-[18px] border border-border bg-surface p-4 shadow-[0_1px_3px_rgba(52,45,38,0.06)] sm:hidden">
+                    <h2 className="m-0 text-center text-xs font-semibold uppercase tracking-[0.1em] text-accent">
                         Recept per status
                     </h2>
 

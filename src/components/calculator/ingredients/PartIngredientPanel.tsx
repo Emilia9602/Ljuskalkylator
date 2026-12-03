@@ -28,36 +28,36 @@ function PartIngredientPanel({
     return (
         <div
             id={`ing-${part.id}`}
-            className="scroll-mt-12 overflow-hidden rounded-2xl border border-[#E6D3B4] bg-[#FAF6EE]"
+            className="scroll-mt-12 overflow-hidden rounded-2xl border border-border bg-background"
         >
             <button
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => onToggle(!isOpen)}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-[#FAF7F2]"
+                className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface"
             >
-                <span className="shrink-0 rounded-lg bg-[#EFE4D2] px-2.5 py-1 text-xs font-semibold text-[#8C6843]">
+                <span className="shrink-0 rounded-lg bg-icon-default-bg px-2.5 py-1 text-xs font-semibold text-accent">
                     {part.type === "layer" ? "Lager" : "Dekoration"}
                 </span>
 
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-[#342D26]">
+                    <span className="block truncate text-sm font-semibold text-foreground">
                         {part.name || "Namnlös del"}
                     </span>
-                    <span className="mt-0.5 block text-xs text-[#6B625A]">
+                    <span className="mt-0.5 block text-xs text-muted">
                         Vax: {part.wax.length} · Färgämnen: {part.dyes.length}
                     </span>
                 </span>
 
                 <ChevronDown
                     size={18}
-                    className={`shrink-0 text-[#8C6843] transition-transform ${isOpen ? "rotate-180" : ""
+                    className={`shrink-0 text-accent transition-transform ${isOpen ? "rotate-180" : ""
                         }`}
                 />
             </button>
 
             {isOpen && (
-                <div className="space-y-6 border-t border-[#E6D3B4] p-4 sm:p-5">
+                <div className="space-y-6 border-t border-border p-4 sm:p-5">
                     <WaxRows
                         wax={part.wax}
                         onChange={(wax) => onPartChange({ wax })}
@@ -71,10 +71,10 @@ function PartIngredientPanel({
                     {hasFragrance && (
                         <section className="space-y-3">
                             <div>
-                                <h4 className="text-sm font-semibold text-[#342D26]">
+                                <h4 className="text-sm font-semibold text-foreground">
                                     Doft i denna del
                                 </h4>
-                                <p className="mt-1 text-xs text-[#6B625A]">
+                                <p className="mt-1 text-xs text-muted">
                                     Ange hur doften ska fördelas i delen.
                                 </p>
                             </div>
@@ -83,7 +83,7 @@ function PartIngredientPanel({
                                 <div>
                                     <label
                                         htmlFor={`fragrance-value-${part.id}`}
-                                        className="mb-1.5 block text-xs font-semibold text-[#8C6843]"
+                                        className="mb-1.5 block text-xs font-semibold text-accent"
                                     >
                                         Doftmängd
                                     </label>
@@ -104,14 +104,14 @@ function PartIngredientPanel({
                                                 ? "Automatisk"
                                                 : "Ange mängd"
                                         }
-                                        className="min-h-11 w-full rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] px-3 text-sm text-[#342D26] outline-none placeholder:text-[#A69A8D] focus:border-[#8C6843] focus:ring-1 focus:ring-[#8C6843] disabled:cursor-not-allowed disabled:bg-[#EFE4D2] disabled:text-[#A69A8D]"
+                                        className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none placeholder:text-[#A69A8D] focus:border-accent focus:ring-1 focus:ring-accent disabled:cursor-not-allowed disabled:bg-icon-default-bg disabled:text-[#A69A8D]"
                                     />
                                 </div>
 
                                 <div>
                                     <label
                                         htmlFor={`fragrance-mode-${part.id}`}
-                                        className="mb-1.5 block text-xs font-semibold text-[#8C6843]"
+                                        className="mb-1.5 block text-xs font-semibold text-accent"
                                     >
                                         Fördelning
                                     </label>
@@ -128,7 +128,7 @@ function PartIngredientPanel({
                                                     : {}),
                                             });
                                         }}
-                                        className="min-h-11 w-full appearance-none rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] px-3 text-sm text-[#342D26] outline-none focus:border-[#8C6843] focus:ring-1 focus:ring-[#8C6843]"
+                                        className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                                     >
                                         <option value="pct">Procent</option>
                                         <option value="g">Gram</option>
@@ -138,18 +138,18 @@ function PartIngredientPanel({
                                 </div>
                             </div>
 
-                            <p className="rounded-lg border border-[#E6D3B4] bg-[#FAF7F2] px-3 py-2 text-xs text-[#6B625A]">
+                            <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
                                 Beräknad doftmängd: – g
                             </p>
                         </section>
                     )}
 
-                    <section className="rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] p-4">
-                        <h4 className="text-sm font-semibold text-[#342D26]">
+                    <section className="rounded-xl border border-border bg-surface p-4">
+                        <h4 className="text-sm font-semibold text-foreground">
                             Sammanfattning per ljus
                         </h4>
 
-                        <div className="mt-3 space-y-2 text-sm text-[#6B625A]">
+                        <div className="mt-3 space-y-2 text-sm text-muted">
                             <div className="flex justify-between gap-3">
                                 <span>Vax</span>
                                 <span>– g</span>
@@ -169,9 +169,9 @@ function PartIngredientPanel({
                                 </div>
                             )}
 
-                            <div className="flex justify-between gap-3 border-t border-[#E6D3B4] pt-2 font-semibold text-[#342D26]">
+                            <div className="flex justify-between gap-3 border-t border-border pt-2 font-semibold text-foreground">
                                 <span>Materialkostnad</span>
-                                <span className="text-[#8C6843]">– kr</span>
+                                <span className="text-accent">– kr</span>
                             </div>
                         </div>
                     </section>

@@ -75,7 +75,7 @@ function IngredientsSection({
         <div className="flex flex-col gap-2">
             <label
                 htmlFor="ingredient-candle-size"
-                className="text-xs font-semibold uppercase tracking-wide text-[#8C6843]"
+                className="text-xs font-semibold uppercase tracking-wide text-accent"
             >
                 Ljusstorlek
             </label>
@@ -90,8 +90,8 @@ function IngredientsSection({
                                 onClick={() => setSelectedSizeId(size.id)}
                                 aria-pressed={selectedSizeId === size.id}
                                 className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${selectedSizeId === size.id
-                                        ? "border-[#C8A97E] bg-[#D9BE95] text-[#342D26]"
-                                        : "border-[#E6D3B4] bg-[#FAF7F2] text-[#6B625A] hover:bg-[#EFE4D2]"
+                                    ? "border-[#C8A97E] bg-accent-light text-foreground"
+                                    : "border-border bg-surface text-muted hover:bg-icon-default-bg"
                                     }`}
                             >
                                 {size.name}
@@ -106,7 +106,7 @@ function IngredientsSection({
                             onChange={(event) =>
                                 setSelectedSizeId(event.target.value)
                             }
-                            className="min-h-11 w-full appearance-none rounded-xl border border-[#E6D3B4] bg-[#FAF7F2] px-4 py-2 pr-10 text-sm text-[#342D26] outline-none focus:border-[#8C6843]"
+                            className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-4 py-2 pr-10 text-sm text-foreground outline-none focus:border-accent"
                         >
                             {recipe.sizes.map((size) => (
                                 <option key={size.id} value={size.id}>
@@ -115,7 +115,7 @@ function IngredientsSection({
                             ))}
                         </select>
 
-                        <span className="pointer-events-none absolute right-3 top-0 flex h-11 items-center text-[#8C6843]">
+                        <span className="pointer-events-none absolute right-3 top-0 flex h-11 items-center text-accent">
                             <ChevronDown size={16} strokeWidth={1.8} />
                         </span>
                     </div>
@@ -129,8 +129,8 @@ function IngredientsSection({
                             onClick={() => setSelectedSizeId(size.id)}
                             aria-pressed={selectedSizeId === size.id}
                             className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${selectedSizeId === size.id
-                                    ? "border-[#C8A97E] bg-[#D9BE95] text-[#342D26]"
-                                    : "border-[#E6D3B4] bg-[#FAF7F2] text-[#6B625A] hover:bg-[#EFE4D2]"
+                                ? "border-[#C8A97E] bg-accent-light text-foreground"
+                                : "border-border bg-surface text-muted hover:bg-icon-default-bg"
                                 }`}
                         >
                             {size.name}
@@ -143,7 +143,7 @@ function IngredientsSection({
 
     if (recipe.sizes.length === 0) {
         return (
-            <p className="text-sm text-[#6B625A]">
+            <p className="text-sm text-muted">
                 Lägg till en ljusstorlek i sektion 2 först.
             </p>
         );
@@ -151,7 +151,7 @@ function IngredientsSection({
 
     if (!selectedSize) {
         return (
-            <p className="text-sm text-[#6B625A]">
+            <p className="text-sm text-muted">
                 Välj en ljusstorlek för att fortsätta.
             </p>
         );
@@ -171,7 +171,7 @@ function IngredientsSection({
     return (
         <div className="flex flex-col gap-5">
             {/* Hjälptext */}
-            <p className="text-sm leading-relaxed text-[#6B625A]">
+            <p className="text-sm leading-relaxed text-muted">
                 Här anger du vilka ingredienser varje lager och dekoration
                 består av. Välj vax, eventuella färgämnen och hur doften
                 fördelas mellan receptets olika delar.
@@ -190,11 +190,11 @@ function IngredientsSection({
             <section className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <h3 className="text-base font-semibold text-[#342D26]">
+                        <h3 className="text-base font-semibold text-foreground">
                             {selectedSize.name}
                         </h3>
 
-                        <p className="mt-1 text-xs text-[#6B625A]">
+                        <p className="mt-1 text-xs text-muted">
                             {selectedSize.weightPerCandle
                                 ? `${selectedSize.weightPerCandle} g per ljus`
                                 : "Vikt per ljus: –"}
@@ -206,7 +206,7 @@ function IngredientsSection({
                     </div>
 
                     {recipe.hasFragrance && (
-                        <span className="rounded-full border border-dashed border-[#D9BE95] bg-[#FAF7F2] px-3 py-1 text-xs font-medium text-[#8C6843]">
+                        <span className="rounded-full border border-dashed border-accent-light bg-surface px-3 py-1 text-xs font-medium text-accent">
                             Fördelning: –
                         </span>
                     )}
@@ -240,11 +240,11 @@ function IngredientsSection({
                         })}
                     </div>
                 ) : (
-                    <div className="rounded-2xl border border-dashed border-[#D9BE95] bg-[#FAF7F2] px-4 py-6 text-center">
-                        <p className="text-sm font-semibold text-[#342D26]">
+                    <div className="rounded-2xl border border-dashed border-accent-light bg-surface px-4 py-6 text-center">
+                        <p className="text-sm font-semibold text-foreground">
                             Inga delar tillagda ännu
                         </p>
-                        <p className="mt-1 text-xs leading-relaxed text-[#6B625A]">
+                        <p className="mt-1 text-xs leading-relaxed text-muted">
                             Lägg först till lager eller dekorationer i
                             sektion 3. Därefter kan du ange ingredienserna
                             för varje del här.
@@ -254,52 +254,52 @@ function IngredientsSection({
             </section>
 
             {/* Sammanfattning */}
-            <div className="rounded-xl border border-[#E6D3B4] bg-[#FAF6EE] p-4">
-                <h3 className="text-sm font-semibold text-[#342D26]">
+            <div className="rounded-xl border border-border bg-background p-4">
+                <h3 className="text-sm font-semibold text-foreground">
                     Sammanfattning
                 </h3>
 
                 <div className="mt-3 flex flex-col gap-2 text-sm">
                     <div className="flex justify-between gap-3">
-                        <span className="text-[#6B625A]">
+                        <span className="text-muted">
                             Doftinställning
                         </span>
-                        <span className="text-right font-semibold text-[#342D26]">
+                        <span className="text-right font-semibold text-foreground">
                             {fragranceName}
                         </span>
                     </div>
 
                     <div className="flex justify-between gap-3">
-                        <span className="text-[#6B625A]">
+                        <span className="text-muted">
                             Antal delar i receptet
                         </span>
-                        <span className="font-semibold text-[#342D26]">
+                        <span className="font-semibold text-foreground">
                             {totalParts}
                         </span>
                     </div>
 
                     <div className="flex justify-between gap-3">
-                        <span className="text-[#6B625A]">
+                        <span className="text-muted">
                             Vald storlek
                         </span>
-                        <span className="font-semibold text-[#342D26]">
+                        <span className="font-semibold text-foreground">
                             {selectedSize.name}
                         </span>
                     </div>
 
-                    <div className="mt-2 border-t border-[#E6D3B4] pt-3">
+                    <div className="mt-2 border-t border-border pt-3">
                         <div className="flex justify-between gap-3">
-                            <span className="font-semibold text-[#342D26]">
+                            <span className="font-semibold text-foreground">
                                 Beräknad total mängd
                             </span>
-                            <span className="font-semibold text-[#8C6843]">
+                            <span className="font-semibold text-accent">
                                 –
                             </span>
                         </div>
                     </div>
                 </div>
 
-                <p className="mt-3 text-xs leading-relaxed text-[#6B625A]">
+                <p className="mt-3 text-xs leading-relaxed text-muted">
                     Beräknade mängder och materialkostnader visas när
                     beräkningsfunktionerna byggs i kommande moment.
                 </p>

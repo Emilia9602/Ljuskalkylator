@@ -27,7 +27,7 @@ function StatusBreakdown({ counts, large = false }: StatusBreakdownProps) {
                     </dt>
 
                     <dd
-                        className={`order-1 m-0 font-bold text-[#342D26] ${large ? "text-lg" : "text-base"
+                        className={`order-1 m-0 font-bold text-foreground ${large ? "text-lg" : "text-base"
                             }`}
                     >
                         {value}

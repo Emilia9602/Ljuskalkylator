@@ -1,30 +1,30 @@
-import { Info, CircleAlert } from "lucide-react";
-import type { PreviewData } from "../../types/preview";
-import Button from "../ui/Button";
+import { Info, CircleAlert } from "lucide-react"
+import type { PreviewData } from "../../types/preview"
+import Button from "../ui/Button"
 
 interface PreviewPanelProps {
-    preview: PreviewData;
+    preview: PreviewData
 }
 
 function PreviewPanel({ preview }: PreviewPanelProps) {
     return (
         <section
             id="forhandsvisning"
-            className="flex flex-col gap-4 rounded-[18px] border border-[#E6D3B4] bg-[#FAF7F2] p-[18px] shadow-[0_1px_3px_rgba(52,45,38,0.06)] lg:gap-[18px] lg:rounded-[20px] lg:p-[22px]"
+            className="flex flex-col gap-4 rounded-[18px] border border-border bg-surface p-[18px] shadow-[0_1px_3px_rgba(52,45,38,0.06)] lg:gap-[18px] lg:rounded-[20px] lg:p-[22px]"
         >
             {/* Header */}
             <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-[#342D26]">
+                <h2 className="text-lg font-semibold text-foreground">
                     Förhandsvisning
                 </h2>
 
-                <span className="hidden text-xs text-[#6B625A] lg:block">
+                <span className="hidden text-xs text-muted lg:block">
                     Uppdateras direkt
                 </span>
 
                 <a
                     href="#toppen"
-                    className="flex min-h-[44px] items-center font-semibold text-[#8C6843] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6843] lg:hidden"
+                    className="flex min-h-[44px] items-center font-semibold text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
                 >
                     Till toppen
                 </a>
@@ -32,34 +32,34 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
 
             {/* Antal ljus och total vikt */}
             <div className="grid grid-cols-2 gap-[10px]">
-                <div className="rounded-[14px] border border-[#EADBC2] bg-[#FAF6EE] p-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]">
+                <div className="rounded-[14px] border border-border bg-background p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                         Antal ljus
                     </p>
-                    <p className="mt-1 text-[22px] font-bold tabular-nums text-[#342D26]">
+                    <p className="mt-1 text-[22px] font-bold tabular-nums text-foreground">
                         {preview.candleCount}
                     </p>
                 </div>
 
-                <div className="rounded-[14px] border border-[#EADBC2] bg-[#FAF6EE] p-3">
-                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]">
+                <div className="rounded-[14px] border border-border bg-background p-3">
+                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                         Total vikt
                     </p>
-                    <p className="mt-1 text-[22px] font-bold tabular-nums text-[#342D26]">
+                    <p className="mt-1 text-[22px] font-bold tabular-nums text-foreground">
                         {preview.totalWeight}
                     </p>
                 </div>
             </div>
 
             {/* Total materialkostnad */}
-            <div className="flex items-baseline justify-between gap-3 rounded-xl border border-[#EADBC2] bg-[#F6EFE3] px-3.5 py-3">
-                <span className="text-sm font-semibold text-[#342D26]">
+            <div className="flex items-baseline justify-between gap-3 rounded-xl border border-border bg-row-hover px-3.5 py-3">
+                <span className="text-sm font-semibold text-foreground">
                     Total materialkostnad
                 </span>
                 <span
                     className={`text-right text-sm font-bold tabular-nums ${preview.totalCostIncomplete
-                            ? "text-[#9B6257]"
-                            : "text-[#342D26]"
+                            ? "text-danger"
+                            : "text-foreground"
                         }`}
                 >
                     {preview.totalCost}
@@ -69,33 +69,33 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
 
             {/* Per ljusstorlek */}
             <div className="flex flex-col gap-3">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                     Per ljusstorlek
                 </h3>
 
                 {preview.sizes.map((size, index) => (
                     <div
                         key={`${size.name}-${index}`}
-                        className="flex flex-col gap-2 rounded-[14px] border border-[#EADBC2] bg-[#FAF6EE] p-3.5"
+                        className="flex flex-col gap-2 rounded-[14px] border border-border bg-background p-3.5"
                     >
                         <div>
-                            <p className="font-semibold text-[#342D26]">
+                            <p className="font-semibold text-foreground">
                                 {size.name}
                             </p>
-                            <p className="text-xs text-[#6B625A]">
+                            <p className="text-xs text-muted">
                                 {size.meta}
                             </p>
                         </div>
 
                         <div className="flex flex-col gap-2 text-sm">
                             <div className="flex items-baseline justify-between gap-3">
-                                <span className="text-[#6B625A]">
+                                <span className="text-muted">
                                     Kostnad per ljus
                                 </span>
                                 <span
                                     className={`text-right font-medium tabular-nums ${size.incomplete
-                                            ? "text-[#9B6257]"
-                                            : "text-[#342D26]"
+                                            ? "text-danger"
+                                            : "text-foreground"
                                         }`}
                                 >
                                     {size.incomplete && "Minst "}
@@ -104,30 +104,30 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
                             </div>
 
                             <div className="flex items-baseline justify-between gap-3">
-                                <span className="text-[#6B625A]">
+                                <span className="text-muted">
                                     Prisförslag
                                 </span>
-                                <span className="text-right font-medium tabular-nums text-[#342D26]">
+                                <span className="text-right font-medium tabular-nums text-foreground">
                                     {size.suggestion}
                                 </span>
                             </div>
 
                             {size.custom && (
                                 <div className="flex items-baseline justify-between gap-3">
-                                    <span className="text-[#6B625A]">
+                                    <span className="text-muted">
                                         Eget pris
                                     </span>
-                                    <span className="text-right font-semibold tabular-nums text-[#342D26]">
+                                    <span className="text-right font-semibold tabular-nums text-foreground">
                                         {size.custom}
                                     </span>
                                 </div>
                             )}
 
                             <div className="flex items-baseline justify-between gap-3">
-                                <span className="text-[#6B625A]">
+                                <span className="text-muted">
                                     Belopp kvar per ljus
                                 </span>
-                                <span className="text-right font-semibold tabular-nums text-[#342D26]">
+                                <span className="text-right font-semibold tabular-nums text-foreground">
                                     {size.incomplete && "Högst "}
                                     {size.leftPer}
                                 </span>
@@ -135,7 +135,7 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
                         </div>
 
                         {size.incomplete && (
-                            <p className="text-xs text-[#9B6257]">
+                            <p className="text-xs text-danger">
                                 Baserat på ofullständig materialkostnad.
                             </p>
                         )}
@@ -146,9 +146,9 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
             {/* Status */}
             <div
                 role="status"
-                className="flex flex-col gap-2 rounded-xl border border-[#EADBC2] bg-[#F6EFE3] p-3"
+                className="flex flex-col gap-2 rounded-xl border border-border bg-row-hover p-3"
             >
-                <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                     Status
                 </h3>
 
@@ -158,7 +158,7 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
                             key={item.label}
                             className="flex items-baseline justify-between gap-3 text-sm"
                         >
-                            <span className="text-[#6B625A]">
+                            <span className="text-muted">
                                 {item.label}
                             </span>
                             <span
@@ -174,7 +174,7 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
 
             {/* Saknad information */}
             {preview.missing.length > 0 && (
-                <div className="flex gap-2 rounded-xl border border-[#E3C3BB] bg-[#F8ECE8] p-3 text-[13px] text-[#7A4A41]">
+                <div className="flex gap-2 rounded-xl border border-danger-border bg-danger-soft p-3 text-[13px] text-danger">
                     <CircleAlert
                         size={16}
                         className="mt-0.5 shrink-0"
@@ -197,7 +197,7 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
 
             {/* Att notera */}
             {preview.notes.length > 0 && (
-                <div className="flex gap-2 rounded-xl border border-[#E6D3B4] bg-[#F1E8DA] p-3 text-[13px] text-[#5C4630]">
+                <div className="flex gap-2 rounded-xl border border-border bg-status-draft-bg p-3 text-[13px] text-status-pending-text">
                     <Info
                         size={16}
                         className="mt-0.5 shrink-0"
@@ -217,7 +217,7 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
             )}
 
             {/* Referens till sektion 6 */}
-            <p className="text-xs text-[#6B625A]">
+            <p className="text-xs text-muted">
                 Hela materialöversikten och prissättningen finns i sektion 6.
             </p>
 
@@ -231,13 +231,13 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
                     Spara som Ej testat
                 </Button>
 
-                <p className="-mt-1.5 text-center text-xs text-[#6B625A]">
+                <p className="-mt-1.5 text-center text-xs text-muted">
                     Utkastet sparas automatiskt en kort stund efter varje
                     ändring.
                 </p>
             </div>
         </section>
-    );
+    )
 }
 
-export default PreviewPanel;
+export default PreviewPanel

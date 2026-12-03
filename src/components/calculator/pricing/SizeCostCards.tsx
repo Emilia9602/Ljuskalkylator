@@ -7,12 +7,12 @@ interface SizeCostCardsProps {
 function SizeCostCards({ recipe }: SizeCostCardsProps) {
     return (
         <div className="flex flex-col gap-3">
-            <h3 className="text-base font-semibold text-[#342D26]">
+            <h3 className="text-base font-semibold text-foreground">
                 Kostnader per ljusstorlek
             </h3>
 
             {recipe.sizes.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-[#EADBC2] px-4 py-6 text-center text-sm text-[#6B625A]">
+                <p className="rounded-xl border border-dashed border-[#EADBC2] px-4 py-6 text-center text-sm text-muted">
                     Inga ljusstorlekar ännu.
                 </p>
             ) : (
@@ -28,14 +28,14 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                             return (
                                 <div
                                     key={size.id}
-                                    className="flex flex-col gap-1.5 rounded-[14px] border border-[#EADBC2] bg-[#FAF7F2] p-3.5"
+                                    className="flex flex-col gap-1.5 rounded-[14px] border border-[#EADBC2] bg-surface p-3.5"
                                 >
                                     <div className="mb-2 flex items-start justify-between gap-3">
-                                        <h4 className="text-sm font-semibold text-[#342D26]">
+                                        <h4 className="text-sm font-semibold text-foreground">
                                             {size.name}
                                         </h4>
 
-                                        <span className="text-right text-xs text-[#6B625A]">
+                                        <span className="text-right text-xs text-muted">
                                             {size.quantity || "–"} st ·{" "}
                                             {size.weightPerCandle || "–"} g
                                             per ljus
@@ -46,7 +46,7 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                                     {size.parts.map((part) => (
                                         <div
                                             key={part.id}
-                                            className="flex items-center justify-between gap-3 text-sm text-[#6B625A]"
+                                            className="flex items-center justify-between gap-3 text-sm text-muted"
                                         >
                                             <span>{part.name}</span>
                                             <span>–</span>
@@ -54,7 +54,7 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                                     ))}
 
                                     {/* Vekar */}
-                                    <div className="flex items-center justify-between gap-3 text-sm text-[#6B625A]">
+                                    <div className="flex items-center justify-between gap-3 text-sm text-muted">
                                         <span>Vekar</span>
                                         <span>
                                             {hasWicks ? "–" : "Ej angivet"}
@@ -63,31 +63,31 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
 
                                     {/* Behållare */}
                                     <div className="flex items-center justify-between gap-3 text-sm">
-                                        <span className="text-[#6B625A]">
+                                        <span className="text-muted">
                                             Behållare
                                         </span>
 
                                         <span
                                             className={
                                                 hasContainer
-                                                    ? "text-[#6B625A]"
-                                                    : "font-medium text-[#9B6257]"
+                                                    ? "text-muted"
+                                                    : "font-medium text-danger"
                                             }
                                         >
                                             {hasContainer ? "–" : "Ej angivet"}
                                         </span>
                                     </div>
 
-                                    <div className="mt-2 flex items-center justify-between gap-3 border-t border-[#E6D3B4] pt-2">
-                                        <span className="text-sm font-semibold text-[#342D26]">
+                                    <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-2">
+                                        <span className="text-sm font-semibold text-foreground">
                                             Kostnad per ljus
                                         </span>
-                                        <span className="text-sm font-semibold text-[#342D26]">
+                                        <span className="text-sm font-semibold text-foreground">
                                             –
                                         </span>
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-3 text-sm text-[#6B625A]">
+                                    <div className="flex items-center justify-between gap-3 text-sm text-muted">
                                         <span>Storlekens materialkostnad</span>
                                         <span>–</span>
                                     </div>
@@ -97,12 +97,12 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                     </div>
 
                     {/* Sammanfattning för hela receptet */}
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-[#F1E8DA] p-3">
-                        <span className="text-sm font-semibold text-[#342D26]">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-status-draft-bg p-3">
+                        <span className="text-sm font-semibold text-foreground">
                             Hela receptet
                         </span>
 
-                        <span className="text-sm font-semibold text-[#342D26]">
+                        <span className="text-sm font-semibold text-foreground">
                             –
                         </span>
                     </div>

@@ -15,17 +15,17 @@ function Button({
 }: ButtonProps) {
     const variants = {
         primary:
-            "border border-[#8C6843] bg-[#8C6843] text-[#FAF7F2] hover:bg-[#7A5A39] hover:text-[#FAF7F2]",
+            "border border-accent bg-accent text-surface hover:bg-accent-hover hover:text-surface",
         secondary:
-            "border border-[#D9BE95] bg-[#FAF7F2] text-[#8C6843] hover:bg-[#F1E8DA]",
+            "border border-accent-light bg-surface text-accent hover:bg-background",
         destructive:
-            "border border-[#E7B4B4] bg-[#F4DADA] text-[#9B6257] hover:bg-[#EBCACA]",
+            "border border-danger-border bg-danger-bg text-danger hover:bg-danger-border",
     }
 
     return (
         <button
             type={type}
-            className={`min-h-12 rounded-xl px-4 py-2 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8C6843] disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+            className={`min-h-12 rounded-xl px-4 py-2 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
             {...props}
         >
             {children}
