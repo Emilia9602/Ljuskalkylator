@@ -1,7 +1,9 @@
 import type { CandleSize } from "../../types/recipe.types";
 import { calculatePartIngredients } from "./calculatePartIngredients";
-import type { MaterialDensities } from "./calculatePartWaxWeights";
-import type { CalculatedPartWeight } from "./calculatePartWaxWeights";
+import type {
+    CalculatedPartWeight,
+    MaterialDensities,
+} from "./calculatePartWaxWeights";
 
 export interface CalculatedIngredientSummary {
     materialId: string | null;

@@ -23,7 +23,12 @@ export function calculatePartIngredients(
         })),
     );
 
-    if (!finishedWeights) return null;
+    if (
+        !finishedWeights ||
+        finishedWeights.length !== parts.length
+    ) {
+        return null;
+    }
 
     const partInputs = parts.map((part, index) => ({
         part,

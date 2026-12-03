@@ -1,8 +1,10 @@
 import type { SizesRecipe } from "../../types/recipe.types";
-import { calculateSizeWeights } from "./calculateSizeWeights";
 import { calculateCandleSizeIngredients } from "./calculateCandleSizeIngredients";
+import type { CalculatedCandleSizeIngredients } from "./calculateCandleSizeIngredients";
 import { calculateRecipeIngredients } from "./calculateRecipeIngredients";
+import type { CalculatedRecipeIngredients } from "./calculateRecipeIngredients";
 import type { MaterialDensities } from "./calculatePartWaxWeights";
+import { calculateSizeWeights } from "./calculateSizeWeights";
 
 export function calculateFullRecipe(
     recipe: SizesRecipe,
@@ -11,12 +13,12 @@ export function calculateFullRecipe(
         dyes: {},
         waxes: {},
     },
-) {
+): CalculatedRecipeIngredients | null {
     const sizeWeights = calculateSizeWeights(recipe);
 
     if (!sizeWeights) return null;
 
-    const calculatedSizes = [];
+    const calculatedSizes: CalculatedCandleSizeIngredients[] = [];
 
     for (const sizeWeight of sizeWeights) {
         const size = recipe.sizes.find(

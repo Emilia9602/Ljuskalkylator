@@ -2,43 +2,43 @@ import { describe, expect, it } from "vitest";
 import {
     convertGramsToMilliliters,
     convertMillilitersToGrams,
-} from "./convertWeight";
+} from "../convertWeight";
 
-describe("convertGramsToMilliliters", () => {
-    it("converts grams to milliliters", () => {
+describe("omvandling från gram till milliliter", () => {
+    it("omvandlar gram till milliliter", () => {
         expect(convertGramsToMilliliters(100, 0.8)).toBe(125);
     });
 
-    it("returns zero when the amount is zero", () => {
+    it("returnerar noll när mängden är noll", () => {
         expect(convertGramsToMilliliters(0, 0.8)).toBe(0);
     });
 
-    it("returns null for zero or negative density", () => {
+    it("returnerar null vid noll eller negativ densitet", () => {
         expect(convertGramsToMilliliters(100, 0)).toBeNull();
         expect(convertGramsToMilliliters(100, -0.8)).toBeNull();
     });
 
-    it("returns null for negative or invalid amounts", () => {
+    it("returnerar null vid negativa eller ogiltiga mängder", () => {
         expect(convertGramsToMilliliters(-100, 0.8)).toBeNull();
         expect(convertGramsToMilliliters(NaN, 0.8)).toBeNull();
     });
 });
 
-describe("convertMillilitersToGrams", () => {
-    it("converts milliliters to grams", () => {
+describe("omvandling från milliliter till gram", () => {
+    it("omvandlar milliliter till gram", () => {
         expect(convertMillilitersToGrams(125, 0.8)).toBe(100);
     });
 
-    it("returns zero when the amount is zero", () => {
+    it("returnerar noll när mängden är noll", () => {
         expect(convertMillilitersToGrams(0, 0.8)).toBe(0);
     });
 
-    it("returns null for zero or negative density", () => {
+    it("returnerar null vid noll eller negativ densitet", () => {
         expect(convertMillilitersToGrams(100, 0)).toBeNull();
         expect(convertMillilitersToGrams(100, -0.8)).toBeNull();
     });
 
-    it("returns null for negative or invalid amounts", () => {
+    it("returnerar null vid negativa eller ogiltiga mängder", () => {
         expect(convertMillilitersToGrams(-100, 0.8)).toBeNull();
         expect(convertMillilitersToGrams(100, Infinity)).toBeNull();
     });

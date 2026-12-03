@@ -12,6 +12,7 @@ export interface CalculatedSizeWeight {
 interface PreparedSize {
     sizeId: string;
     quantity: number;
+    weightPerCandle: number | null;
     manualWeight: number | null;
     effectiveVolume: number | null;
 }
@@ -37,6 +38,18 @@ export function calculateSizeWeights(
         const quantity = parsePositiveNumber(size.quantity);
 
         if (quantity === null) return null;
+
+        const weightPerCandle =
+            recipe.calculationMode === "perCandle"
+                ? parsePositiveNumber(size.weightPerCandle)
+                : null;
+
+        if (
+            recipe.calculationMode === "perCandle" &&
+            weightPerCandle === null
+        ) {
+            return null;
+        }
 
         const manualWeight = size.manualWeightTotalMode?.trim()
             ? parsePositiveNumber(size.manualWeightTotalMode)
@@ -67,51 +80,29 @@ export function calculateSizeWeights(
         preparedSizes.push({
             sizeId: size.id,
             quantity,
+            weightPerCandle,
             manualWeight,
             effectiveVolume,
         });
     }
 
     if (recipe.calculationMode === "perCandle") {
-        return preparedSizes.map((size) => {
-            const originalSize = recipe.sizes.find(
-                (item) => item.id === size.sizeId,
-            );
+        const results: CalculatedSizeWeight[] = [];
 
-            if (!originalSize) return null;
+        for (const size of preparedSizes) {
+            if (size.weightPerCandle === null) return null;
 
-            const weight = parsePositiveNumber(
-                originalSize.weightPerCandle,
-            );
-
-            if (weight === null) return null;
-
-            return {
+            results.push({
                 sizeId: size.sizeId,
                 quantity: size.quantity,
-                finishedWeightPerCandle: weight,
-                finishedWeightTotal: weight * size.quantity,
+                finishedWeightPerCandle: size.weightPerCandle,
+                finishedWeightTotal:
+                    size.weightPerCandle * size.quantity,
                 isManual: true,
-            };
-        }).some((size) => size === null)
-            ? null
-            : preparedSizes.map((size) => {
-                const originalSize = recipe.sizes.find(
-                    (item) => item.id === size.sizeId,
-                )!;
-
-                const weight = parsePositiveNumber(
-                    originalSize.weightPerCandle,
-                )!;
-
-                return {
-                    sizeId: size.sizeId,
-                    quantity: size.quantity,
-                    finishedWeightPerCandle: weight,
-                    finishedWeightTotal: weight * size.quantity,
-                    isManual: true,
-                };
             });
+        }
+
+        return results;
     }
 
     const totalMass = parsePositiveNumber(recipe.totalMass);
