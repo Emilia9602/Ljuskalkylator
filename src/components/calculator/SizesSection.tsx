@@ -9,15 +9,46 @@ import Button from "../ui/Button"
 import FormField from "../ui/FormField"
 import ModalAlert, { type ModalAlertData } from "../ui/ModalAlert"
 import { mockContainers } from "../../data/mockMaterials"
-import type { CandleSize, SizesRecipe } from "../../types/recipe.types"
+import type {
+    CandlePart,
+    CandleSize,
+    SizesRecipe,
+} from "../../types/recipe.types"
+import { calculateSuggestedCandleWeight } from "../../utils/calculations/calculateSuggestedCandleWeight"
+import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
+import { calculateSizeWeights } from "../../utils/calculations/calculateSizeWeights"
 
 interface SizesSectionProps {
     recipe: SizesRecipe
+    densities: MaterialDensities
     onRecipeChange: (recipe: SizesRecipe) => void
+}
+
+function createDefaultPart(): CandlePart {
+    return {
+        id: crypto.randomUUID(),
+        name: "Huvudlager",
+        type: "layer",
+        amount: "100",
+        unit: "pct",
+        sourceTemplateId: null,
+        sourceTemplateName: null,
+        wax: [
+            {
+                id: crypto.randomUUID(),
+                materialId: null,
+                ratio: "100",
+            },
+        ],
+        dyes: [],
+        fragranceValue: "",
+        fragranceMode: "auto",
+    }
 }
 
 function SizesSection({
     recipe,
+    densities,
     onRecipeChange,
 }: SizesSectionProps) {
     const [openSizes, setOpenSizes] = useState<string[]>([
@@ -29,6 +60,74 @@ function SizesSection({
     const availableContainers = mockContainers.filter(
         (container) => !container.archived,
     )
+
+    const calculatedSizeWeights =
+        recipe.calculationMode === "totalMass"
+            ? calculateSizeWeights(recipe)
+            : null
+
+    const totalCalculatedWeight = calculatedSizeWeights?.reduce(
+        (total, size) => total + size.finishedWeightTotal,
+        0,
+    ) ?? null
+
+    const totalMassValue = Number(recipe.totalMass)
+
+    const validTotalMass =
+        recipe.totalMass.trim() !== "" &&
+            Number.isFinite(totalMassValue) &&
+            totalMassValue > 0
+            ? totalMassValue
+            : null
+
+    const manualWeightDifference = (() => {
+        if (
+            recipe.calculationMode !== "totalMass" ||
+            validTotalMass === null
+        ) {
+            return null
+        }
+
+        let manualTotal = 0
+        let hasManualWeight = false
+
+        for (const size of recipe.sizes) {
+            const manualInput = size.manualWeightTotalMode?.trim()
+
+            if (!manualInput) continue
+
+            const manualWeight = Number(manualInput)
+            const quantity = Number(size.quantity)
+
+            if (
+                !Number.isFinite(manualWeight) ||
+                manualWeight <= 0 ||
+                !Number.isFinite(quantity) ||
+                quantity <= 0
+            ) {
+                return null
+            }
+
+            manualTotal += manualWeight * quantity
+            hasManualWeight = true
+        }
+
+        if (!hasManualWeight) return null
+
+        return validTotalMass - manualTotal
+    })()
+
+    const formatAmount = (value: number | null | undefined) =>
+        value === null || value === undefined || !Number.isFinite(value)
+            ? "–"
+            : value.toLocaleString("sv-SE", {
+                maximumFractionDigits: 2,
+            })
+
+    const getCalculatedSizeWeight = (sizeId: string) =>
+        calculatedSizeWeights?.find(
+            (item) => item.sizeId === sizeId,
+        ) ?? null
 
     const updateSize = (
         sizeId: string,
@@ -65,7 +164,7 @@ function SizesSection({
             weightPerCandle: "",
             manualWeightTotalMode: null,
             fragrancePercentage: "8",
-            parts: [],
+            parts: [createDefaultPart()],
             wicks: [
                 {
                     id: crypto.randomUUID(),
@@ -271,36 +370,84 @@ function SizesSection({
                             <span>Totalt</span>
                         </div>
 
-                        {recipe.sizes.map((size) => (
-                            <div
-                                key={size.id}
-                                className="grid grid-cols-4 gap-2 border-t border-icon-default-bg px-3 py-3 text-xs text-foreground sm:text-[13px]"
-                            >
-                                <span className="min-w-0">
-                                    <span className="block font-medium">
-                                        {size.name}
+                        {recipe.sizes.map((size) => {
+                            const calculated = getCalculatedSizeWeight(size.id)
+
+                            const share =
+                                calculated && totalCalculatedWeight !== null &&
+                                    totalCalculatedWeight > 0
+                                    ? (calculated.finishedWeightTotal / totalCalculatedWeight) * 100
+                                    : null
+
+                            return (
+                                <div
+                                    key={size.id}
+                                    className="grid grid-cols-4 gap-2 border-t border-icon-default-bg px-3 py-3 text-xs text-foreground sm:text-[13px]"
+                                >
+                                    <span className="min-w-0">
+                                        <span className="block font-medium">
+                                            {size.name}
+                                        </span>
+                                        <span className="text-[11px] text-muted">
+                                            · {size.quantity || "–"} st
+                                        </span>
                                     </span>
-                                    <span className="text-[11px] text-muted">
-                                        · {size.quantity || "–"} st
+
+                                    <span>
+                                        {formatAmount(calculated?.finishedWeightPerCandle)} g
                                     </span>
-                                </span>
-                                <span>–</span>
-                                <span>–</span>
-                                <span>–</span>
-                            </div>
-                        ))}
+
+                                    <span>
+                                        {formatAmount(share)} %
+                                    </span>
+
+                                    <span>
+                                        {formatAmount(calculated?.finishedWeightTotal)} g
+                                    </span>
+                                </div>
+                            )
+                        })}
 
                         <div className="grid grid-cols-4 gap-2 border-t border-border bg-background px-3 py-3 text-xs font-semibold text-foreground">
                             <span>Summa</span>
                             <span>–</span>
-                            <span>–</span>
-                            <span>– g</span>
+                            <span>
+                                {totalCalculatedWeight !== null
+                                    ? formatAmount(
+                                        (totalCalculatedWeight / totalCalculatedWeight) * 100,
+                                    )
+                                    : "–"} %
+                            </span>
+                            <span>{formatAmount(totalCalculatedWeight)} g</span>
                         </div>
                     </div>
 
                     <p className="text-xs text-muted">
-                        Summa – g av {recipe.totalMass || "–"} g
+                        Summa {formatAmount(totalCalculatedWeight)} g av{" "}
+                        {formatAmount(validTotalMass)} g
                     </p>
+
+                    {manualWeightDifference !== null && (
+                        <>
+                            {manualWeightDifference < -0.000001 && (
+                                <span
+                                    role="alert"
+                                    className="inline-flex items-center rounded-full border border-danger bg-danger-bg px-3 py-1 text-xs font-semibold text-danger"
+                                >
+                                    Överskrider med {formatAmount(Math.abs(manualWeightDifference))} g
+                                </span>
+                            )}
+
+                            {manualWeightDifference > 0.000001 && (
+                                <span
+                                    role="status"
+                                    className="inline-flex items-center rounded-full border border-status-draft-border bg-status-draft-bg px-3 py-1 text-xs font-semibold text-status-draft"
+                                >
+                                    Återstår {formatAmount(manualWeightDifference)} g
+                                </span>
+                            )}
+                        </>
+                    )}
                 </div>
             )}
 
@@ -316,9 +463,56 @@ function SizesSection({
                     const container = getContainer(size.containerId)
                     const isOpen = openSizes.includes(size.id)
                     const weight = getWeight(size)
+
+                    const calculatedSizeWeight =
+                        recipe.calculationMode === "totalMass"
+                            ? getCalculatedSizeWeight(size.id)
+                            : null
+
+                    const sizeShare =
+                        calculatedSizeWeight &&
+                            totalCalculatedWeight !== null &&
+                            totalCalculatedWeight > 0
+                            ? (calculatedSizeWeight.finishedWeightTotal / totalCalculatedWeight) * 100
+                            : null
+
+                    const suggestedWeight =
+                        recipe.calculationMode === "perCandle"
+                            ? calculateSuggestedCandleWeight(size, densities)
+                            : null
+
+                    const suggestedWeightText =
+                        suggestedWeight === null
+                            ? "–"
+                            : suggestedWeight.toLocaleString("sv-SE", {
+                                maximumFractionDigits: 2,
+                            })
+
+                    const actualWeight =
+                        recipe.calculationMode === "perCandle"
+                            ? Number(size.weightPerCandle)
+                            : calculatedSizeWeight?.finishedWeightPerCandle ?? null
+
+                    const fullContainerWeight = calculateSuggestedCandleWeight(
+                        {
+                            ...size,
+                            fillPercentage: "100",
+                        },
+                        densities,
+                    )
+
+                    const actualFillPercentage =
+                        actualWeight !== null &&
+                            Number.isFinite(actualWeight) &&
+                            actualWeight > 0 &&
+                            fullContainerWeight !== null
+                            ? (actualWeight / fullContainerWeight) * 100
+                            : null
+
                     const isManual =
                         recipe.calculationMode === "totalMass" &&
                         size.manualWeightTotalMode !== null
+
                     const isLocked =
                         recipe.calculationMode === "totalMass" &&
                         recipe.sizes.length === 1
@@ -565,10 +759,20 @@ function SizesSection({
                                 <div className="flex flex-col gap-2 border-t border-border pt-3 text-[13px] text-status-pending-text">
                                     {recipe.calculationMode === "perCandle" ? (
                                         <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <span>Föreslagen vikt: – per ljus</span>
+                                            <span>
+                                                Föreslagen vikt: {suggestedWeightText} g per ljus
+                                            </span>
+
                                             <Button
                                                 variant="secondary"
-                                                disabled
+                                                disabled={suggestedWeight === null}
+                                                onClick={() => {
+                                                    if (suggestedWeight === null) return
+
+                                                    updateSize(size.id, {
+                                                        weightPerCandle: String(suggestedWeight),
+                                                    })
+                                                }}
                                             >
                                                 Använd förslaget
                                             </Button>
@@ -576,8 +780,10 @@ function SizesSection({
                                     ) : (
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <span>
-                                                Andel – % av totalen · totalt – g
+                                                Andel {formatAmount(sizeShare)} % av totalen · totalt{" "}
+                                                {formatAmount(calculatedSizeWeight?.finishedWeightTotal)} g
                                             </span>
+
                                             {isManual && (
                                                 <div className="flex items-center gap-2">
                                                     <span className="rounded-full bg-status-pending-bg px-2 py-1 text-xs font-semibold">
@@ -600,7 +806,10 @@ function SizesSection({
 
                                     <span>
                                         Fyllnadsgrad: inställd{" "}
-                                        {size.fillPercentage || "–"} % · faktisk –
+                                        {size.fillPercentage || "–"} % · faktisk{" "}
+                                        {actualFillPercentage !== null
+                                            ? `${formatAmount(actualFillPercentage)} %`
+                                            : "–"}
                                     </span>
                                 </div>
 

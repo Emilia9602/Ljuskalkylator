@@ -6,9 +6,11 @@ import type {
     CandleSize,
     SizesRecipe,
 } from "../../types/recipe.types"
+import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
 
 interface IngredientsSectionProps {
     recipe: SizesRecipe
+    calculatedRecipe: CalculatedRecipeIngredients | null
     onRecipeChange: (recipe: SizesRecipe) => void
     selectedSizeId: string
     setSelectedSizeId: (sizeId: string) => void
@@ -20,6 +22,7 @@ interface IngredientsSectionProps {
 
 function IngredientsSection({
     recipe,
+    calculatedRecipe,
     onRecipeChange,
     selectedSizeId,
     setSelectedSizeId,
@@ -28,6 +31,10 @@ function IngredientsSection({
 }: IngredientsSectionProps) {
     const selectedSize = recipe.sizes.find(
         (size) => size.id === selectedSizeId,
+    )
+
+    const calculatedSize = calculatedRecipe?.sizes.find(
+        (size) => size.sizeId === selectedSizeId,
     )
 
     const updateSize = (
@@ -156,10 +163,16 @@ function IngredientsSection({
                             const isOpen =
                                 openPanels[part.id] ?? index === 0
 
+                            const calculatedPart =
+                                calculatedSize?.parts.find(
+                                    (result) => result.partId === part.id,
+                                ) ?? null
+
                             return (
                                 <PartIngredientPanel
                                     key={part.id}
                                     part={part}
+                                    calculatedPart={calculatedPart}
                                     hasFragrance={recipe.hasFragrance}
                                     isOpen={isOpen}
                                     onToggle={(nextOpen) =>

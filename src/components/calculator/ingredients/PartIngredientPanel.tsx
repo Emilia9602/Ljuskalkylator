@@ -1,18 +1,35 @@
 import { ChevronDown } from "lucide-react";
 import type { CandlePart, FragranceMode } from "../../../types/recipe.types";
+import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights";
 import WaxRows from "./WaxRows";
 import DyeRows from "./DyeRows";
 
 interface PartIngredientPanelProps {
     part: CandlePart;
+    calculatedPart: CalculatedPartWeight | null;
     hasFragrance: boolean;
     isOpen: boolean;
     onToggle: (isOpen: boolean) => void;
     onPartChange: (changes: Partial<CandlePart>) => void;
 }
 
+function formatAmount(value: number | null | undefined): string {
+    if (
+        value === null ||
+        value === undefined ||
+        !Number.isFinite(value)
+    ) {
+        return "–";
+    }
+
+    return value.toLocaleString("sv-SE", {
+        maximumFractionDigits: 2,
+    });
+}
+
 function PartIngredientPanel({
     part,
+    calculatedPart,
     hasFragrance,
     isOpen,
     onToggle,
@@ -60,11 +77,13 @@ function PartIngredientPanel({
                 <div className="space-y-6 border-t border-border p-4 sm:p-5">
                     <WaxRows
                         wax={part.wax}
+                        calculatedPart={calculatedPart}
                         onChange={(wax) => onPartChange({ wax })}
                     />
 
                     <DyeRows
                         dyes={part.dyes}
+                        calculatedPart={calculatedPart}
                         onChange={(dyes) => onPartChange({ dyes })}
                     />
 
@@ -115,31 +134,41 @@ function PartIngredientPanel({
                                     >
                                         Fördelning
                                     </label>
-                                    <select
-                                        id={`fragrance-mode-${part.id}`}
-                                        value={part.fragranceMode}
-                                        onChange={(event) => {
-                                            const mode = event.target.value as FragranceMode;
+                                    <div className="relative">
+                                        <select
+                                            id={`fragrance-mode-${part.id}`}
+                                            value={part.fragranceMode}
+                                            onChange={(event) => {
+                                                const mode = event.target.value as FragranceMode;
 
-                                            updateFragrance({
-                                                fragranceMode: mode,
-                                                ...(mode === "auto"
-                                                    ? { fragranceValue: "" }
-                                                    : {}),
-                                            });
-                                        }}
-                                        className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-                                    >
-                                        <option value="pct">Procent</option>
-                                        <option value="g">Gram</option>
-                                        <option value="ml">Milliliter</option>
-                                        <option value="auto">Automatisk</option>
-                                    </select>
+                                                updateFragrance({
+                                                    fragranceMode: mode,
+                                                    ...(mode === "auto"
+                                                        ? { fragranceValue: "" }
+                                                        : {}),
+                                                });
+                                            }}
+                                            className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 py-2 pr-10 text-sm text-foreground outline-none transition-colors focus:border-accent"
+                                        >
+                                            <option value="pct">Procent</option>
+                                            <option value="g">Gram</option>
+                                            <option value="ml">Milliliter</option>
+                                            <option value="auto">Automatisk</option>
+                                        </select>
+
+                                        <ChevronDown
+                                            size={16}
+                                            strokeWidth={1.8}
+                                            aria-hidden="true"
+                                            className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8C6843]"
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
                             <p className="rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
-                                Beräknad doftmängd: – g
+                                Beräknad doftmängd:{" "}
+                                {formatAmount(calculatedPart?.fragranceWeight)} g
                             </p>
                         </section>
                     )}
@@ -152,20 +181,26 @@ function PartIngredientPanel({
                         <div className="mt-3 space-y-2 text-sm text-muted">
                             <div className="flex justify-between gap-3">
                                 <span>Vax</span>
-                                <span>– g</span>
+                                <span>
+                                    {formatAmount(calculatedPart?.waxWeight)} g
+                                </span>
                             </div>
 
                             {hasFragrance && (
                                 <div className="flex justify-between gap-3">
                                     <span>Doftolja</span>
-                                    <span>– g</span>
+                                    <span>
+                                        {formatAmount(calculatedPart?.fragranceWeight)} g
+                                    </span>
                                 </div>
                             )}
 
                             {part.dyes.length > 0 && (
                                 <div className="flex justify-between gap-3">
                                     <span>Färgämnen</span>
-                                    <span>– g</span>
+                                    <span>
+                                        {formatAmount(calculatedPart?.dyeWeight)} g
+                                    </span>
                                 </div>
                             )}
 

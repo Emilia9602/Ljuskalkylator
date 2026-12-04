@@ -1,25 +1,58 @@
 import type { SizesRecipe } from "../types/recipe.types";
 import type { PreviewData } from "../types/preview";
+import type { CalculatedRecipeIngredients } from "./calculations/calculateRecipeIngredients";
+import { calculateSizeWeights } from "./calculations/calculateSizeWeights";
 
-export function buildPreviewPlaceholder(
+function formatAmount(value: number | null | undefined): string {
+    if (
+        value === null ||
+        value === undefined ||
+        !Number.isFinite(value)
+    ) {
+        return "–";
+    }
+
+    return value.toLocaleString("sv-SE", {
+        maximumFractionDigits: 2,
+    });
+}
+
+export function buildPreviewData(
     recipe: SizesRecipe,
+    calculatedRecipe: CalculatedRecipeIngredients | null,
 ): PreviewData {
     const totalCandles = recipe.sizes.reduce(
         (total, size) => total + (Number(size.quantity) || 0),
         0,
     );
 
-    const sizes = recipe.sizes.map((size) => {
-        const quantity = size.quantity || "–";
+    const calculatedSizeWeights = calculateSizeWeights(recipe);
 
-        const weight =
-            recipe.calculationMode === "perCandle"
-                ? size.weightPerCandle
-                : size.manualWeightTotalMode;
+    const calculatedTotalWeight = calculatedSizeWeights
+        ? calculatedSizeWeights.reduce(
+            (total, size) => total + size.finishedWeightTotal,
+            0,
+        )
+        : null;
+
+    const sizes = recipe.sizes.map((size) => {
+        const calculatedSize = calculatedSizeWeights?.find(
+            (result) => result.sizeId === size.id,
+        );
+
+        const quantity = calculatedSize?.quantity ?? null;
+        const weightPerCandle =
+            calculatedSize?.finishedWeightPerCandle ?? null;
+        const finishedWeightTotal =
+            calculatedSize?.finishedWeightTotal ?? null;
+
+        const meta = calculatedSize
+            ? `${formatAmount(quantity)} st · ${formatAmount(weightPerCandle)} g per ljus · ${formatAmount(finishedWeightTotal)} g totalt`
+            : `${size.quantity || "–"} st · – g per ljus`;
 
         return {
             name: size.name || "Namnlös storlek",
-            meta: `${quantity} st · ${weight || "–"} g per ljus`,
+            meta,
             costPer: "–",
             suggestion: "–",
             custom: null,
@@ -30,15 +63,18 @@ export function buildPreviewPlaceholder(
 
     return {
         candleCount: totalCandles > 0 ? String(totalCandles) : "–",
-        totalWeight: "–",
+        totalWeight:
+            calculatedTotalWeight !== null
+                ? `${formatAmount(calculatedTotalWeight)} g`
+                : "–",
         totalCost: "–",
         totalCostIncomplete: false,
         sizes,
         status: [
             {
                 label: "Materialmängder",
-                text: "Ej beräknade",
-                color: "#9B6257",
+                text: calculatedRecipe ? "Beräknade" : "Ej beräknade",
+                color: calculatedRecipe ? "#6B625A" : "#9B6257",
             },
             {
                 label: "Materialkostnader",
@@ -53,6 +89,9 @@ export function buildPreviewPlaceholder(
         ],
         missing: [],
         notes: [],
-        fabText: "– totalt",
+        fabText:
+            calculatedTotalWeight !== null
+                ? `${formatAmount(calculatedTotalWeight)} g totalt`
+                : "– totalt",
     };
 }

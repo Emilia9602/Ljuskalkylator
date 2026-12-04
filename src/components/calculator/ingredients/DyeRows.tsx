@@ -1,25 +1,56 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { mockDyes } from "../../../data/mockMaterials";
-import type { PartDye } from "../../../types/recipe.types";
-import UnitSelect from "./UnitSelect";
+import type {
+    IngredientUnit,
+    PartDye,
+} from "../../../types/recipe.types";
+import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
-import FormField from "../../ui/FormField";
 import MaterialSelect from "../shared/MaterialSelect";
+import UnitSelect from "./UnitSelect";
+
+const dyeUnitOptions: {
+    value: IngredientUnit;
+    label: string;
+}[] = [
+        { value: "pct", label: "% av vax" },
+        { value: "g", label: "gram" },
+        { value: "ml", label: "ml" },
+    ];
 
 interface DyeRowsProps {
     dyes: PartDye[];
+    calculatedPart: CalculatedPartWeight | null;
     onChange: (dyes: PartDye[]) => void;
 }
 
-function DyeRows({ dyes, onChange }: DyeRowsProps) {
+function formatAmount(value: number | null | undefined): string {
+    if (
+        value === null ||
+        value === undefined ||
+        !Number.isFinite(value)
+    ) {
+        return "–";
+    }
+
+    return value.toLocaleString("sv-SE", {
+        maximumFractionDigits: 2,
+    });
+}
+
+function DyeRows({
+    dyes,
+    calculatedPart,
+    onChange,
+}: DyeRowsProps) {
     const [modal, setModal] = useState<ModalAlertData | null>(null);
 
     const updateDye = (id: string, changes: Partial<PartDye>) => {
         onChange(
             dyes.map((row) =>
-                row.id === id ? { ...row, ...changes } : row
-            )
+                row.id === id ? { ...row, ...changes } : row,
+            ),
         );
     };
 
@@ -52,112 +83,99 @@ function DyeRows({ dyes, onChange }: DyeRowsProps) {
         });
     };
 
-    const fieldLabelClassName =
-        "mb-1.5 block text-xs font-semibold text-accent";
-
     return (
-        <section className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-                <div>
-                    <h4 className="text-sm font-semibold text-foreground">
-                        Färgämnen
-                    </h4>
-                    <p className="mt-1 text-xs text-muted">
-                        Lägg till färgämnen om delen ska färgas.
-                    </p>
-                </div>
-
-                <span className="rounded-full bg-icon-default-bg px-2.5 py-1 text-xs font-medium text-accent">
-                    {dyes.length} {dyes.length === 1 ? "rad" : "rader"}
-                </span>
-            </div>
+        <section className="mt-3 space-y-3 border-t border-[#EADBC2] pt-3">
+            <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]">
+                Färgämnen
+            </h4>
 
             {dyes.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-accent-light bg-surface px-4 py-3 text-sm text-muted">
-                    Inga färgämnen tillagda.
+                <p className="text-xs text-[#6B625A]">
+                    Inga färgämnen i delen.
                 </p>
             ) : (
                 <div className="space-y-3">
-                    {dyes.map((row, index) => {
+                    {dyes.map((row) => {
                         const availableDyes = mockDyes.filter(
                             (material) =>
                                 !material.archived ||
-                                material.id === row.materialId
+                                material.id === row.materialId,
                         );
 
+                        const calculatedDye =
+                            calculatedPart?.dyeAmounts.find(
+                                (item) => item.id === row.id,
+                            );
+
+                        const calculatedAmount =
+                            calculatedDye
+                                ? `${formatAmount(calculatedDye.weight)} g · ${calculatedDye.volume !== null
+                                    ? `${formatAmount(calculatedDye.volume)} ml`
+                                    : "ml ej tillgänglig"
+                                }`
+                                : "– g · – ml";
+
                         return (
-                            <div
-                                key={row.id}
-                                className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[1fr_150px_90px]"
-                            >
-                                <MaterialSelect
-                                    id={`dye-material-${row.id}`}
-                                    label={`Färgämne ${index + 1}`}
-                                    value={row.materialId}
-                                    materials={availableDyes}
-                                    placeholder="Välj färgämne"
-                                    onChange={(materialId) =>
-                                        updateDye(row.id, { materialId })
-                                    }
-                                />
+                            <div key={row.id} className="space-y-1">
+                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                    <div className="min-w-0 flex-1">
+                                        <MaterialSelect
+                                            id={`dye-material-${row.id}`}
+                                            label="Färgämne"
+                                            labelClassName="sr-only"
+                                            value={row.materialId}
+                                            materials={availableDyes}
+                                            placeholder="Välj färgämne"
+                                            onChange={(materialId) =>
+                                                updateDye(row.id, {
+                                                    materialId,
+                                                })
+                                            }
+                                        />
+                                    </div>
 
-                                <FormField
-                                    id={`dye-amount-${row.id}`}
-                                    label="Mängd"
-                                    labelClassName={fieldLabelClassName}
-                                    className="gap-0"
-                                >
-                                    <input
-                                        id={`dye-amount-${row.id}`}
-                                        type="number"
-                                        inputMode="decimal"
-                                        min="0"
-                                        value={row.amount}
-                                        onChange={(event) =>
-                                            updateDye(row.id, {
-                                                amount: event.target.value,
-                                            })
-                                        }
-                                        placeholder="Ange mängd"
-                                        className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-sm text-foreground placeholder:text-muted outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-                                    />
-                                </FormField>
+                                    <div className="flex min-w-0 items-center gap-2 sm:contents">
+                                        <div className="min-w-0 flex-1 sm:w-[220px] sm:flex-none">
+                                            <UnitSelect
+                                                id={`dye-unit-${row.id}`}
+                                                value={row.unit}
+                                                amount={row.amount}
+                                                options={dyeUnitOptions}
+                                                onAmountChange={(amount) =>
+                                                    updateDye(row.id, {
+                                                        amount,
+                                                    })
+                                                }
+                                                onChange={(unit) =>
+                                                    updateDye(row.id, {
+                                                        unit,
+                                                    })
+                                                }
+                                                amountPlaceholder="0"
+                                                amountAriaLabel="Mängd färgämne"
+                                            />
+                                        </div>
 
-                                <FormField
-                                    id={`dye-unit-${row.id}`}
-                                    label="Enhet"
-                                    labelClassName={fieldLabelClassName}
-                                    className="gap-0"
-                                >
-                                    <UnitSelect
-                                        id={`dye-unit-${row.id}`}
-                                        value={row.unit}
-                                        onChange={(unit) =>
-                                            updateDye(row.id, { unit })
-                                        }
-                                    />
-                                </FormField>
-
-                                <div className="flex items-center justify-between gap-3 sm:col-span-3">
-                                    <p className="text-xs text-muted">
-                                        Beräknad mängd: – g · – ml
-                                        <span className="ml-1">
-                                            {row.unit === "pct"
-                                                ? "· följer delens vaxmängd"
-                                                : "· fast mängd"}
-                                        </span>
-                                    </p>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => confirmRemoveDye(row.id)}
-                                        aria-label={`Ta bort färgämne ${index + 1}`}
-                                        title="Ta bort färgämne"
-                                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger"
-                                    >
-                                        <Trash2 size={17} />
-                                    </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                confirmRemoveDye(row.id)
+                                            }
+                                            aria-label="Ta bort färgämne"
+                                            title="Ta bort färgämne"
+                                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger sm:w-11"
+                                        >
+                                            <Trash2 size={17} />
+                                        </button>
+                                    </div>
                                 </div>
+
+                                <p className="mt-1 text-xs text-[#6B625A]">
+                                    = {calculatedAmount} ·{" "}
+                                    {row.unit === "pct"
+                                        ? "följer delens vaxmängd"
+                                        : "fast mängd"}
+                                </p>
                             </div>
                         );
                     })}
