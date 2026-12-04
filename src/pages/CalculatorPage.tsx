@@ -9,8 +9,8 @@ import PartsSection from "../components/calculator/PartsSection";
 import IngredientsSection from "../components/calculator/IngredientsSection";
 import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
-import type { SizesRecipe } from "../types/recipe.types";
-import { buildPreviewPlaceholder } from "../utils/buildPreviewPlaceholder";
+import type { CandlePart, SizesRecipe } from "../types/recipe.types";
+import { buildPreviewData } from "../utils/buildPreviewPlaceholder";
 import {
     mockDyes,
     mockFragrances,
@@ -28,6 +28,28 @@ const sections = [
     { id: "sec5", number: 5, title: "Vekar" },
     { id: "sec6", number: 6, title: "Material, kostnader och pris" },
 ];
+
+function createDefaultPart(): CandlePart {
+    return {
+        id: crypto.randomUUID(),
+        name: "Huvudlager",
+        type: "layer",
+        amount: "100",
+        unit: "pct",
+        sourceTemplateId: null,
+        sourceTemplateName: null,
+        wax: [
+            {
+                id: crypto.randomUUID(),
+                materialId: null,
+                ratio: "100",
+            },
+        ],
+        dyes: [],
+        fragranceValue: "",
+        fragranceMode: "auto",
+    };
+}
 
 function CalculatorPage() {
     const [recipeName, setRecipeName] = useState("");
@@ -48,7 +70,7 @@ function CalculatorPage() {
                 weightPerCandle: "",
                 manualWeightTotalMode: null,
                 fragrancePercentage: "8",
-                parts: [],
+                parts: [createDefaultPart()],
                 wicks: [
                     {
                         id: crypto.randomUUID(),
@@ -204,7 +226,7 @@ function CalculatorPage() {
         0,
     );
 
-    const preview = buildPreviewPlaceholder(sizesRecipe);
+    const preview = buildPreviewData(sizesRecipe, calculatedRecipe);
 
     const sizesSummary = `${sizesRecipe.sizes.length} ${sizesRecipe.sizes.length === 1 ? "storlek" : "storlekar"
         } · ${totalCandles} ljus`;
@@ -427,11 +449,13 @@ function CalculatorPage() {
                             ) : section.number === 2 ? (
                                 <SizesSection
                                     recipe={sizesRecipe}
+                                    densities={materialDensities}
                                     onRecipeChange={setSizesRecipe}
                                 />
                             ) : section.number === 3 ? (
                                 <PartsSection
                                     recipe={sizesRecipe}
+                                    calculatedRecipe={calculatedRecipe}
                                     onRecipeChange={setSizesRecipe}
                                     selectedSizeId={selectedSizeId}
                                     setSelectedSizeId={setSelectedSizeId}
@@ -440,6 +464,7 @@ function CalculatorPage() {
                             ) : section.number === 4 ? (
                                 <IngredientsSection
                                     recipe={sizesRecipe}
+                                    calculatedRecipe={calculatedRecipe}
                                     onRecipeChange={setSizesRecipe}
                                     selectedSizeId={selectedSizeId}
                                     setSelectedSizeId={setSelectedSizeId}

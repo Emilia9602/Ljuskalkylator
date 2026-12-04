@@ -14,17 +14,34 @@ import type {
     PartUnit,
     SizesRecipe,
 } from "../../types/recipe.types"
+import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
 
 interface PartsSectionProps {
     recipe: SizesRecipe
+    calculatedRecipe: CalculatedRecipeIngredients | null
     onRecipeChange: (recipe: SizesRecipe) => void
     selectedSizeId: string
     setSelectedSizeId: (sizeId: string) => void
     openIngredients: (sizeId: string, partId: string) => void
 }
 
+function formatAmount(value: number | null | undefined): string {
+    if (
+        value === null ||
+        value === undefined ||
+        !Number.isFinite(value)
+    ) {
+        return "–"
+    }
+
+    return value.toLocaleString("sv-SE", {
+        maximumFractionDigits: 2,
+    })
+}
+
 function PartsSection({
     recipe,
+    calculatedRecipe,
     onRecipeChange,
     selectedSizeId,
     setSelectedSizeId,
@@ -38,6 +55,24 @@ function PartsSection({
     )
 
     const parts = selectedSize?.parts ?? []
+
+    const calculatedSize = calculatedRecipe?.sizes.find(
+        (size) => size.sizeId === selectedSizeId,
+    ) ?? null
+
+    const totalPercentage =
+        calculatedSize && calculatedSize.finishedWeightPerCandle > 0
+            ? (
+                calculatedSize.parts.reduce(
+                    (total, part) => total + part.finishedWeight,
+                    0,
+                ) / calculatedSize.finishedWeightPerCandle
+            ) * 100
+            : null
+
+    const isTotalValid =
+        totalPercentage !== null &&
+        Math.abs(totalPercentage - 100) < 0.0001
 
     const updateParts = (updatedParts: CandlePart[]) => {
         if (!selectedSize) return
@@ -142,6 +177,20 @@ function PartsSection({
             ? "Den sista delen i en storlek kan inte tas bort"
             : `Ta bort ${part.name}`
 
+        const calculatedPart = calculatedSize?.parts.find(
+            (item) => item.partId === part.id,
+        ) ?? null
+
+        const partPercentage =
+            calculatedPart &&
+                calculatedSize &&
+                calculatedSize.finishedWeightPerCandle > 0
+                ? (
+                    calculatedPart.finishedWeight /
+                    calculatedSize.finishedWeightPerCandle
+                ) * 100
+                : null
+
         return (
             <article
                 key={part.id}
@@ -150,8 +199,8 @@ function PartsSection({
                 <div className="flex flex-wrap items-center gap-2.5">
                     <span
                         className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${part.type === "layer"
-                                ? "bg-icon-default-bg text-accent"
-                                : "bg-status-draft-bg text-accent"
+                            ? "bg-icon-default-bg text-accent"
+                            : "bg-status-draft-bg text-accent"
                             }`}
                     >
                         {part.type === "layer" ? "Lager" : "Dekoration"}
@@ -336,15 +385,15 @@ function PartsSection({
                         <div className="rounded-xl border border-dashed border-accent-light bg-row-hover p-3">
                             <div className="flex flex-wrap justify-between gap-2 text-xs text-muted">
                                 <span>Beräknad mängd</span>
-                                <span className="font-semibold text-foreground">
-                                    –
+                                <span className="font-semibold text-foreground tabular-nums">
+                                    {formatAmount(calculatedPart?.finishedWeight)} g
                                 </span>
                             </div>
 
                             <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-muted">
                                 <span>Andel av ljuset</span>
-                                <span className="font-semibold text-foreground">
-                                    –
+                                <span className="font-semibold text-foreground tabular-nums">
+                                    {formatAmount(partPercentage)} %
                                 </span>
                             </div>
                         </div>
@@ -434,6 +483,19 @@ function PartsSection({
                             {parts.length === 1 ? "del" : "delar"}
                         </p>
                     </div>
+
+                    {parts.length > 0 && (
+                        <span
+                            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${isTotalValid
+                                ? "bg-success/10 text-success"
+                                : totalPercentage !== null && totalPercentage > 100
+                                    ? "bg-danger-bg text-danger"
+                                    : "bg-status-pending-bg text-status-pending-text"
+                                }`}
+                        >
+                            Summa: {formatAmount(totalPercentage)} %
+                        </span>
+                    )}
                 </div>
 
                 {parts.length > 0 ? (

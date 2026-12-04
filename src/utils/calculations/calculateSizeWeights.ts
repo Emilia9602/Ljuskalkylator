@@ -123,12 +123,14 @@ export function calculateSizeWeights(
         0,
     );
 
-    if (manualTotal > totalMass) return null;
-
     if (
         automaticSizes.length === 0 &&
-        Math.abs(manualTotal - totalMass) > 0.000001
+        Math.abs(manualTotal - totalMass) > 0.0001
     ) {
+        return null;
+    }
+
+    if (automaticSizes.length > 0 && manualTotal > totalMass) {
         return null;
     }
 

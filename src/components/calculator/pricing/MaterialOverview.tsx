@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { collectMaterials } from "../../../utils/collectMaterials";
 import type { SizesRecipe, CandleSize } from "../../../types/recipe.types";
 import type {
@@ -14,6 +14,17 @@ import type { MaterialGroupKey } from "../../../utils/collectMaterials";
 interface MaterialOverviewProps {
     recipe: SizesRecipe;
     calculatedRecipe: CalculatedRecipeIngredients | null;
+}
+
+interface DisplayAmount {
+    value: string;
+    extra: string | null;
+}
+
+interface SizeRow {
+    size: CandleSize;
+    usage: string;
+    amount: DisplayAmount;
 }
 
 function formatAmount(value: number | null | undefined): string {
@@ -60,6 +71,26 @@ function isMaterialUsedInSize(
         default:
             return false;
     }
+}
+
+function getMaterialUsageLabel(
+    groupKey: MaterialGroupKey,
+    materialId: string,
+    size: CandleSize,
+): string {
+    if (groupKey === "wax" || groupKey === "dye") {
+        const partNames = size.parts
+            .filter((part) =>
+                groupKey === "wax"
+                    ? part.wax.some((wax) => wax.materialId === materialId)
+                    : part.dyes.some((dye) => dye.materialId === materialId),
+            )
+            .map((part) => part.name);
+
+        return `${size.name} · ${partNames.join(", ")}`;
+    }
+
+    return size.name;
 }
 
 function getSizeSummary(
@@ -126,35 +157,127 @@ function getTotalSummary(
     }
 }
 
-function formatMaterialAmount(
+function getDisplayAmount(
     groupKey: MaterialGroupKey,
     amount: number | null | undefined,
     volume: number | null | undefined,
     showGrams: boolean,
-): string {
+): DisplayAmount {
     if (groupKey === "wax") {
-        return `${formatAmount(amount)} g`;
+        return {
+            value: `${formatAmount(amount)} g`,
+            extra: null,
+        };
     }
 
     if (groupKey === "fragrance" || groupKey === "dye") {
-        const volumeText =
-            volume === null || volume === undefined
-                ? "ml ej tillgängligt"
-                : `${formatAmount(volume)} ml`;
-
-        if (!showGrams) {
-            return volumeText;
+        if (volume !== null && volume !== undefined) {
+            return {
+                value: `${formatAmount(volume)} ml`,
+                extra:
+                    showGrams && amount !== null && amount !== undefined
+                        ? `${formatAmount(amount)} g`
+                        : null,
+            };
         }
 
-        const gramsText =
-            amount === null || amount === undefined
-                ? "g ej tillgängligt"
-                : `${formatAmount(amount)} g`;
+        if (amount !== null && amount !== undefined) {
+            return {
+                value: `${formatAmount(amount)} g`,
+                extra: "ml ej tillgänglig",
+            };
+        }
 
-        return `${volumeText} (${gramsText})`;
+        return {
+            value: "–",
+            extra: null,
+        };
     }
 
-    return "–";
+    return {
+        value: "–",
+        extra: null,
+    };
+}
+
+function getSizeCount(
+    groupKey: MaterialGroupKey,
+    size: CandleSize,
+    materialId: string,
+): number | null {
+    if (groupKey === "container") {
+        return size.containerId === materialId ? 1 : null;
+    }
+
+    if (groupKey === "wick") {
+        const matchingWicks = size.wicks.filter(
+            (wick) => wick.materialId === materialId,
+        );
+
+        if (matchingWicks.length === 0) return null;
+
+        let total = 0;
+
+        for (const wick of matchingWicks) {
+            if (wick.quantity.trim() === "") return null;
+
+            const quantity = Number(wick.quantity);
+
+            if (!Number.isFinite(quantity)) return null;
+
+            total += quantity;
+        }
+
+        return total;
+    }
+
+    return null;
+}
+
+function getTotalCount(
+    groupKey: MaterialGroupKey,
+    sizes: CandleSize[],
+    materialId: string,
+): number | null {
+    let total = 0;
+    let hasValue = false;
+
+    for (const size of sizes) {
+        const countPerCandle = getSizeCount(
+            groupKey,
+            size,
+            materialId,
+        );
+
+        if (countPerCandle === null) continue;
+
+        if (size.quantity.trim() === "") return null;
+
+        const candleQuantity = Number(size.quantity);
+
+        if (!Number.isFinite(candleQuantity)) return null;
+
+        total += countPerCandle * candleQuantity;
+        hasValue = true;
+    }
+
+    return hasValue ? total : null;
+}
+
+function AmountValue({ amount }: { amount: DisplayAmount }) {
+    return (
+        <div className="flex min-w-0 flex-col items-end text-right tabular-nums">
+            <span className="whitespace-nowrap text-[13px] leading-5 text-foreground">
+                {amount.value}
+            </span>
+
+            {amount.extra && (
+                <span className="whitespace-nowrap text-xs leading-4 text-muted">
+                    {amount.extra}
+                </span>
+            )}
+        </div>
+    );
 }
 
 function MaterialOverview({
@@ -214,15 +337,21 @@ function MaterialOverview({
                                     {group.title}
                                 </h4>
 
-                                <div className="hidden grid-cols-[1.5fr_1.5fr_0.9fr_0.8fr] gap-3 border-b border-[#EADBC2] pb-2 text-xs font-medium text-muted md:grid">
+                                <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)] items-start gap-4 border-b border-[#EADBC2] pb-2 text-xs font-medium text-muted md:grid">
                                     <span>Material</span>
-                                    <span>Per ljus</span>
-                                    <span className="text-right">Totalt</span>
-                                    <span className="text-right">Kostnad</span>
+                                    <span className="text-right">
+                                        Per ljus
+                                    </span>
+                                    <span className="text-right">
+                                        Totalt
+                                    </span>
+                                    <span className="text-right">
+                                        Kostnad
+                                    </span>
                                 </div>
 
                                 {group.materials.map((material) => {
-                                    const sizeRows = recipe.sizes
+                                    const sizeRows: SizeRow[] = recipe.sizes
                                         .filter((size) =>
                                             isMaterialUsedInSize(
                                                 group.key,
@@ -245,9 +374,41 @@ function MaterialOverview({
                                                 material.materialId,
                                             );
 
+                                            const count =
+                                                group.key === "wick" ||
+                                                    group.key === "container"
+                                                    ? getSizeCount(
+                                                        group.key,
+                                                        size,
+                                                        material.materialId,
+                                                    )
+                                                    : null;
+
+                                            const amount =
+                                                group.key === "wick" ||
+                                                    group.key === "container"
+                                                    ? {
+                                                        value:
+                                                            count !== null
+                                                                ? `${formatAmount(count)} st`
+                                                                : "–",
+                                                        extra: null,
+                                                    }
+                                                    : getDisplayAmount(
+                                                        group.key,
+                                                        summary?.amountPerCandle,
+                                                        summary?.volumePerCandle,
+                                                        showGrams,
+                                                    );
+
                                             return {
                                                 size,
-                                                summary,
+                                                usage: getMaterialUsageLabel(
+                                                    group.key,
+                                                    material.materialId,
+                                                    size,
+                                                ),
+                                                amount,
                                             };
                                         });
 
@@ -263,67 +424,133 @@ function MaterialOverview({
                                     const totalVolume =
                                         totalSummary?.volumeTotal ?? null;
 
+                                    const totalDisplay =
+                                        group.key === "wick" ||
+                                            group.key === "container"
+                                            ? {
+                                                value: (() => {
+                                                    const count =
+                                                        getTotalCount(
+                                                            group.key,
+                                                            recipe.sizes,
+                                                            material.materialId,
+                                                        );
+
+                                                    return count !== null
+                                                        ? `${formatAmount(count)} st`
+                                                        : "–";
+                                                })(),
+                                                extra: null,
+                                            }
+                                            : getDisplayAmount(
+                                                group.key,
+                                                totalAmount,
+                                                totalVolume,
+                                                showGrams,
+                                            );
+
+                                    const valueAlignmentClass =
+                                        group.key === "dye" || group.key === "container"
+                                            ? sizeRows.length > 1
+                                                ? "md:pt-11"
+                                                : "md:pt-6"
+                                            : sizeRows.length > 1
+                                                ? "md:pt-12"
+                                                : "md:pt-7";
+
                                     return (
                                         <div
                                             key={material.materialId}
-                                            className="grid grid-cols-1 gap-2 border-b border-[#EADBC2] py-3 last:border-b-0 md:grid-cols-[1.5fr_1.5fr_0.9fr_0.8fr] md:items-center md:gap-3"
+                                            className="grid grid-cols-1 items-start gap-3 border-b border-[#EADBC2] py-3 last:border-b-0 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)] md:gap-4"
                                         >
-                                            <div className="min-w-0">
-                                                <p className="text-sm font-semibold text-foreground">
+                                            <div className="col-span-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 md:col-span-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)] md:gap-x-4">
+                                                <p className="col-span-2 min-w-0 text-sm font-semibold text-foreground">
                                                     {material.name}
                                                 </p>
 
-                                                <p className="mt-0.5 text-xs leading-relaxed text-muted">
-                                                    Används i{" "}
-                                                    {material.usedIn.join(", ")}
-                                                </p>
-                                            </div>
-
-                                            <div className="flex flex-col gap-1 text-[13px] text-muted">
-                                                <span className="font-medium md:hidden">
+                                                <span className="font-medium text-xs text-muted md:hidden">
                                                     Per ljus
                                                 </span>
+                                                <span className="md:hidden" />
 
-                                                {sizeRows.length > 0 ? (
-                                                    sizeRows.map(
-                                                        ({ size, summary }) => (
-                                                            <span key={size.id}>
-                                                                {size.name}:{" "}
-                                                                {formatMaterialAmount(
-                                                                    group.key,
-                                                                    summary?.amountPerCandle,
-                                                                    summary?.volumePerCandle,
-                                                                    showGrams,
-                                                                )}
-                                                            </span>
-                                                        ),
-                                                    )
+                                                {sizeRows.length === 1 ? (
+                                                    <>
+                                                        <p
+                                                            title={sizeRows[0].usage}
+                                                            className="min-w-0 truncate text-xs leading-5 text-muted"
+                                                        >
+                                                            Används i{" "}
+                                                            {sizeRows[0].usage}
+                                                        </p>
+
+                                                        <AmountValue
+                                                            amount={
+                                                                sizeRows[0].amount
+                                                            }
+                                                        />
+                                                    </>
+                                                ) : sizeRows.length > 1 ? (
+                                                    <>
+                                                        <p className="text-xs leading-5 text-muted">
+                                                            Används i
+                                                        </p>
+                                                        <span />
+
+                                                        {sizeRows.map(
+                                                            (row) => (
+                                                                <Fragment
+                                                                    key={row.size.id}
+                                                                >
+                                                                    <p
+                                                                        title={row.usage}
+                                                                        className="min-w-0 truncate whitespace-nowrap text-xs leading-5 text-muted"
+                                                                    >
+                                                                        {row.usage}
+                                                                    </p>
+
+                                                                    <AmountValue
+                                                                        amount={
+                                                                            row.amount
+                                                                        }
+                                                                    />
+                                                                </Fragment>
+                                                            ),
+                                                        )}
+                                                    </>
                                                 ) : (
-                                                    <span>–</span>
+                                                    <>
+                                                        <span className="text-xs text-muted">
+                                                            –
+                                                        </span>
+                                                        <span className="text-right text-[13px] text-foreground">
+                                                            –
+                                                        </span>
+                                                    </>
                                                 )}
                                             </div>
 
-                                            <div className="flex items-center justify-between text-[13px] text-muted md:justify-end">
-                                                <span className="font-medium md:hidden">
+                                            <div
+                                                className={`flex items-start justify-between gap-3 md:justify-end ${valueAlignmentClass}`}
+                                            >
+                                                <span className="font-medium text-xs text-muted md:hidden">
                                                     Totalt
                                                 </span>
 
-                                                <span>
-                                                    {formatMaterialAmount(
-                                                        group.key,
-                                                        totalAmount,
-                                                        totalVolume,
-                                                        showGrams,
-                                                    )}
-                                                </span>
+                                                <AmountValue
+                                                    amount={totalDisplay}
+                                                />
                                             </div>
 
-                                            <div className="flex items-center justify-between text-[13px] text-muted md:justify-end">
-                                                <span className="font-medium md:hidden">
+                                            <div
+                                                className={`flex items-start justify-between gap-3 md:justify-end ${valueAlignmentClass}`}
+                                            >
+                                                <span className="font-medium text-xs text-muted md:hidden">
                                                     Kostnad
                                                 </span>
 
-                                                <span>–</span>
+                                                <span className="text-right text-[13px] leading-5 text-foreground tabular-nums">
+                                                    –
+                                                </span>
                                             </div>
                                         </div>
                                     );
