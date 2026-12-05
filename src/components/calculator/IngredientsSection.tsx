@@ -117,6 +117,7 @@ function IngredientsSection({
             {/* Doftinställningar för hela receptet */}
             <FragranceBlock
                 recipe={recipe}
+                calculatedRecipe={calculatedRecipe}
                 onRecipeChange={onRecipeChange}
             />
 
