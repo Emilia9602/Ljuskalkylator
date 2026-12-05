@@ -17,7 +17,8 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                 </p>
             ) : (
                 <>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3">
+                    {/* Gridet med korten */}
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] content-start gap-x-3 gap-y-3">
                         {recipe.sizes.map((size) => {
                             const hasWicks = size.wicks.some(
                                 (wick) => wick.materialId,
@@ -28,68 +29,93 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                             return (
                                 <div
                                     key={size.id}
-                                    className="flex flex-col gap-1.5 rounded-[14px] border border-[#EADBC2] bg-surface p-3.5"
+                                    className="row-span-4 grid grid-rows-subgrid gap-y-0 rounded-[14px] border border-[#EADBC2] bg-surface p-3.5"
                                 >
-                                    <div className="mb-2 flex items-start justify-between gap-3">
-                                        <h4 className="text-sm font-semibold text-foreground">
-                                            {size.name}
-                                        </h4>
+                                    {/* Storleksnamn */}
+                                    <h4
+                                        title={size.name}
+                                        className="line-clamp-2 break-words text-[15px] font-semibold leading-5 text-foreground"
+                                    >
+                                        {size.name}
+                                    </h4>
 
-                                        <span className="text-right text-xs text-muted">
-                                            {size.quantity || "–"} st ·{" "}
-                                            {size.weightPerCandle || "–"} g
-                                            per ljus
-                                        </span>
-                                    </div>
+                                    {/* Antal och vikt */}
+                                    <span className="mt-0.5 whitespace-nowrap text-xs leading-5 text-muted">
+                                        {size.quantity || "–"} st ·{" "}
+                                        {size.weightPerCandle || "–"} g per ljus
+                                    </span>
 
-                                    {/* Kostnader för receptets delar */}
-                                    {size.parts.map((part) => (
-                                        <div
-                                            key={part.id}
-                                            className="flex items-center justify-between gap-3 text-sm text-muted"
-                                        >
-                                            <span>{part.name}</span>
-                                            <span>–</span>
+                                    {/* Delar, vekar och behållare */}
+                                    <div className="mt-2 flex flex-col gap-1.5">
+                                        {/* Kostnader för receptets delar */}
+                                        {size.parts.map((part) => (
+                                            <div
+                                                key={part.id}
+                                                className="flex items-center justify-between gap-3 text-sm text-muted"
+                                            >
+                                                <span
+                                                    title={part.name}
+                                                    className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
+                                                >
+                                                    {part.name}
+                                                </span>
+
+                                                <span className="shrink-0 whitespace-nowrap">
+                                                    –
+                                                </span>
+                                            </div>
+                                        ))}
+
+                                        {/* Vekar */}
+                                        <div className="flex items-center justify-between gap-3 text-sm text-muted">
+                                            <span>Vekar</span>
+
+                                            <span className="shrink-0 whitespace-nowrap">
+                                                {hasWicks ? "–" : "Ej angivet"}
+                                            </span>
                                         </div>
-                                    ))}
 
-                                    {/* Vekar */}
-                                    <div className="flex items-center justify-between gap-3 text-sm text-muted">
-                                        <span>Vekar</span>
-                                        <span>
-                                            {hasWicks ? "–" : "Ej angivet"}
-                                        </span>
+                                        {/* Behållare */}
+                                        <div className="flex items-center justify-between gap-3 text-sm">
+                                            <span className="text-muted">
+                                                Behållare
+                                            </span>
+
+                                            <span
+                                                className={
+                                                    hasContainer
+                                                        ? "shrink-0 whitespace-nowrap text-muted"
+                                                        : "shrink-0 whitespace-nowrap font-medium text-danger"
+                                                }
+                                            >
+                                                {hasContainer
+                                                    ? "–"
+                                                    : "Ej angivet"}
+                                            </span>
+                                        </div>
                                     </div>
 
-                                    {/* Behållare */}
-                                    <div className="flex items-center justify-between gap-3 text-sm">
-                                        <span className="text-muted">
-                                            Behållare
-                                        </span>
+                                    {/* Kostnader och totaler */}
+                                    <div className="mt-2.5 flex flex-col gap-1.5 border-t border-border pt-2.5">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-sm font-semibold text-foreground">
+                                                Kostnad per ljus
+                                            </span>
 
-                                        <span
-                                            className={
-                                                hasContainer
-                                                    ? "text-muted"
-                                                    : "font-medium text-danger"
-                                            }
-                                        >
-                                            {hasContainer ? "–" : "Ej angivet"}
-                                        </span>
-                                    </div>
+                                            <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">
+                                                –
+                                            </span>
+                                        </div>
 
-                                    <div className="mt-2 flex items-center justify-between gap-3 border-t border-border pt-2">
-                                        <span className="text-sm font-semibold text-foreground">
-                                            Kostnad per ljus
-                                        </span>
-                                        <span className="text-sm font-semibold text-foreground">
-                                            –
-                                        </span>
-                                    </div>
+                                        <div className="flex items-center justify-between gap-3 text-sm text-muted">
+                                            <span>
+                                                Storlekens materialkostnad
+                                            </span>
 
-                                    <div className="flex items-center justify-between gap-3 text-sm text-muted">
-                                        <span>Storlekens materialkostnad</span>
-                                        <span>–</span>
+                                            <span className="shrink-0 whitespace-nowrap">
+                                                –
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                             );

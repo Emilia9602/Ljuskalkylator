@@ -2,24 +2,46 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { mockFragrances } from "../../../data/mockMaterials";
 import type { SizesRecipe } from "../../../types/recipe.types";
+import type { CalculatedRecipeIngredients } from "../../../utils/calculations/calculateRecipeIngredients";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
 import MaterialSelect from "../shared/MaterialSelect";
 
 interface FragranceBlockProps {
     recipe: SizesRecipe;
+    calculatedRecipe: CalculatedRecipeIngredients | null;
     onRecipeChange: (recipe: SizesRecipe) => void;
+}
+
+function formatAmount(value: number | null): string | null {
+    if (value === null) return null;
+
+    return value.toLocaleString("sv-SE", {
+        maximumFractionDigits: 2,
+    });
 }
 
 function FragranceBlock({
     recipe,
+    calculatedRecipe,
     onRecipeChange,
 }: FragranceBlockProps) {
     const [modal, setModal] = useState<ModalAlertData | null>(null);
 
-    const availableFragrances = mockFragrances.filter(
-        (fragrance) =>
-            !fragrance.archived ||
-            fragrance.id === recipe.fragranceMaterialId
+    const availableFragrances = mockFragrances
+        .filter(
+            (fragrance) =>
+                !fragrance.archived ||
+                fragrance.id === recipe.fragranceMaterialId
+        )
+        .map((fragrance) => ({
+            ...fragrance,
+            disabled:
+                fragrance.archived &&
+                fragrance.id === recipe.fragranceMaterialId,
+        }));
+
+    const selectedFragrance = mockFragrances.find(
+        (fragrance) => fragrance.id === recipe.fragranceMaterialId
     );
 
     const updateFragranceMaterial = (materialId: string | null) => {
@@ -47,7 +69,8 @@ function FragranceBlock({
         setModal({
             type: "confirm",
             title: "Ta bort doftolja?",
-            message: "Doftoljan tas bort från receptet. Dina inställda doftprocent per storlek behålls.",
+            message:
+                "Doftoljan tas bort från receptet. Dina inställda doftprocent per storlek behålls.",
             confirmText: "Ta bort",
             onConfirm: () => {
                 updateFragranceMaterial(null);
@@ -56,11 +79,37 @@ function FragranceBlock({
         });
     };
 
+    const totalFragrance = calculatedRecipe?.fragrance;
+
+    const totalAmount = formatAmount(
+        totalFragrance?.amountTotal ?? null
+    );
+
+    const totalVolume = formatAmount(
+        totalFragrance?.volumeTotal ?? null
+    );
+
+    const hasSelectedFragrance = Boolean(recipe.fragranceMaterialId);
+
+    const totalFragranceText =
+        totalAmount === null
+            ? "–"
+            : !hasSelectedFragrance
+                ? `${totalAmount} g`
+                : `${totalAmount} g · ${totalVolume !== null
+                    ? `${totalVolume} ml`
+                    : "ml ej tillgänglig"
+                }`;
+
+    const totalFragranceNote = hasSelectedFragrance
+        ? `Summan för alla ljusstorlekar med ${selectedFragrance?.name ?? "vald doftolja"}. Varje storlek har egen doftprocent och fördelning.`
+        : "Välj en doftolja för att se ml och kostnad. Varje storlek har egen doftprocent och fördelning.";
+
     return (
-        <div className="space-y-5 rounded-2xl border border-border bg-background p-4 sm:p-5">
+        <div className="space-y-3 rounded-[14px] border border-border bg-background p-[14px] sm:rounded-2xl sm:p-4">
             <div>
-                <h3 className="text-sm font-semibold text-foreground">
-                    Doft i receptet
+                <h3 className="text-[15px] font-semibold text-foreground">
+                    Doftolja för receptet
                 </h3>
                 <p className="mt-1 text-sm text-muted">
                     Välj om receptet ska innehålla doftolja.
@@ -82,8 +131,8 @@ function FragranceBlock({
                         })
                     }
                     className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${!recipe.hasFragrance
-                            ? "border-[#C8A97E] bg-accent-light"
-                            : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
+                        ? "border-[#C8A97E] bg-accent-light"
+                        : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Doftfritt
@@ -99,8 +148,8 @@ function FragranceBlock({
                         })
                     }
                     className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${recipe.hasFragrance
-                            ? "border-[#C8A97E] bg-accent-light"
-                            : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
+                        ? "border-[#C8A97E] bg-accent-light"
+                        : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Med doft
@@ -109,21 +158,22 @@ function FragranceBlock({
 
             {!recipe.hasFragrance ? (
                 <p className="rounded-xl border border-border bg-surface p-3 text-sm text-muted">
-                    Receptet är doftfritt. Dina tidigare doftinställningar
-                    sparas om du väljer att aktivera doft igen.
+                    Receptet är doftfritt, så ingen doftolja räknas med och
+                    doftprocenten behöver inte fyllas i. Dina doftinställningar
+                    sparas och kommer tillbaka om du väljer Med doft igen.
                 </p>
             ) : (
-                <div className="space-y-5">
-                    <div className="flex items-end gap-2">
+                <div className="space-y-3">
+                    <div className="flex max-w-[420px] items-end gap-2">
                         <div className="min-w-0 flex-1">
                             <MaterialSelect
                                 id="fragrance-material"
-                                label="Doftolja"
+                                label="Doftolja *"
                                 value={recipe.fragranceMaterialId}
                                 materials={availableFragrances}
                                 placeholder="Välj doftolja"
                                 onChange={updateFragranceMaterial}
-                                labelClassName="mb-2 block text-xs font-semibold uppercase tracking-wide text-accent"
+                                labelClassName="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-accent"
                             />
                         </div>
 
@@ -139,79 +189,113 @@ function FragranceBlock({
                         </button>
                     </div>
 
-                    <div className="space-y-3">
+                    <section className="space-y-3 border-t border-border pt-5">
                         <div>
-                            <h4 className="text-sm font-semibold text-foreground">
-                                Doftprocent per storlek
+                            <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
+                                Doftprocent per ljusstorlek{" "}
+                                <span className="font-bold text-danger">*</span>
                             </h4>
-                            <p className="mt-1 text-xs text-muted">
-                                Ange önskad doftprocent för varje storlek.
+                            <p className="mt-1 mb-5 text-xs text-muted">
+                                Förifylld från Inställningar. Räknas på
+                                storlekens totala vaxmängd.
                             </p>
                         </div>
 
-                        {recipe.sizes.map((size) => (
-                            <div
-                                key={size.id}
-                                className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-[1fr_120px_100px] sm:items-end"
-                            >
-                                <div>
-                                    <p className="text-sm font-medium text-foreground">
-                                        {size.name}
-                                    </p>
-                                    {size.weightPerCandle && (
-                                        <p className="mt-1 text-xs text-muted">
-                                            {size.weightPerCandle} g per ljus
-                                        </p>
-                                    )}
-                                </div>
+                        <div>
+                            {recipe.sizes.map((size) => {
+                                const calculatedSize =
+                                    calculatedRecipe?.sizes.find(
+                                        (item) => item.sizeId === size.id
+                                    );
 
-                                <div>
-                                    <label
-                                        htmlFor={`fragrance-${size.id}`}
-                                        className="mb-1 block text-xs font-semibold text-accent"
+                                const fragrance =
+                                    calculatedSize?.fragrance;
+
+                                const amountPerCandle = formatAmount(
+                                    fragrance?.amountPerCandle ?? null
+                                );
+
+                                const amountTotal = formatAmount(
+                                    fragrance?.amountTotal ?? null
+                                );
+
+                                const resultText = fragrance
+                                    ? `= ${amountPerCandle ?? "–"} g doftolja per ljus · ${amountTotal ?? "–"} g för ${calculatedSize.quantity} ljus`
+                                    : "Beräknas när vikterna är kända";
+
+                                return (
+                                    <div
+                                        key={size.id}
+                                        className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-x-[10px] gap-y-1 border-t border-border py-2 sm:grid-cols-[minmax(0,1fr)_150px_minmax(0,1.4fr)] sm:gap-y-0"
                                     >
-                                        Doftprocent
-                                    </label>
-                                    <div className="relative">
-                                        <input
-                                            id={`fragrance-${size.id}`}
-                                            type="number"
-                                            inputMode="decimal"
-                                            min="0"
-                                            value={size.fragrancePercentage}
-                                            onChange={(event) =>
-                                                updateSizeFragrance(
-                                                    size.id,
-                                                    event.target.value
-                                                )
-                                            }
-                                            className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 pr-8 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent"
-                                        />
-                                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
-                                            %
-                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-foreground">
+                                                {size.name}
+                                            </p>
+
+                                            <p className="mt-0.5 text-xs font-normal text-muted sm:hidden">
+                                                {resultText}
+                                            </p>
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor={`fragrance-${size.id}`}
+                                                className="sr-only"
+                                            >
+                                                Doftprocent {size.name}
+                                            </label>
+
+                                            <div className="flex min-h-11 items-center overflow-hidden rounded-xl border border-border bg-surface focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
+                                                <input
+                                                    id={`fragrance-${size.id}`}
+                                                    type="number"
+                                                    inputMode="decimal"
+                                                    min="0"
+                                                    max="10"
+                                                    value={size.fragrancePercentage}
+                                                    onChange={(event) =>
+                                                        updateSizeFragrance(
+                                                            size.id,
+                                                            event.target.value
+                                                        )
+                                                    }
+                                                    className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-[15px] text-foreground outline-none focus:ring-0 sm:text-sm"
+                                                />
+
+                                                <span className="px-3 text-sm text-muted sm:hidden">
+                                                    %
+                                                </span>
+
+                                                <span className="hidden whitespace-nowrap px-3 text-[13px] text-muted sm:inline">
+                                                    % av vaxet
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <p className="hidden text-xs font-normal text-muted sm:block">
+                                            {resultText}
+                                        </p>
                                     </div>
-                                </div>
+                                );
+                            })}
+                        </div>
+                    </section>
 
-                                <div>
-                                    <p className="mb-1 text-xs font-semibold text-accent">
-                                        Beräknad mängd
-                                    </p>
-                                    <p className="flex min-h-11 items-center rounded-xl border border-dashed border-accent-light bg-surface px-3 text-sm text-muted">
-                                        – g
-                                    </p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                    <div className="flex flex-col gap-1.5 rounded-xl border border-[#EADBC2] bg-[#F6EFE3] px-3.5 py-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                            <span className="font-semibold text-[#342D26]">
+                                Total doftåtgång
+                            </span>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
-                        <span className="text-sm font-semibold text-foreground">
-                            Total doftolja i receptet
-                        </span>
-                        <span className="text-sm font-semibold text-accent">
-                            – g
-                        </span>
+                            <span className="ml-auto text-right font-bold tabular-nums text-[#342D26]">
+                                {totalFragranceText}
+                            </span>
+                        </div>
+
+                        <p className="m-0 text-xs text-[#6B625A]">
+                            {totalFragranceNote}
+                        </p>
                     </div>
                 </div>
             )}

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { collectMaterials } from "../../../utils/collectMaterials";
 import type { SizesRecipe, CandleSize } from "../../../types/recipe.types";
 import type {
@@ -161,7 +161,6 @@ function getDisplayAmount(
     groupKey: MaterialGroupKey,
     amount: number | null | undefined,
     volume: number | null | undefined,
-    showGrams: boolean,
 ): DisplayAmount {
     if (groupKey === "wax") {
         return {
@@ -171,26 +170,19 @@ function getDisplayAmount(
     }
 
     if (groupKey === "fragrance" || groupKey === "dye") {
-        if (volume !== null && volume !== undefined) {
+        if (amount === null || amount === undefined) {
             return {
-                value: `${formatAmount(volume)} ml`,
-                extra:
-                    showGrams && amount !== null && amount !== undefined
-                        ? `${formatAmount(amount)} g`
-                        : null,
-            };
-        }
-
-        if (amount !== null && amount !== undefined) {
-            return {
-                value: `${formatAmount(amount)} g`,
-                extra: "ml ej tillgänglig",
+                value: "–",
+                extra: null,
             };
         }
 
         return {
-            value: "–",
-            extra: null,
+            value:
+                volume !== null && volume !== undefined
+                    ? `${formatAmount(volume)} ml`
+                    : "ml ej tillgänglig",
+            extra: `${formatAmount(amount)} g`,
         };
     }
 
@@ -265,9 +257,14 @@ function getTotalCount(
 }
 
 function AmountValue({ amount }: { amount: DisplayAmount }) {
+    const isUnavailable = amount.value === "ml ej tillgänglig";
+
     return (
         <div className="flex min-w-0 flex-col items-end text-right tabular-nums">
-            <span className="whitespace-nowrap text-[13px] leading-5 text-foreground">
+            <span
+                className={`whitespace-nowrap text-[13px] leading-5 ${isUnavailable ? "text-muted" : "text-foreground"
+                    }`}
+            >
                 {amount.value}
             </span>
 
@@ -284,8 +281,6 @@ function MaterialOverview({
     recipe,
     calculatedRecipe,
 }: MaterialOverviewProps) {
-    const [showGrams, setShowGrams] = useState(false);
-
     const materialGroups = useMemo(
         () => collectMaterials(recipe),
         [recipe],
@@ -297,25 +292,11 @@ function MaterialOverview({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h3 className="text-base font-semibold text-foreground">
-                    Materialöversikt
-                </h3>
+            <h3 className="text-[15px] font-semibold text-foreground">
+                Materialöversikt
+            </h3>
 
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted">
-                    <input
-                        type="checkbox"
-                        checked={showGrams}
-                        onChange={(event) =>
-                            setShowGrams(event.target.checked)
-                        }
-                        className="h-[18px] w-[18px] shrink-0 accent-accent"
-                    />
-                    Visa även gram för doftolja och färg
-                </label>
-            </div>
-
-            <p className="text-sm leading-relaxed text-muted">
+            <p className="text-xs leading-relaxed text-muted">
                 Samma material summeras över alla delar och storlekar. Mängd
                 per ljus visas för varje storlek, eftersom storlekarna kan ha
                 olika recept.
@@ -333,11 +314,12 @@ function MaterialOverview({
 
                         return (
                             <div key={group.key} className="flex flex-col">
-                                <h4 className="mb-2 text-sm font-semibold text-accent">
+                                <h4 className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                                     {group.title}
                                 </h4>
 
-                                <div className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)] items-start gap-4 border-b border-[#EADBC2] pb-2 text-xs font-medium text-muted md:grid">
+                                {/* Kolumnrubriker för dator */}
+                                <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)] items-start gap-x-4 border-b border-[#EADBC2] pb-2 text-xs font-medium text-muted md:grid">
                                     <span>Material</span>
                                     <span className="text-right">
                                         Per ljus
@@ -398,7 +380,6 @@ function MaterialOverview({
                                                         group.key,
                                                         summary?.amountPerCandle,
                                                         summary?.volumePerCandle,
-                                                        showGrams,
                                                     );
 
                                             return {
@@ -446,111 +427,193 @@ function MaterialOverview({
                                                 group.key,
                                                 totalAmount,
                                                 totalVolume,
-                                                showGrams,
                                             );
-
-                                    const valueAlignmentClass =
-                                        group.key === "dye" || group.key === "container"
-                                            ? sizeRows.length > 1
-                                                ? "md:pt-11"
-                                                : "md:pt-6"
-                                            : sizeRows.length > 1
-                                                ? "md:pt-12"
-                                                : "md:pt-7";
 
                                     return (
                                         <div
                                             key={material.materialId}
-                                            className="grid grid-cols-1 items-start gap-3 border-b border-[#EADBC2] py-3 last:border-b-0 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)] md:gap-4"
+                                            className="border-t border-[#EADBC2] py-2.5 first:border-t-0 md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.8fr)] md:items-start md:gap-x-4 md:gap-y-2 md:border-t-0 md:py-3"
                                         >
-                                            <div className="col-span-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 md:col-span-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)] md:gap-x-4">
-                                                <p className="col-span-2 min-w-0 text-sm font-semibold text-foreground">
+                                            {/* Mobilvy */}
+                                            <div className="flex flex-col gap-1 md:hidden">
+                                                <p className="text-sm font-semibold leading-5 text-foreground">
                                                     {material.name}
                                                 </p>
 
-                                                <span className="font-medium text-xs text-muted md:hidden">
-                                                    Per ljus
-                                                </span>
-                                                <span className="md:hidden" />
+                                                <p className="text-xs leading-5 text-muted">
+                                                    Används i
+                                                </p>
 
-                                                {sizeRows.length === 1 ? (
-                                                    <>
-                                                        <p
-                                                            title={sizeRows[0].usage}
-                                                            className="min-w-0 truncate text-xs leading-5 text-muted"
-                                                        >
-                                                            Används i{" "}
-                                                            {sizeRows[0].usage}
-                                                        </p>
-
-                                                        <AmountValue
-                                                            amount={
-                                                                sizeRows[0].amount
-                                                            }
-                                                        />
-                                                    </>
-                                                ) : sizeRows.length > 1 ? (
-                                                    <>
-                                                        <p className="text-xs leading-5 text-muted">
-                                                            Används i
-                                                        </p>
-                                                        <span />
-
-                                                        {sizeRows.map(
-                                                            (row) => (
-                                                                <Fragment
-                                                                    key={row.size.id}
+                                                {sizeRows.length > 0 ? (
+                                                    <div className="flex flex-col gap-2">
+                                                        {sizeRows.map((row) => (
+                                                            <div
+                                                                key={row.size.id}
+                                                                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3"
+                                                            >
+                                                                <p
+                                                                    title={row.usage}
+                                                                    className="line-clamp-2 min-w-0 break-words text-[13px] leading-5 text-muted"
                                                                 >
-                                                                    <p
-                                                                        title={row.usage}
-                                                                        className="min-w-0 truncate whitespace-nowrap text-xs leading-5 text-muted"
-                                                                    >
-                                                                        {row.usage}
-                                                                    </p>
+                                                                    {row.usage}
+                                                                </p>
 
+                                                                <AmountValue
+                                                                    amount={row.amount}
+                                                                />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-[13px] leading-5 text-muted">
+                                                        –
+                                                    </p>
+                                                )}
+
+                                                <div className="mt-1 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+                                                    <span className="text-[13px] font-semibold leading-5 text-foreground">
+                                                        Totalt
+                                                    </span>
+
+                                                    <AmountValue
+                                                        amount={totalDisplay}
+                                                    />
+                                                </div>
+
+                                                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+                                                    <span className="text-[13px] font-semibold leading-5 text-foreground">
+                                                        Kostnad
+                                                    </span>
+
+                                                    <span className="text-right text-[13px] font-semibold leading-5 text-foreground tabular-nums">
+                                                        –
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            {/* Datorvy: materialnamn */}
+                                            <div className="hidden min-w-0 md:block">
+                                                <p
+                                                    className="text-sm font-semibold leading-5 text-foreground"
+                                                    style={{ gridColumn: 1, gridRow: 1 }}
+                                                >
+                                                    {material.name}
+                                                </p>
+                                            </div>
+
+                                            {/* Datorvy: gemensamt grid per material */}
+                                            <div className="hidden md:contents">
+                                                <span
+                                                    className="text-xs leading-5 text-muted"
+                                                    style={{ gridColumn: 1, gridRow: 2 }}
+                                                >
+                                                    Används i
+                                                </span>
+
+                                                {sizeRows.length > 0 ? (
+                                                    sizeRows.map((row, index) => {
+                                                        const gridRow = index + 3;
+
+                                                        return (
+                                                            <div
+                                                                key={row.size.id}
+                                                                className="contents"
+                                                            >
+                                                                <p
+                                                                    title={row.usage}
+                                                                    className="line-clamp-2 min-w-0 break-words text-[13px] leading-5 text-muted"
+                                                                    style={{
+                                                                        gridColumn: 1,
+                                                                        gridRow,
+                                                                    }}
+                                                                >
+                                                                    {row.usage}
+                                                                </p>
+
+                                                                <div
+                                                                    className="min-w-0"
+                                                                    style={{
+                                                                        gridColumn: 2,
+                                                                        gridRow,
+                                                                    }}
+                                                                >
                                                                     <AmountValue
-                                                                        amount={
-                                                                            row.amount
-                                                                        }
+                                                                        amount={row.amount}
                                                                     />
-                                                                </Fragment>
-                                                            ),
-                                                        )}
-                                                    </>
+                                                                </div>
+
+                                                                {index === 0 && (
+                                                                    <>
+                                                                        <div
+                                                                            className="min-w-0"
+                                                                            style={{
+                                                                                gridColumn: 3,
+                                                                                gridRow,
+                                                                            }}
+                                                                        >
+                                                                            <AmountValue
+                                                                                amount={totalDisplay}
+                                                                            />
+                                                                        </div>
+
+                                                                        <span
+                                                                            className="text-right text-[13px] font-semibold leading-5 text-foreground tabular-nums"
+                                                                            style={{
+                                                                                gridColumn: 4,
+                                                                                gridRow,
+                                                                            }}
+                                                                        >
+                                                                            –
+                                                                        </span>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })
                                                 ) : (
                                                     <>
-                                                        <span className="text-xs text-muted">
+                                                        <span
+                                                            className="text-[13px] leading-5 text-muted"
+                                                            style={{
+                                                                gridColumn: 1,
+                                                                gridRow: 3,
+                                                            }}
+                                                        >
                                                             –
                                                         </span>
-                                                        <span className="text-right text-[13px] text-foreground">
+
+                                                        <span
+                                                            className="text-right text-[13px] leading-5 text-foreground"
+                                                            style={{
+                                                                gridColumn: 2,
+                                                                gridRow: 3,
+                                                            }}
+                                                        >
+                                                            –
+                                                        </span>
+
+                                                        <div
+                                                            style={{
+                                                                gridColumn: 3,
+                                                                gridRow: 3,
+                                                            }}
+                                                        >
+                                                            <AmountValue
+                                                                amount={totalDisplay}
+                                                            />
+                                                        </div>
+
+                                                        <span
+                                                            className="text-right text-[13px] font-semibold leading-5 text-foreground"
+                                                            style={{
+                                                                gridColumn: 4,
+                                                                gridRow: 3,
+                                                            }}
+                                                        >
                                                             –
                                                         </span>
                                                     </>
                                                 )}
-                                            </div>
-
-                                            <div
-                                                className={`flex items-start justify-between gap-3 md:justify-end ${valueAlignmentClass}`}
-                                            >
-                                                <span className="font-medium text-xs text-muted md:hidden">
-                                                    Totalt
-                                                </span>
-
-                                                <AmountValue
-                                                    amount={totalDisplay}
-                                                />
-                                            </div>
-
-                                            <div
-                                                className={`flex items-start justify-between gap-3 md:justify-end ${valueAlignmentClass}`}
-                                            >
-                                                <span className="font-medium text-xs text-muted md:hidden">
-                                                    Kostnad
-                                                </span>
-
-                                                <span className="text-right text-[13px] leading-5 text-foreground tabular-nums">
-                                                    –
-                                                </span>
                                             </div>
                                         </div>
                                     );
