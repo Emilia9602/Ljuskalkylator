@@ -1,12 +1,23 @@
 import { Info, CircleAlert } from "lucide-react"
 import type { PreviewData } from "../../types/preview"
+import type { RecipeValidationError } from "../../utils/validation/validateRecipe"
 import Button from "../ui/Button"
 
 interface PreviewPanelProps {
     preview: PreviewData
+    hasAttemptedSubmit?: boolean
+    validationErrors?: RecipeValidationError[]
+    onSubmitForTesting?: () => void
+    onErrorClick?: (error: RecipeValidationError) => void
 }
 
-function PreviewPanel({ preview }: PreviewPanelProps) {
+function PreviewPanel({
+    preview,
+    hasAttemptedSubmit = false,
+    validationErrors = [],
+    onSubmitForTesting,
+    onErrorClick,
+}: PreviewPanelProps) {
     return (
         <section
             id="forhandsvisning"
@@ -58,8 +69,8 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
                 </span>
                 <span
                     className={`text-right text-sm font-bold tabular-nums ${preview.totalCostIncomplete
-                            ? "text-danger"
-                            : "text-foreground"
+                        ? "text-danger"
+                        : "text-foreground"
                         }`}
                 >
                     {preview.totalCost}
@@ -94,8 +105,8 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
                                 </span>
                                 <span
                                     className={`text-right font-medium tabular-nums ${size.incomplete
-                                            ? "text-danger"
-                                            : "text-foreground"
+                                        ? "text-danger"
+                                        : "text-foreground"
                                         }`}
                                 >
                                     {size.incomplete && "Minst "}
@@ -227,9 +238,45 @@ function PreviewPanel({ preview }: PreviewPanelProps) {
                     Spara utkast
                 </Button>
 
-                <Button variant="primary" className="min-h-12 w-full">
+                <Button
+                    variant="primary"
+                    className="min-h-12 w-full"
+                    onClick={onSubmitForTesting}
+                >
                     Spara som Ej testat
                 </Button>
+
+                {/* Valideringsfel */}
+                {hasAttemptedSubmit && validationErrors.length > 0 && (
+                    <div
+                        aria-live="polite"
+                        className="flex flex-col gap-2 rounded-[14px] border border-danger-border bg-danger-soft p-3.5"
+                    >
+                        <h3 className="text-sm font-semibold text-[#7A4A41]">
+                            Åtgärda innan receptet kan sparas som Ej testat
+                        </h3>
+
+                        <ul className="flex flex-col gap-1">
+                            {validationErrors.map((error) => (
+                                <li key={error.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => onErrorClick?.(error)}
+                                        className="flex min-h-11 w-full items-center gap-1.5 text-left text-sm font-medium text-danger underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7A4A41] lg:min-h-8"
+                                    >
+                                        <CircleAlert
+                                            size={14}
+                                            strokeWidth={2.2}
+                                            className="shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                        <span>{error.text}</span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
 
                 <p className="-mt-1.5 text-center text-xs text-muted">
                     Utkastet sparas automatiskt en kort stund efter varje

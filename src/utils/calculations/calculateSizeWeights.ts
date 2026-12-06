@@ -1,3 +1,4 @@
+
 import type { SizesRecipe } from "../../types/recipe.types";
 import { mockContainers } from "../../data/mockMaterials";
 
@@ -7,6 +8,13 @@ export interface CalculatedSizeWeight {
     finishedWeightPerCandle: number;
     finishedWeightTotal: number;
     isManual: boolean;
+}
+
+// Bara de fält som beräkningen behöver.
+// Gör det möjligt att använda både mockmaterial och databasmaterial.
+export interface SizeWeightContainer {
+    id: string;
+    volume: number | null;
 }
 
 interface PreparedSize {
@@ -29,6 +37,7 @@ function parsePositiveNumber(value: string): number | null {
 
 export function calculateSizeWeights(
     recipe: SizesRecipe,
+    containers: readonly SizeWeightContainer[] = mockContainers,
 ): CalculatedSizeWeight[] | null {
     if (recipe.sizes.length === 0) return null;
 
@@ -62,7 +71,7 @@ export function calculateSizeWeights(
             return null;
         }
 
-        const container = mockContainers.find(
+        const container = containers.find(
             (item) => item.id === size.containerId,
         );
 
@@ -71,6 +80,8 @@ export function calculateSizeWeights(
 
         const effectiveVolume =
             containerVolume !== null &&
+                Number.isFinite(containerVolume) &&
+                containerVolume > 0 &&
                 Number.isFinite(fillPercentage) &&
                 fillPercentage > 0 &&
                 fillPercentage <= 100
@@ -92,12 +103,18 @@ export function calculateSizeWeights(
         for (const size of preparedSizes) {
             if (size.weightPerCandle === null) return null;
 
+            const finishedWeightTotal =
+                size.weightPerCandle * size.quantity;
+
+            if (!Number.isFinite(finishedWeightTotal)) {
+                return null;
+            }
+
             results.push({
                 sizeId: size.sizeId,
                 quantity: size.quantity,
                 finishedWeightPerCandle: size.weightPerCandle,
-                finishedWeightTotal:
-                    size.weightPerCandle * size.quantity,
+                finishedWeightTotal,
                 isManual: true,
             });
         }
@@ -123,6 +140,8 @@ export function calculateSizeWeights(
         0,
     );
 
+    if (!Number.isFinite(manualTotal)) return null;
+
     if (
         automaticSizes.length === 0 &&
         Math.abs(manualTotal - totalMass) > 0.0001
@@ -130,7 +149,7 @@ export function calculateSizeWeights(
         return null;
     }
 
-    if (automaticSizes.length > 0 && manualTotal > totalMass) {
+    if (automaticSizes.length > 0 && manualTotal >= totalMass) {
         return null;
     }
 
@@ -145,7 +164,13 @@ export function calculateSizeWeights(
         0,
     );
 
-    if (automaticSizes.length > 0 && totalEffectiveVolume <= 0) {
+    if (
+        automaticSizes.length > 0 &&
+        (
+            !Number.isFinite(totalEffectiveVolume) ||
+            totalEffectiveVolume <= 0
+        )
+    ) {
         return null;
     }
 
@@ -157,16 +182,26 @@ export function calculateSizeWeights(
         return null;
     }
 
-    return preparedSizes.map((size) => {
+    const results: CalculatedSizeWeight[] = [];
+
+    for (const size of preparedSizes) {
         if (size.manualWeight !== null) {
-            return {
+            const finishedWeightTotal =
+                size.manualWeight * size.quantity;
+
+            if (!Number.isFinite(finishedWeightTotal)) {
+                return null;
+            }
+
+            results.push({
                 sizeId: size.sizeId,
                 quantity: size.quantity,
                 finishedWeightPerCandle: size.manualWeight,
-                finishedWeightTotal:
-                    size.manualWeight * size.quantity,
+                finishedWeightTotal,
                 isManual: true,
-            };
+            });
+
+            continue;
         }
 
         const sizeTotalVolume =
@@ -179,12 +214,23 @@ export function calculateSizeWeights(
         const weightPerCandle =
             sizeTotalWeight / size.quantity;
 
-        return {
+        if (
+            !Number.isFinite(sizeTotalWeight) ||
+            sizeTotalWeight <= 0 ||
+            !Number.isFinite(weightPerCandle) ||
+            weightPerCandle <= 0
+        ) {
+            return null;
+        }
+
+        results.push({
             sizeId: size.sizeId,
             quantity: size.quantity,
             finishedWeightPerCandle: weightPerCandle,
             finishedWeightTotal: sizeTotalWeight,
             isManual: false,
-        };
-    });
+        });
+    }
+
+    return results;
 }

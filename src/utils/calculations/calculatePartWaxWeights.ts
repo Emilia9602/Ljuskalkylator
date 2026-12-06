@@ -1,3 +1,4 @@
+
 import type { CandlePart } from "../../types/recipe.types";
 import {
     calculateWaxAmounts,
@@ -439,8 +440,11 @@ export function calculatePartWaxWeights(
     if (parts.length === 0) return null;
 
     if (
-        !Number.isFinite(fragrancePercentage) ||
-        fragrancePercentage < 0
+        hasFragrance &&
+        (
+            !Number.isFinite(fragrancePercentage) ||
+            fragrancePercentage < 0
+        )
     ) {
         return null;
     }

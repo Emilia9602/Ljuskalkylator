@@ -17,10 +17,12 @@ import type {
 import { calculateSuggestedCandleWeight } from "../../utils/calculations/calculateSuggestedCandleWeight"
 import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
 import { calculateSizeWeights } from "../../utils/calculations/calculateSizeWeights"
+import type { RecipeValidationError } from "../../utils/validation/validateRecipe"
 
 interface SizesSectionProps {
     recipe: SizesRecipe
     densities: MaterialDensities
+    validationErrors?: RecipeValidationError[]
     onRecipeChange: (recipe: SizesRecipe) => void
 }
 
@@ -49,6 +51,7 @@ function createDefaultPart(): CandlePart {
 function SizesSection({
     recipe,
     densities,
+    validationErrors = [],
     onRecipeChange,
 }: SizesSectionProps) {
     const [openSizes, setOpenSizes] = useState<string[]>([
@@ -56,6 +59,13 @@ function SizesSection({
     ].filter(Boolean))
 
     const [modal, setModal] = useState<ModalAlertData | null>(null)
+
+    const getFieldError = (path: (string | number)[]) =>
+        validationErrors.find(
+            (error) =>
+                error.path.length === path.length &&
+                error.path.every((part, index) => part === path[index]),
+        )?.text
 
     const availableContainers = mockContainers.filter(
         (container) => !container.archived,
@@ -265,28 +275,46 @@ function SizesSection({
         type: "text" | "number" = "text",
         disabled = false,
         required = false,
+        error?: string,
     ) => (
         <FormField
             id={id}
             label={label}
             required={required}
         >
-            <div className="relative">
-                <input
-                    id={id}
-                    type={type}
-                    inputMode={type === "number" ? "decimal" : undefined}
-                    min={type === "number" ? 0 : undefined}
-                    value={value}
-                    disabled={disabled}
-                    onChange={(event) => onChange(event.target.value)}
-                    className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
+            <div className="flex flex-col gap-1.5">
+                <div className="relative">
+                    <input
+                        id={id}
+                        type={type}
+                        inputMode={type === "number" ? "decimal" : undefined}
+                        min={type === "number" ? 0 : undefined}
+                        value={value}
+                        disabled={disabled}
+                        aria-invalid={Boolean(error)}
+                        aria-describedby={error ? `${id}-error` : undefined}
+                        onChange={(event) => onChange(event.target.value)}
+                        className={`min-h-11 w-full appearance-none rounded-xl border bg-surface px-3 py-2 text-sm text-foreground outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${error
+                            ? "border-danger-border focus:border-danger focus:ring-danger"
+                            : "border-border focus:border-accent focus:ring-accent"
+                            }`}
+                    />
 
-                {unit && (
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
-                        {unit}
-                    </span>
+                    {unit && (
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
+                            {unit}
+                        </span>
+                    )}
+                </div>
+
+                {error && (
+                    <p
+                        id={`${id}-error`}
+                        role="alert"
+                        className="text-xs font-semibold text-danger"
+                    >
+                        {error}
+                    </p>
                 )}
             </div>
         </FormField>
@@ -352,6 +380,9 @@ function SizesSection({
                             (value) => updateRecipe({ totalMass: value }),
                             "g",
                             "number",
+                            false,
+                            false,
+                            getFieldError(["totalMass"]),
                         )}
                         <p className="mt-2 text-xs text-danger">*</p>
                     </div>
@@ -459,10 +490,13 @@ function SizesSection({
 
             {/* Storlekskort */}
             <div className="flex flex-col gap-4">
-                {recipe.sizes.map((size) => {
+                {recipe.sizes.map((size, sizeIndex) => {
                     const container = getContainer(size.containerId)
                     const isOpen = openSizes.includes(size.id)
                     const weight = getWeight(size)
+
+                    const getSizeError = (field: string) =>
+                        getFieldError(["sizes", sizeIndex, field])
 
                     const calculatedSizeWeight =
                         recipe.calculationMode === "totalMass"
@@ -516,6 +550,12 @@ function SizesSection({
                     const isLocked =
                         recipe.calculationMode === "totalMass" &&
                         recipe.sizes.length === 1
+
+                    const weightError = getSizeError(
+                        recipe.calculationMode === "perCandle"
+                            ? "weightPerCandle"
+                            : "manualWeightTotalMode",
+                    )
 
                     return (
                         <article
@@ -634,6 +674,7 @@ function SizesSection({
                                         "number",
                                         false,
                                         true,
+                                        getSizeError("quantity"),
                                     )}
 
                                     {/* Behållare */}
@@ -642,38 +683,61 @@ function SizesSection({
                                         label="Behållare"
                                         required
                                     >
-                                        <div className="relative">
-                                            <select
-                                                id={`size-container-${size.id}`}
-                                                value={size.containerId ?? ""}
-                                                onChange={(event) =>
-                                                    updateSize(size.id, {
-                                                        containerId:
-                                                            event.target.value || null,
-                                                    })
-                                                }
-                                                className="min-h-11 w-full appearance-none rounded-xl border border-accent-light/50 bg-surface px-4 py-2 pr-10 text-sm text-foreground outline-none focus:border-accent"
-                                            >
-                                                <option value="">
-                                                    Välj behållare…
-                                                </option>
-
-                                                {availableContainers.map((item) => (
-                                                    <option
-                                                        key={item.id}
-                                                        value={item.id}
-                                                    >
-                                                        {item.name}
+                                        <div className="flex flex-col gap-1.5">
+                                            <div className="relative">
+                                                <select
+                                                    id={`size-container-${size.id}`}
+                                                    value={size.containerId ?? ""}
+                                                    aria-invalid={Boolean(
+                                                        getSizeError("containerId"),
+                                                    )}
+                                                    aria-describedby={
+                                                        getSizeError("containerId")
+                                                            ? `size-container-${size.id}-error`
+                                                            : undefined
+                                                    }
+                                                    onChange={(event) =>
+                                                        updateSize(size.id, {
+                                                            containerId:
+                                                                event.target.value || null,
+                                                        })
+                                                    }
+                                                    className={`min-h-11 w-full appearance-none rounded-xl border bg-surface px-4 py-2 pr-10 text-sm text-foreground outline-none focus:ring-1 ${getSizeError("containerId")
+                                                        ? "border-danger-border focus:border-danger focus:ring-danger"
+                                                        : "border-accent-light/50 focus:border-accent"
+                                                        }`}
+                                                >
+                                                    <option value="">
+                                                        Välj behållare…
                                                     </option>
-                                                ))}
-                                            </select>
 
-                                            <span className="pointer-events-none absolute right-3 top-0 flex h-11 items-center text-accent">
-                                                <ChevronDown
-                                                    size={16}
-                                                    strokeWidth={1.8}
-                                                />
-                                            </span>
+                                                    {availableContainers.map((item) => (
+                                                        <option
+                                                            key={item.id}
+                                                            value={item.id}
+                                                        >
+                                                            {item.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+
+                                                <span className="pointer-events-none absolute right-3 top-0 flex h-11 items-center text-accent">
+                                                    <ChevronDown
+                                                        size={16}
+                                                        strokeWidth={1.8}
+                                                    />
+                                                </span>
+                                            </div>
+
+                                            {getSizeError("containerId") && (
+                                                <p
+                                                    id={`size-container-${size.id}-error`}
+                                                    role="alert"
+                                                    className="text-xs font-semibold text-danger"
+                                                >
+                                                    {getSizeError("containerId")}
+                                                </p>
+                                            )}
                                         </div>
                                     </FormField>
 
@@ -721,30 +785,52 @@ function SizesSection({
                                         "number",
                                         false,
                                         true,
+                                        getSizeError("fillPercentage"),
                                     )}
 
                                     <FormField
                                         id={`size-weight-${size.id}`}
                                         label="Vikt per ljus"
                                     >
-                                        <div className="relative">
-                                            <input
-                                                id={`size-weight-${size.id}`}
-                                                type="number"
-                                                inputMode="decimal"
-                                                value={weight}
-                                                disabled={isLocked}
-                                                onChange={(event) =>
-                                                    updateWeight(
-                                                        size.id,
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="min-h-11 w-full appearance-none rounded-xl border border-border bg-surface px-3 py-2 pr-9 text-sm text-foreground outline-none focus:border-accent focus:ring-1 focus:ring-accent disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                                            />
-                                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
-                                                g
-                                            </span>
+                                        <div className="flex flex-col gap-1.5">
+                                            <div className="relative">
+                                                <input
+                                                    id={`size-weight-${size.id}`}
+                                                    type="number"
+                                                    inputMode="decimal"
+                                                    value={weight}
+                                                    disabled={isLocked}
+                                                    aria-invalid={Boolean(weightError)}
+                                                    aria-describedby={
+                                                        weightError
+                                                            ? `size-weight-${size.id}-error`
+                                                            : undefined
+                                                    }
+                                                    onChange={(event) =>
+                                                        updateWeight(
+                                                            size.id,
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className={`min-h-11 w-full appearance-none rounded-xl border bg-surface px-3 py-2 pr-9 text-sm text-foreground outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${weightError
+                                                        ? "border-danger-border focus:border-danger focus:ring-danger"
+                                                        : "border-border focus:border-accent focus:ring-accent"
+                                                        }`}
+                                                />
+                                                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
+                                                    g
+                                                </span>
+                                            </div>
+
+                                            {weightError && (
+                                                <p
+                                                    id={`size-weight-${size.id}-error`}
+                                                    role="alert"
+                                                    className="text-xs font-semibold text-danger"
+                                                >
+                                                    {weightError}
+                                                </p>
+                                            )}
                                         </div>
                                     </FormField>
 
