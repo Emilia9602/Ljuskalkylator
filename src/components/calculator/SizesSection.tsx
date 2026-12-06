@@ -1,3 +1,4 @@
+
 import { useState } from "react"
 import {
     ChevronDown,
@@ -67,6 +68,7 @@ function SizesSection({
                 error.path.every((part, index) => part === path[index]),
         )?.text
 
+    // Aktiva behållare som kan väljas i receptet
     const availableContainers = mockContainers.filter(
         (container) => !container.archived,
     )
@@ -235,10 +237,15 @@ function SizesSection({
         })
     }
 
-    const getContainer = (containerId: string | null) =>
-        availableContainers.find(
+    // Sök bland alla behållare så att arkiverade behållare
+    // fortfarande kan visas i redan sparade recept.
+    const getContainer = (containerId: string | null) => {
+        if (!containerId) return undefined
+
+        return mockContainers.find(
             (container) => container.id === containerId,
         )
+    }
 
     const getWeight = (size: CandleSize) =>
         recipe.calculationMode === "perCandle"
@@ -557,6 +564,9 @@ function SizesSection({
                             : "manualWeightTotalMode",
                     )
 
+                    const isArchivedContainer =
+                        container?.archived === true
+
                     return (
                         <article
                             key={size.id}
@@ -719,6 +729,15 @@ function SizesSection({
                                                             {item.name}
                                                         </option>
                                                     ))}
+
+                                                    {isArchivedContainer && (
+                                                        <option
+                                                            value={container.id}
+                                                            disabled
+                                                        >
+                                                            {container.name} (arkiverad)
+                                                        </option>
+                                                    )}
                                                 </select>
 
                                                 <span className="pointer-events-none absolute right-3 top-0 flex h-11 items-center text-accent">
@@ -736,6 +755,13 @@ function SizesSection({
                                                     className="text-xs font-semibold text-danger"
                                                 >
                                                     {getSizeError("containerId")}
+                                                </p>
+                                            )}
+
+                                            {isArchivedContainer && (
+                                                <p className="text-xs text-muted">
+                                                    Den här behållaren är arkiverad
+                                                    och kan inte väljas i nya recept.
                                                 </p>
                                             )}
                                         </div>
