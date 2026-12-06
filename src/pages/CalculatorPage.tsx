@@ -16,9 +16,12 @@ import {
     mockFragrances,
     mockWaxes,
 } from "../data/mockMaterials";
-
 import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe";
 import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights";
+import {
+    validateRecipe,
+    type RecipeValidationError,
+} from "../utils/validation/validateRecipe";
 
 const sections = [
     { id: "sec1", number: 1, title: "Receptinformation" },
@@ -89,6 +92,8 @@ function CalculatorPage() {
             },
         ],
     });
+
+    const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
     const materialDensities = useMemo<MaterialDensities>(() => ({
         fragrance:
@@ -217,6 +222,86 @@ function CalculatorPage() {
             document.getElementById(`sec${nextNumber}`)?.scrollIntoView({
                 behavior: "smooth",
                 block: "start",
+            });
+        });
+    };
+
+    // Validera receptet först när användaren har försökt spara det.
+    const validationResult = useMemo(
+        () =>
+            hasAttemptedSubmit
+                ? validateRecipe(recipeName, sizesRecipe)
+                : { isValid: true, errors: [] },
+        [hasAttemptedSubmit, recipeName, sizesRecipe],
+    );
+
+    const handleSubmitForTesting = () => {
+        setHasAttemptedSubmit(true);
+
+        const result = validateRecipe(recipeName, sizesRecipe);
+
+        if (result.isValid) {
+            return;
+        }
+
+        // Öppna alla sektioner som innehåller fel.
+        const sectionsWithErrors = [
+            ...new Set(result.errors.map((error) => error.section)),
+        ];
+
+        setOpenSections((current) => ({
+            ...current,
+            ...Object.fromEntries(
+                sectionsWithErrors.map((section) => [section, true]),
+            ),
+        }));
+
+        // Flytta vyn till den första sektionen med fel.
+        const firstErrorSection = sectionsWithErrors[0];
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                document
+                    .getElementById(`sec${firstErrorSection}`)
+                    ?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                    });
+            });
+        });
+    };
+
+    // Öppna rätt sektion när användaren klickar på ett valideringsfel.
+    const handleValidationErrorClick = (
+        error: RecipeValidationError,
+    ) => {
+        // Fel i en ingrediensdel ska öppna just den delen.
+        if (
+            error.section === 4 &&
+            error.sizeId &&
+            error.partId
+        ) {
+            openIngredients(error.sizeId, error.partId);
+            return;
+        }
+
+        if (error.sizeId) {
+            setSelectedSizeId(error.sizeId);
+        }
+
+        setOpenSections((current) => ({
+            ...current,
+            [error.section]: true,
+        }));
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                document
+                    .getElementById(`sec${error.section}`)
+                    ?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start",
+                    });
             });
         });
     };
@@ -429,6 +514,13 @@ function CalculatorPage() {
                                                         : "neutral"
                                                     : "neutral"
                             }
+                            errorCount={
+                                hasAttemptedSubmit
+                                    ? validationResult.errors.filter(
+                                        (error) => error.section === section.number,
+                                    ).length
+                                    : 0
+                            }
                             open={openSections[section.number]}
                             onToggle={() => toggleSection(section.number)}
                             onNext={
@@ -443,6 +535,11 @@ function CalculatorPage() {
                                 <RecipeInfoSection
                                     name={recipeName}
                                     notes={recipeNotes}
+                                    nameError={
+                                        validationResult.errors.find(
+                                            (error) => error.id === "recipe-name",
+                                        )?.text
+                                    }
                                     onNameChange={setRecipeName}
                                     onNotesChange={setRecipeNotes}
                                 />
@@ -489,7 +586,13 @@ function CalculatorPage() {
                 </div>
 
                 <div className="lg:sticky lg:top-6 lg:self-start">
-                    <PreviewPanel preview={preview} />
+                    <PreviewPanel
+                        preview={preview}
+                        hasAttemptedSubmit={hasAttemptedSubmit}
+                        validationErrors={validationResult.errors}
+                        onSubmitForTesting={handleSubmitForTesting}
+                        onErrorClick={handleValidationErrorClick}
+                    />
                 </div>
             </div>
 

@@ -4,7 +4,10 @@ import type { CalculatedCandleSizeIngredients } from "./calculateCandleSizeIngre
 import { calculateRecipeIngredients } from "./calculateRecipeIngredients";
 import type { CalculatedRecipeIngredients } from "./calculateRecipeIngredients";
 import type { MaterialDensities } from "./calculatePartWaxWeights";
-import { calculateSizeWeights } from "./calculateSizeWeights";
+import {
+    calculateSizeWeights,
+    type SizeWeightContainer,
+} from "./calculateSizeWeights";
 
 export function calculateFullRecipe(
     recipe: SizesRecipe,
@@ -13,8 +16,11 @@ export function calculateFullRecipe(
         dyes: {},
         waxes: {},
     },
+    containers?: readonly SizeWeightContainer[],
 ): CalculatedRecipeIngredients | null {
-    const sizeWeights = calculateSizeWeights(recipe);
+    const sizeWeights = containers
+        ? calculateSizeWeights(recipe, containers)
+        : calculateSizeWeights(recipe);
 
     if (!sizeWeights) return null;
 

@@ -9,6 +9,7 @@ interface SectionCardProps {
     title: string;
     summary: string;
     status: SectionStatus;
+    errorCount?: number;
     open: boolean;
     onToggle: () => void;
     onNext?: () => void;
@@ -29,6 +30,7 @@ function SectionCard({
     title,
     summary,
     status,
+    errorCount = 0,
     open,
     onToggle,
     onNext,
@@ -37,13 +39,18 @@ function SectionCard({
     children,
 }: SectionCardProps) {
     const contentId = `${id}-content`;
+    const hasErrors = errorCount > 0;
+    const displayedStatus: SectionStatus = hasErrors ? "warn" : status;
+    const displayedSummary = hasErrors
+        ? `${errorCount} ${errorCount === 1 ? "fel" : "fel"} att åtgärda`
+        : summary;
 
     return (
         <section
             id={id}
             className={`overflow-hidden rounded-[18px] border bg-surface shadow-[0_1px_3px_rgba(52,45,38,0.06)] transition-colors lg:rounded-[20px] ${open
-                ? "border-accent-light lg:border-border"
-                : "border-border"
+                    ? "border-accent-light lg:border-border"
+                    : "border-border"
                 }`}
         >
             <h2>
@@ -56,24 +63,28 @@ function SectionCard({
                 >
                     <span
                         aria-label={
-                            status === "done"
+                            displayedStatus === "done"
                                 ? "Klar"
-                                : status === "warn"
+                                : displayedStatus === "warn"
                                     ? "Något saknas"
                                     : undefined
                         }
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold sm:h-[30px] sm:w-[30px] sm:text-sm ${status === "done"
-                            ? "bg-success-bg text-success"
-                            : status === "warn"
-                                ? "bg-danger-soft text-danger"
-                                : open
-                                    ? "bg-accent-light text-foreground lg:bg-icon-default-bg lg:text-accent"
-                                    : "bg-icon-default-bg text-accent"
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold sm:h-[30px] sm:w-[30px] sm:text-sm ${displayedStatus === "done"
+                                ? "bg-success-bg text-success"
+                                : displayedStatus === "warn"
+                                    ? "bg-danger-soft text-danger"
+                                    : open
+                                        ? "bg-accent-light text-foreground lg:bg-icon-default-bg lg:text-accent"
+                                        : "bg-icon-default-bg text-accent"
                             }`}
                     >
-                        {status === "done" ? (
-                            <Check size={15} strokeWidth={2.4} aria-hidden="true" />
-                        ) : status === "warn" ? (
+                        {displayedStatus === "done" ? (
+                            <Check
+                                size={15}
+                                strokeWidth={2.4}
+                                aria-hidden="true"
+                            />
+                        ) : displayedStatus === "warn" ? (
                             "!"
                         ) : (
                             number
@@ -86,24 +97,24 @@ function SectionCard({
                         </span>
 
                         <span
-                            className={`mt-0.5 block text-[13px] ${status === "warn"
-                                ? "font-semibold text-danger"
-                                : "text-muted"
+                            className={`mt-0.5 block text-[13px] ${displayedStatus === "warn"
+                                    ? "font-semibold text-danger"
+                                    : "text-muted"
                                 }`}
                         >
-                            {summary}
+                            {displayedSummary}
                         </span>
                     </span>
 
                     <span
-                        className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-semibold lg:inline-flex ${status === "done"
-                            ? "bg-success-bg text-success"
-                            : status === "warn"
-                                ? "bg-danger-soft text-danger"
-                                : "bg-status-pending-bg text-status-pending-text"
+                        className={`hidden shrink-0 rounded-full px-3 py-1 text-xs font-semibold lg:inline-flex ${displayedStatus === "done"
+                                ? "bg-success-bg text-success"
+                                : displayedStatus === "warn"
+                                    ? "bg-danger-soft text-danger"
+                                    : "bg-status-pending-bg text-status-pending-text"
                             }`}
                     >
-                        {statusLabels[status]}
+                        {statusLabels[displayedStatus]}
                     </span>
 
                     <ChevronDown
