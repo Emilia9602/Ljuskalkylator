@@ -36,12 +36,12 @@ export type Database = {
           density?: number | null
           id?: string
           is_archived?: boolean
-          name?: string
+          name: string
           price_per_unit?: number | null
           purchase_price?: number | null
           purchase_quantity?: number | null
           purchase_unit?: string | null
-          type?: string
+          type: string
           updated_at?: string
         }
         Update: {
@@ -262,6 +262,7 @@ export type Database = {
           template_id: string | null
           template_name: string | null
           type: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -275,6 +276,7 @@ export type Database = {
           template_id?: string | null
           template_name?: string | null
           type: string
+          updated_at?: string
         }
         Update: {
           amount?: number | null
@@ -287,6 +289,7 @@ export type Database = {
           template_id?: string | null
           template_name?: string | null
           type?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -578,20 +581,17 @@ export type Database = {
       user_roles: {
         Row: {
           created_at: string
-          id: number
           role: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          id?: number
           role: string
-          user_id?: string
+          user_id: string
         }
         Update: {
           created_at?: string
-          id?: number
           role?: string
           user_id?: string
         }
