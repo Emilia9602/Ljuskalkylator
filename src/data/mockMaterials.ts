@@ -1,128 +1,186 @@
+import type { Material } from "../types/material.types"
 
-export interface MockContainer {
-    id: string;
-    name: string;
-    volume: number | null;
-    price: number;
-    archived: boolean;
-}
-
-export interface MockWax {
-    id: string;
-    name: string;
-    density: number | null;
-    archived: boolean;
-}
-
-export interface MockFragrance {
-    id: string;
-    name: string;
-    density: number | null;
-    archived: boolean;
-}
-
-export interface MockDye {
-    id: string;
-    name: string;
-    density: number | null;
-    archived: boolean;
-}
-
-export const mockContainers: MockContainer[] = [
+export const mockMaterials: Material[] = [
     {
         id: "glasburk-200",
         name: "Glasburk 200 ml",
-        volume: 200,
-        price: 15,
-        archived: false,
+        type: "container",
+        purchase_price: 15,
+        purchase_quantity: 1,
+        purchase_unit: "pcs",
+        price_per_unit: null,
+        density: null,
+        container_volume: 200,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "glasburk-120",
         name: "Glasburk 120 ml",
-        volume: 120,
-        price: 12,
-        archived: false,
+        type: "container",
+        purchase_price: 12,
+        purchase_quantity: 1,
+        purchase_unit: "pcs",
+        price_per_unit: null,
+        density: null,
+        container_volume: 120,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "glasburk-utan-volym",
         name: "Glasburk, utan registrerad volym",
-        volume: null,
-        price: 14,
-        archived: false,
+        type: "container",
+        purchase_price: 14,
+        purchase_quantity: 1,
+        purchase_unit: "pcs",
+        price_per_unit: null,
+        density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
-];
-
-export const mockWaxes: MockWax[] = [
     {
         id: "sojavax",
         name: "Sojavax",
-        archived: false,
+        type: "wax",
+        purchase_price: 449,
+        purchase_quantity: 5000,
+        purchase_unit: "g",
+        price_per_unit: null,
         density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "paraffin",
         name: "Paraffin",
-        archived: false,
+        type: "wax",
+        purchase_price: 129,
+        purchase_quantity: 1000,
+        purchase_unit: "g",
+        price_per_unit: null,
         density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "gelevax",
         name: "Gelvax",
-        archived: false,
+        type: "wax",
+        purchase_price: null,
+        purchase_quantity: null,
+        purchase_unit: null,
+        price_per_unit: null,
         density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
-];
-
-export const mockFragrances: MockFragrance[] = [
     {
         id: "golden-amber",
         name: "Golden Amber",
-        archived: false,
+        type: "fragrance",
+        purchase_price: 89,
+        purchase_quantity: 100,
+        purchase_unit: "ml",
+        price_per_unit: null,
         density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "rabarber",
         name: "Rabarber",
-        archived: false,
+        type: "fragrance",
+        purchase_price: null,
+        purchase_quantity: null,
+        purchase_unit: null,
+        price_per_unit: null,
         density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
-];
-
-export const mockDyes: MockDye[] = [
     {
         id: "rosa",
         name: "Rosa",
-        archived: false,
-        density: 0.8
+        type: "dye",
+        purchase_price: 35,
+        purchase_quantity: 10,
+        purchase_unit: "g",
+        price_per_unit: null,
+        density: 0.8,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "bla",
         name: "Blå",
-        archived: false,
+        type: "dye",
+        purchase_price: null,
+        purchase_quantity: null,
+        purchase_unit: null,
+        price_per_unit: null,
         density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
-];
-
-export interface MockWick {
-    id: string;
-    name: string;
-    archived: boolean;
-}
-
-export const mockWicks: MockWick[] = [
     {
         id: "wedo-12",
         name: "WEDO 12",
-        archived: false,
+        type: "wick",
+        purchase_price: 39,
+        purchase_quantity: 10,
+        purchase_unit: "pcs",
+        price_per_unit: null,
+        density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "wedo-13",
         name: "WEDO 13",
-        archived: false,
+        type: "wick",
+        purchase_price: 42,
+        purchase_quantity: 10,
+        purchase_unit: "pcs",
+        price_per_unit: null,
+        density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
     {
         id: "swh-60",
         name: "SWH 60",
-        archived: false,
+        type: "wick",
+        purchase_price: null,
+        purchase_quantity: null,
+        purchase_unit: null,
+        price_per_unit: null,
+        density: null,
+        container_volume: null,
+        is_archived: false,
+        created_at: "2026-01-01T10:00:00Z",
+        updated_at: "2026-01-01T10:00:00Z",
     },
-];
+]
