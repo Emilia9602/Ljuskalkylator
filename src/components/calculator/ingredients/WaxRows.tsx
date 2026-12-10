@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { mockWaxes } from "../../../data/mockMaterials";
+import { mockMaterials } from "../../../data/mockMaterials";
 import type { PartWax } from "../../../types/recipe.types";
 import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
 import MaterialSelect from "../shared/MaterialSelect";
+
+// Hämta vaxsorter från den gemensamma materiallistan.
+const mockWaxes = mockMaterials
+    .filter((material) => material.type === "wax")
+    .map((material) => ({
+        ...material,
+        archived: material.is_archived,
+    }));
 
 interface WaxRowsProps {
     wax: PartWax[];

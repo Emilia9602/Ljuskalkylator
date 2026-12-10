@@ -7,6 +7,7 @@ export type ModalAlertData = {
     title: string
     message: string
     confirmText?: string
+    confirmVariant?: "primary" | "destructive"
     onConfirm?: () => void
     isLoading?: boolean
 }
@@ -39,7 +40,7 @@ export default function ModalAlert({ modal, onClose }: Props) {
 
     return (
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/50 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-foreground/50 p-4 backdrop-blur-sm"
             onClick={(event) => {
                 if (
                     event.target === event.currentTarget &&
@@ -106,16 +107,15 @@ export default function ModalAlert({ modal, onClose }: Props) {
                     )}
 
                     {isConfirm ? (
-                        <button
-                            type="button"
+                        <Button
+                            variant={modal.confirmVariant ?? "destructive"}
                             onClick={modal.onConfirm}
                             disabled={modal.isLoading || !modal.onConfirm}
-                            className={`min-h-11 rounded-xl border border-danger-strong bg-danger-strong px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-danger-strong-hover disabled:opacity-60`}
                         >
                             {modal.isLoading
                                 ? "Arbetar..."
                                 : modal.confirmText ?? "Bekräfta"}
-                        </button>
+                        </Button>
                     ) : (
                         <button
                             type="button"

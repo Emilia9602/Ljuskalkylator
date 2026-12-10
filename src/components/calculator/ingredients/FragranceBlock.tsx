@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
-import { mockFragrances } from "../../../data/mockMaterials";
+import { mockMaterials } from "../../../data/mockMaterials";
 import type { SizesRecipe } from "../../../types/recipe.types";
 import type { CalculatedRecipeIngredients } from "../../../utils/calculations/calculateRecipeIngredients";
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
 import MaterialSelect from "../shared/MaterialSelect";
+
+// Hämta doftoljor från den gemensamma materiallistan.
+const mockFragrances = mockMaterials
+    .filter((material) => material.type === "fragrance")
+    .map((material) => ({
+        ...material,
+        archived: material.is_archived,
+    }));
 
 interface FragranceBlockProps {
     recipe: SizesRecipe;

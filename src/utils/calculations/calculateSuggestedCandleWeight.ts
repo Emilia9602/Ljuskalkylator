@@ -1,5 +1,5 @@
 import type { CandleSize } from "../../types/recipe.types";
-import { mockContainers } from "../../data/mockMaterials";
+import { mockMaterials } from "../../data/mockMaterials";
 import type { MaterialDensities } from "./calculatePartWaxWeights";
 
 function parsePositiveNumber(value: string): number | null {
@@ -87,11 +87,13 @@ export function calculateSuggestedCandleWeight(
     size: CandleSize,
     densities: MaterialDensities,
 ): number | null {
-    const container = mockContainers.find(
-        (item) => item.id === size.containerId,
+    const container = mockMaterials.find(
+        (item) =>
+            item.id === size.containerId &&
+            item.type === "container",
     );
 
-    const containerVolume = container?.volume ?? null;
+    const containerVolume = container?.container_volume ?? null;
     const fillPercentage = Number(size.fillPercentage);
 
     if (

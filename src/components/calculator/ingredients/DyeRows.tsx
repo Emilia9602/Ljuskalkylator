@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { mockDyes } from "../../../data/mockMaterials";
+import { mockMaterials } from "../../../data/mockMaterials";
 import type {
     IngredientUnit,
     PartDye,
@@ -9,6 +9,14 @@ import type { CalculatedPartWeight } from "../../../utils/calculations/calculate
 import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
 import MaterialSelect from "../shared/MaterialSelect";
 import UnitSelect from "./UnitSelect";
+
+// Hämta färgämnen från den gemensamma materiallistan.
+const mockDyes = mockMaterials
+    .filter((material) => material.type === "dye")
+    .map((material) => ({
+        ...material,
+        archived: material.is_archived,
+    }));
 
 const dyeUnitOptions: {
     value: IngredientUnit;

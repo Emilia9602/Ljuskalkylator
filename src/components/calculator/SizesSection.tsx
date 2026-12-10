@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import {
     ChevronDown,
@@ -9,7 +8,7 @@ import {
 import Button from "../ui/Button"
 import FormField from "../ui/FormField"
 import ModalAlert, { type ModalAlertData } from "../ui/ModalAlert"
-import { mockContainers } from "../../data/mockMaterials"
+import { mockMaterials } from "../../data/mockMaterials"
 import type {
     CandlePart,
     CandleSize,
@@ -19,6 +18,17 @@ import { calculateSuggestedCandleWeight } from "../../utils/calculations/calcula
 import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
 import { calculateSizeWeights } from "../../utils/calculations/calculateSizeWeights"
 import type { RecipeValidationError } from "../../utils/validation/validateRecipe"
+
+// Behållare hämtas från den gemensamma materiallistan
+// och mappas till det format som komponenten använder.
+const mockContainers = mockMaterials
+    .filter((material) => material.type === "container")
+    .map((material) => ({
+        id: material.id,
+        name: material.name,
+        volume: material.container_volume,
+        archived: material.is_archived,
+    }))
 
 interface SizesSectionProps {
     recipe: SizesRecipe
@@ -306,7 +316,6 @@ function SizesSection({
                             : "border-border focus:border-accent focus:ring-accent"
                             }`}
                     />
-
                     {unit && (
                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
                             {unit}
@@ -730,7 +739,7 @@ function SizesSection({
                                                         </option>
                                                     ))}
 
-                                                    {isArchivedContainer && (
+                                                    {isArchivedContainer && container && (
                                                         <option
                                                             value={container.id}
                                                             disabled

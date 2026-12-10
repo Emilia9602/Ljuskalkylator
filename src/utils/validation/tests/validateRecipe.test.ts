@@ -1,19 +1,21 @@
-import { describe, expect, it } from "vitest";
-import type { SizesRecipe } from "../../../types/recipe.types";
-import {
-    mockContainers,
-    mockWaxes,
-    mockWicks,
-} from "../../../data/mockMaterials";
-import { validateRecipe } from "../validateRecipe";
+import { describe, expect, it } from "vitest"
+import type { SizesRecipe } from "../../../types/recipe.types"
+import { mockMaterials } from "../../../data/mockMaterials"
+import { validateRecipe } from "../validateRecipe"
 
-const wax = mockWaxes[0];
-const wick = mockWicks[0];
-const container = mockContainers[0];
+const wax = mockMaterials.find((material) => material.type === "wax")
+const wick = mockMaterials.find((material) => material.type === "wick")
+const container = mockMaterials.find(
+    (material) => material.type === "container"
+)
 
 if (!wax || !wick || !container) {
-    throw new Error("Det saknas material i mocklistorna för testerna.");
+    throw new Error("Det saknas material i mockMaterials för testerna.")
 }
+
+const waxId = wax.id
+const wickId = wick.id
+const containerId = container.id
 
 function createValidRecipe(): SizesRecipe {
     return {
@@ -26,7 +28,7 @@ function createValidRecipe(): SizesRecipe {
                 id: "size-1",
                 name: "Teststorlek",
                 quantity: "1",
-                containerId: container.id,
+                containerId,
                 fillPercentage: "90",
                 weightPerCandle: "200",
                 manualWeightTotalMode: null,
@@ -43,7 +45,7 @@ function createValidRecipe(): SizesRecipe {
                         wax: [
                             {
                                 id: "wax-1",
-                                materialId: wax.id,
+                                materialId: waxId,
                                 ratio: "100",
                             },
                         ],
@@ -55,7 +57,7 @@ function createValidRecipe(): SizesRecipe {
                 wicks: [
                     {
                         id: "wick-1",
-                        materialId: wick.id,
+                        materialId: wickId,
                         quantity: "1",
                     },
                 ],
@@ -69,125 +71,116 @@ function createValidRecipe(): SizesRecipe {
                 },
             },
         ],
-    };
+    }
 }
 
 describe("validateRecipe", () => {
     it("returnerar ett giltigt resultat för ett komplett recept", () => {
-        const result = validateRecipe(
-            "Testrecept",
-            createValidRecipe(),
-        );
+        const result = validateRecipe("Testrecept", createValidRecipe())
 
-        expect(result.isValid).toBe(true);
-        expect(result.errors).toHaveLength(0);
-    });
+        expect(result.isValid).toBe(true)
+        expect(result.errors).toHaveLength(0)
+    })
 
     it("underkänner ett recept utan namn", () => {
-        const result = validateRecipe(
-            "   ",
-            createValidRecipe(),
-        );
+        const result = validateRecipe("   ", createValidRecipe())
 
-        expect(result.isValid).toBe(false);
+        expect(result.isValid).toBe(false)
         expect(result.errors).toContainEqual(
             expect.objectContaining({
                 id: "recipe-name",
                 section: 1,
                 text: "Ange ett receptnamn för att kunna spara som Ej testat.",
-            }),
-        );
-    });
+            })
+        )
+    })
 
     it("placerar fel i antal ljus i sektion 2", () => {
-        const recipe = createValidRecipe();
-        recipe.sizes[0].quantity = "0";
+        const recipe = createValidRecipe()
+        recipe.sizes[0].quantity = "0"
 
-        const result = validateRecipe("Testrecept", recipe);
+        const result = validateRecipe("Testrecept", recipe)
 
         expect(result.errors).toContainEqual(
             expect.objectContaining({
                 section: 2,
                 sizeId: "size-1",
-            }),
-        );
-    });
+            })
+        )
+    })
 
     it("placerar fel i delarnas sammanlagda vikt i sektion 3", () => {
-        const recipe = createValidRecipe();
-        recipe.sizes[0].parts[0].amount = "90";
+        const recipe = createValidRecipe()
+        recipe.sizes[0].parts[0].amount = "90"
 
-        const result = validateRecipe("Testrecept", recipe);
+        const result = validateRecipe("Testrecept", recipe)
 
         expect(result.errors).toContainEqual(
             expect.objectContaining({
                 section: 3,
                 sizeId: "size-1",
                 partId: undefined,
-            }),
-        );
-    });
+            })
+        )
+    })
 
     it("placerar fel i vaxandelar i sektion 4", () => {
-        const recipe = createValidRecipe();
-        recipe.sizes[0].parts[0].wax[0].ratio = "90";
+        const recipe = createValidRecipe()
+        recipe.sizes[0].parts[0].wax[0].ratio = "90"
 
-        const result = validateRecipe("Testrecept", recipe);
+        const result = validateRecipe("Testrecept", recipe)
 
         expect(result.errors).toContainEqual(
             expect.objectContaining({
                 section: 4,
                 sizeId: "size-1",
                 partId: "part-1",
-            }),
-        );
-    });
+            })
+        )
+    })
 
     it("placerar fel i vekar i sektion 5", () => {
-        const recipe = createValidRecipe();
-        recipe.sizes[0].wicks[0].quantity = "0";
+        const recipe = createValidRecipe()
+        recipe.sizes[0].wicks[0].quantity = "0"
 
-        const result = validateRecipe("Testrecept", recipe);
+        const result = validateRecipe("Testrecept", recipe)
 
         expect(result.errors).toContainEqual(
             expect.objectContaining({
                 section: 5,
                 sizeId: "size-1",
-            }),
-        );
-    });
+            })
+        )
+    })
 
     it("sorterar fel efter sektion", () => {
-        const recipe = createValidRecipe();
+        const recipe = createValidRecipe()
 
-        recipe.sizes[0].quantity = "0";
-        recipe.sizes[0].wicks[0].quantity = "0";
+        recipe.sizes[0].quantity = "0"
+        recipe.sizes[0].wicks[0].quantity = "0"
 
-        const result = validateRecipe("", recipe);
+        const result = validateRecipe("", recipe)
 
-        const sections = result.errors.map(
-            (error) => error.section,
-        );
+        const sections = result.errors.map((error) => error.section)
 
         expect(sections).toEqual(
-            [...sections].sort((a, b) => a - b),
-        );
-    });
+            [...sections].sort((a, b) => a - b)
+        )
+    })
 
     it("kopplar fel till rätt storlek och ingrediensdel", () => {
-        const recipe = createValidRecipe();
+        const recipe = createValidRecipe()
 
-        recipe.sizes[0].parts[0].wax[0].ratio = "90";
+        recipe.sizes[0].parts[0].wax[0].ratio = "90"
 
-        const result = validateRecipe("Testrecept", recipe);
+        const result = validateRecipe("Testrecept", recipe)
 
         const waxError = result.errors.find(
             (error) =>
-                error.path.join(".") ===
-                "sizes.0.parts.0.wax",
-        );
+                error.path.join(".") === "sizes.0.parts.0.wax"
+        )
 
-        expect(waxError?.sizeId).toBe("size-1");
-        expect(waxError?.partId).toBe("part-1");
-    });
-});
+        expect(waxError?.sizeId).toBe("size-1")
+        expect(waxError?.partId).toBe("part-1")
+    })
+})
