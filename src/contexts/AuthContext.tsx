@@ -37,12 +37,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
     useEffect(() => {
         let mounted = true
 
+        const updateSessionIfUserChanged = (newSession: Session | null) => {
+            setSession((currentSession) => {
+                const currentUserId = currentSession?.user.id ?? null
+                const newUserId = newSession?.user.id ?? null
+
+                if (currentUserId === newUserId) {
+                    return currentSession
+                }
+
+                return newSession
+            })
+        }
+
         const {
             data: { subscription },
-        } = supabase.auth.onAuthStateChange((_event, newSession) => {
+        } = supabase.auth.onAuthStateChange((event, newSession) => {
             if (!mounted) return
 
-            setSession(newSession)
+            if (event === "TOKEN_REFRESHED") {
+                return
+            }
+
+            updateSessionIfUserChanged(newSession)
             setAuthLoading(false)
         })
 
@@ -55,7 +72,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
                 console.error("Kunde inte hämta session:", error)
             }
 
-            setSession(data.session)
+            updateSessionIfUserChanged(data.session)
             setAuthLoading(false)
         }
 
@@ -68,10 +85,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }, [])
 
     // Hämta användarens roll
+    const userId = session?.user.id
+
     useEffect(() => {
         if (authLoading) return
 
-        if (!session) {
+        if (!userId) {
             setRole(null)
             setRoleLoading(false)
             return
@@ -85,7 +104,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             const { data, error } = await supabase
                 .from("user_roles")
                 .select("role")
-                .eq("user_id", session.user.id)
+                .eq("user_id", userId)
                 .maybeSingle()
 
             if (!active) return
@@ -107,7 +126,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return () => {
             active = false
         }
-    }, [session, authLoading])
+    }, [userId, authLoading])
 
     const signIn = async (email: string, password: string) => {
         const { error } = await supabase.auth.signInWithPassword({

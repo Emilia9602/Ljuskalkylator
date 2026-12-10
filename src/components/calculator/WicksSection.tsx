@@ -1,11 +1,19 @@
 import { Info } from "lucide-react";
-import { mockWicks } from "../../data/mockMaterials";
+import { mockMaterials } from "../../data/mockMaterials";
 import type {
     CandleSize,
     CandleWick,
     SizesRecipe,
 } from "../../types/recipe.types";
 import MaterialSelect from "./shared/MaterialSelect";
+
+// Hämta vekar från den gemensamma materiallistan.
+const mockWicks = mockMaterials
+    .filter((material) => material.type === "wick")
+    .map((material) => ({
+        ...material,
+        archived: material.is_archived,
+    }));
 
 interface WicksSectionProps {
     recipe: SizesRecipe;
@@ -206,8 +214,8 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
 
                                 <span
                                     className={`text-xs leading-relaxed ${summary.complete
-                                            ? "text-foreground"
-                                            : "text-muted"
+                                        ? "text-foreground"
+                                        : "text-muted"
                                         }`}
                                 >
                                     {summary.text}

@@ -11,11 +11,7 @@ import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
 import type { CandlePart, SizesRecipe } from "../types/recipe.types";
 import { buildPreviewData } from "../utils/buildPreviewPlaceholder";
-import {
-    mockDyes,
-    mockFragrances,
-    mockWaxes,
-} from "../data/mockMaterials";
+import { mockMaterials } from "../data/mockMaterials";
 import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe";
 import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights";
 import {
@@ -95,27 +91,42 @@ function CalculatorPage() {
 
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
-    const materialDensities = useMemo<MaterialDensities>(() => ({
-        fragrance:
-            mockFragrances.find(
-                (material) =>
-                    material.id === sizesRecipe.fragranceMaterialId,
-            )?.density ?? null,
+    // Hämta densiteter från den gemensamma materiallistan.
+    const materialDensities = useMemo<MaterialDensities>(() => {
+        const fragrances = mockMaterials.filter(
+            (material) => material.type === "fragrance",
+        );
 
-        dyes: Object.fromEntries(
-            mockDyes.map((material) => [
-                material.id,
-                material.density,
-            ]),
-        ),
+        const dyes = mockMaterials.filter(
+            (material) => material.type === "dye",
+        );
 
-        waxes: Object.fromEntries(
-            mockWaxes.map((material) => [
-                material.id,
-                material.density,
-            ]),
-        ),
-    }), [sizesRecipe.fragranceMaterialId]);
+        const waxes = mockMaterials.filter(
+            (material) => material.type === "wax",
+        );
+
+        return {
+            fragrance:
+                fragrances.find(
+                    (material) =>
+                        material.id === sizesRecipe.fragranceMaterialId,
+                )?.density ?? null,
+
+            dyes: Object.fromEntries(
+                dyes.map((material) => [
+                    material.id,
+                    material.density,
+                ]),
+            ),
+
+            waxes: Object.fromEntries(
+                waxes.map((material) => [
+                    material.id,
+                    material.density,
+                ]),
+            ),
+        };
+    }, [sizesRecipe.fragranceMaterialId]);
 
     const calculatedRecipe = useMemo(
         () => calculateFullRecipe(sizesRecipe, materialDensities),
@@ -313,7 +324,8 @@ function CalculatorPage() {
 
     const preview = buildPreviewData(sizesRecipe, calculatedRecipe);
 
-    const sizesSummary = `${sizesRecipe.sizes.length} ${sizesRecipe.sizes.length === 1 ? "storlek" : "storlekar"
+    const sizesSummary = `${sizesRecipe.sizes.length
+        } ${sizesRecipe.sizes.length === 1 ? "storlek" : "storlekar"
         } · ${totalCandles} ljus`;
 
     const sizesComplete = sizesRecipe.sizes.every((size) => {

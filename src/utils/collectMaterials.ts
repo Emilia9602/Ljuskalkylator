@@ -1,11 +1,5 @@
 import type { SizesRecipe } from "../types/recipe.types";
-import {
-    mockContainers,
-    mockDyes,
-    mockFragrances,
-    mockWaxes,
-    mockWicks,
-} from "../data/mockMaterials";
+import { mockMaterials } from "../data/mockMaterials";
 
 export type MaterialGroupKey =
     | "wax"
@@ -36,6 +30,19 @@ export function collectMaterials(
         { key: "wick", title: "Vekar", materials: [] },
         { key: "container", title: "Behållare", materials: [] },
     ];
+
+    function findMaterial(
+        materialId: string | null,
+        type: MaterialGroupKey,
+    ) {
+        if (!materialId) return undefined;
+
+        return mockMaterials.find(
+            (material) =>
+                material.id === materialId &&
+                material.type === type,
+        );
+    }
 
     function addMaterial(
         groupKey: MaterialGroupKey,
@@ -71,18 +78,14 @@ export function collectMaterials(
 
             // Vax
             part.wax.forEach((wax) => {
-                const material = mockWaxes.find(
-                    (item) => item.id === wax.materialId,
-                );
+                const material = findMaterial(wax.materialId, "wax");
 
                 addMaterial("wax", wax.materialId, material?.name, usedIn);
             });
 
             // Färgämnen
             part.dyes.forEach((dye) => {
-                const material = mockDyes.find(
-                    (item) => item.id === dye.materialId,
-                );
+                const material = findMaterial(dye.materialId, "dye");
 
                 addMaterial("dye", dye.materialId, material?.name, usedIn);
             });
@@ -90,9 +93,7 @@ export function collectMaterials(
 
         // Vekar
         size.wicks.forEach((wick) => {
-            const material = mockWicks.find(
-                (item) => item.id === wick.materialId,
-            );
+            const material = findMaterial(wick.materialId, "wick");
 
             addMaterial(
                 "wick",
@@ -103,9 +104,7 @@ export function collectMaterials(
         });
 
         // Behållare
-        const container = mockContainers.find(
-            (item) => item.id === size.containerId,
-        );
+        const container = findMaterial(size.containerId, "container");
 
         addMaterial(
             "container",
@@ -117,8 +116,9 @@ export function collectMaterials(
 
     // Doftolja är gemensam för receptet.
     if (recipe.hasFragrance && recipe.fragranceMaterialId) {
-        const fragrance = mockFragrances.find(
-            (item) => item.id === recipe.fragranceMaterialId,
+        const fragrance = findMaterial(
+            recipe.fragranceMaterialId,
+            "fragrance",
         );
 
         recipe.sizes.forEach((size) => {

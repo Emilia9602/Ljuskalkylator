@@ -1,5 +1,14 @@
-import { useEffect } from "react"
-import { X, Info, CircleAlert, ChevronDown } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import type { SubmitEventHandler } from "react"
+import {
+    X,
+    Info,
+    CircleAlert,
+    ChevronDown,
+    Archive,
+    RotateCcw,
+    Trash2,
+} from "lucide-react"
 import Button from "../ui/Button"
 import FormField from "../ui/FormField"
 import {
@@ -10,7 +19,42 @@ import {
     type MaterialListItem,
     type MissingInfoKey,
 } from "./MaterialInfo"
-import type { MaterialType, PurchaseUnit } from "../../types/material.types"
+import type {
+    MaterialInsert,
+    MaterialType,
+    PurchaseUnit,
+} from "../../types/material.types"
+
+
+const MATERIAL_FORM_DRAFT_KEY = "material-register-form-draft"
+
+interface MaterialFormDraft {
+    materialId: string | null
+    name: string
+    purchasePrice: string
+    purchaseQuantity: string
+    density: string
+    containerVolume: string
+}
+
+function isMaterialFormDraft(value: unknown): value is MaterialFormDraft {
+    if (typeof value !== "object" || value === null) {
+        return false
+    }
+
+    const draft = value as Record<string, unknown>
+
+    return (
+        (draft.materialId === null ||
+            typeof draft.materialId === "string") &&
+        typeof draft.name === "string" &&
+        typeof draft.purchasePrice === "string" &&
+        typeof draft.purchaseQuantity === "string" &&
+        typeof draft.density === "string" &&
+        typeof draft.containerVolume === "string"
+    )
+}
+
 
 interface MaterialFormModalProps {
     isOpen: boolean
@@ -19,8 +63,14 @@ interface MaterialFormModalProps {
     onMaterialTypeChange: (type: MaterialType) => void
     purchaseUnit: PurchaseUnit
     onPurchaseUnitChange: (unit: PurchaseUnit) => void
+    onSave: (values: MaterialInsert) => Promise<void>
+    onArchive: () => void
+    onRestore: () => void
+    onDelete: () => void
+    isActionLoading: boolean
     onClose: () => void
 }
+
 
 function MaterialFormModal({
     isOpen,
@@ -29,8 +79,27 @@ function MaterialFormModal({
     onMaterialTypeChange,
     purchaseUnit,
     onPurchaseUnitChange,
+    onSave,
+    onArchive,
+    onRestore,
+    onDelete,
+    isActionLoading,
     onClose,
 }: MaterialFormModalProps) {
+    const [name, setName] = useState("")
+    const [purchasePrice, setPurchasePrice] = useState("")
+    const [purchaseQuantity, setPurchaseQuantity] = useState("")
+    const [density, setDensity] = useState("")
+    const [containerVolume, setContainerVolume] = useState("")
+
+    const [formError, setFormError] = useState<string | null>(null)
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+    const [isSaving, setIsSaving] = useState(false)
+
+    // Hindrar sparning av gamla fältvärden direkt efter att formuläret har initierats.
+    const skipNextDraftSave = useRef(false)
+
+    // Lås bakgrundens scroll när formuläret är öppet.
     useEffect(() => {
         if (!isOpen) return
 
@@ -42,9 +111,117 @@ function MaterialFormModal({
         }
     }, [isOpen])
 
+    // Fyll formuläret med befintliga uppgifter eller återställ ett sparat utkast.
+    useEffect(() => {
+        if (!isOpen) return
+
+        skipNextDraftSave.current = true
+
+        let savedDraft: MaterialFormDraft | null = null
+
+        try {
+            const storedDraft = sessionStorage.getItem(
+                MATERIAL_FORM_DRAFT_KEY
+            )
+
+            if (storedDraft) {
+                const parsedDraft: unknown = JSON.parse(storedDraft)
+
+                if (isMaterialFormDraft(parsedDraft)) {
+                    savedDraft = parsedDraft
+                } else {
+                    sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+                }
+            }
+        } catch {
+            sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+        }
+
+        const currentMaterialId = material?.id ?? null
+
+        // Återställ endast ett utkast som tillhör samma material.
+        if (
+            savedDraft &&
+            savedDraft.materialId === currentMaterialId
+        ) {
+            setName(savedDraft.name)
+            setPurchasePrice(savedDraft.purchasePrice)
+            setPurchaseQuantity(savedDraft.purchaseQuantity)
+            setDensity(savedDraft.density)
+            setContainerVolume(savedDraft.containerVolume)
+        } else {
+            setName(material?.name ?? "")
+
+            setPurchasePrice(
+                material?.purchasePrice == null
+                    ? ""
+                    : String(material.purchasePrice)
+            )
+
+            setPurchaseQuantity(
+                material?.purchaseQuantity == null
+                    ? ""
+                    : String(material.purchaseQuantity)
+            )
+
+            setDensity(
+                material?.density == null
+                    ? ""
+                    : String(material.density)
+            )
+
+            setContainerVolume(
+                material?.containerVolume == null
+                    ? ""
+                    : String(material.containerVolume)
+            )
+        }
+
+        setFormError(null)
+        setFieldErrors({})
+    }, [isOpen, material?.id])
+
+    // Spara formulärfälten löpande i den aktuella webbläsarfliken.
+    useEffect(() => {
+        if (!isOpen) return
+
+        if (skipNextDraftSave.current) {
+            skipNextDraftSave.current = false
+            return
+        }
+
+        const draft: MaterialFormDraft = {
+            materialId: material?.id ?? null,
+            name,
+            purchasePrice,
+            purchaseQuantity,
+            density,
+            containerVolume,
+        }
+
+        try {
+            sessionStorage.setItem(
+                MATERIAL_FORM_DRAFT_KEY,
+                JSON.stringify(draft)
+            )
+        } catch (error) {
+            console.error("Kunde inte spara formulärutkast:", error)
+        }
+    }, [
+        isOpen,
+        material?.id,
+        name,
+        purchasePrice,
+        purchaseQuantity,
+        density,
+        containerVolume,
+    ])
+
     if (!isOpen) return null
 
     const isEditing = material !== null
+    const isArchived = material?.isArchived ?? false
+    const isBusy = isSaving || isActionLoading
 
     const usesDensity = ["wax", "fragrance", "dye"].includes(materialType)
     const usesContainerVolume = materialType === "container"
@@ -64,24 +241,27 @@ function MaterialFormModal({
 
     const isMissing = (key: MissingInfoKey) => missingKeys.has(key)
 
-    const formatValue = (value: number | null | undefined) =>
-        value === null || value === undefined ? "" : String(value)
-
-    const purchasePrice = material?.purchasePrice ?? null
-    const purchaseQuantity = material?.purchaseQuantity ?? null
-
-    const unitCost =
-        purchasePrice !== null &&
-            purchaseQuantity !== null &&
-            purchaseQuantity > 0
-            ? purchasePrice / purchaseQuantity
-            : null
-
     const unitLabel = usesFixedUnit
         ? "styck"
         : purchaseUnit === "ml"
             ? "milliliter"
             : "gram"
+
+    const parsedPrice =
+        purchasePrice.trim() === "" ? null : Number(purchasePrice)
+
+    const parsedQuantity =
+        purchaseQuantity.trim() === "" ? null : Number(purchaseQuantity)
+
+    const unitCost =
+        parsedPrice !== null &&
+            parsedQuantity !== null &&
+            Number.isFinite(parsedPrice) &&
+            Number.isFinite(parsedQuantity) &&
+            parsedPrice >= 0 &&
+            parsedQuantity > 0
+            ? parsedPrice / parsedQuantity
+            : null
 
     const formatCurrency = (value: number) =>
         `${value.toLocaleString("sv-SE", {
@@ -95,24 +275,144 @@ function MaterialFormModal({
     const hasMissingVolumeInfo =
         missingKeys.has("density") || missingKeys.has("volume")
 
-    const fieldClass = (missing: boolean) =>
-        `min-h-12 w-full rounded-xl border ${missing ? "border-danger-border" : "border-border"
+    const fieldClass = (missing: boolean, hasError = false) =>
+        `min-h-12 w-full rounded-xl border ${missing || hasError
+            ? "border-danger-border"
+            : "border-border"
         } bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20`
 
-    const selectClass = (missing = false) =>
-        `min-h-12 w-full appearance-none rounded-xl border ${missing ? "border-danger-border" : "border-border"
-        } bg-surface px-4 py-2.5 pr-10 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20`
+    const selectClass = () =>
+        "min-h-12 w-full appearance-none rounded-xl border border-border bg-surface px-4 py-2.5 pr-10 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
+
+    // Rensa utkastet när användaren uttryckligen stänger formuläret.
+    const handleClose = () => {
+        sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+        onClose()
+    }
+
+    const handleSubmit: SubmitEventHandler<HTMLFormElement> = async (event) => {
+        event.preventDefault()
+
+        setFormError(null)
+        setFieldErrors({})
+
+        const errors: Record<string, string> = {}
+
+        if (!name.trim()) {
+            errors.name = "Ange ett materialnamn."
+        }
+
+        const priceIsEmpty = purchasePrice.trim() === ""
+        const quantityIsEmpty = purchaseQuantity.trim() === ""
+
+        if (priceIsEmpty !== quantityIsEmpty) {
+            errors.purchase =
+                "Fyll i både inköpspris och inköpt mängd, eller lämna båda tomma."
+        }
+
+        if (!priceIsEmpty) {
+            const price = Number(purchasePrice)
+
+            if (!Number.isFinite(price) || price < 0) {
+                errors.price =
+                    "Ange ett giltigt pris som är noll eller högre."
+            }
+        }
+
+        if (!quantityIsEmpty) {
+            const quantity = Number(purchaseQuantity)
+
+            if (!Number.isFinite(quantity) || quantity <= 0) {
+                errors.quantity = "Ange en mängd som är större än noll."
+            }
+        }
+
+        if (usesDensity && density.trim() !== "") {
+            const value = Number(density)
+
+            if (!Number.isFinite(value) || value <= 0) {
+                errors.density = "Densiteten måste vara större än noll."
+            }
+        }
+
+        if (usesContainerVolume && containerVolume.trim() !== "") {
+            const value = Number(containerVolume)
+
+            if (!Number.isFinite(value) || value <= 0) {
+                errors.volume = "Volymen måste vara större än noll."
+            }
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFieldErrors(errors)
+            return
+        }
+
+        const priceValue = priceIsEmpty ? null : Number(purchasePrice)
+
+        const quantityValue = quantityIsEmpty
+            ? null
+            : Number(purchaseQuantity)
+
+        const densityValue =
+            usesDensity && density.trim() !== ""
+                ? Number(density)
+                : null
+
+        const volumeValue =
+            usesContainerVolume && containerVolume.trim() !== ""
+                ? Number(containerVolume)
+                : null
+
+        const values: MaterialInsert = {
+            name: name.trim(),
+            type: materialType,
+            purchase_price: priceValue,
+            purchase_quantity: quantityValue,
+            purchase_unit: usesFixedUnit ? "pcs" : purchaseUnit,
+            price_per_unit:
+                priceValue !== null &&
+                    quantityValue !== null &&
+                    quantityValue > 0
+                    ? priceValue / quantityValue
+                    : null,
+            density: densityValue,
+            container_volume: volumeValue,
+        }
+
+        setIsSaving(true)
+
+        try {
+            await onSave(values)
+            sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+            onClose()
+        } catch (error) {
+            console.error("Kunde inte spara material:", error)
+
+            setFormError(
+                error instanceof Error
+                    ? error.message
+                    : "Materialet kunde inte sparas. Försök igen."
+            )
+        } finally {
+            setIsSaving(false)
+        }
+    }
 
     return (
         <div
             className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/45 p-3 sm:p-5"
             onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
-                    onClose()
+                if (
+                    event.target === event.currentTarget &&
+                    !isBusy
+                ) {
+                    handleClose()
                 }
             }}
         >
-            <section
+            <form
+                onSubmit={handleSubmit}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="material-modal-title"
@@ -137,9 +437,10 @@ function MaterialFormModal({
 
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={handleClose}
+                        disabled={isBusy}
                         aria-label="Stäng"
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-icon-default-bg hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-icon-default-bg hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
                     >
                         <X size={20} aria-hidden="true" />
                     </button>
@@ -147,6 +448,15 @@ function MaterialFormModal({
 
                 {/* Formulärinnehåll */}
                 <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
+                    {formError && (
+                        <div
+                            role="alert"
+                            className="rounded-xl border border-danger-border bg-danger-bg p-3 text-sm text-danger"
+                        >
+                            {formError}
+                        </div>
+                    )}
+
                     {isEditing && (
                         <InfoBanner>
                             <Info
@@ -167,7 +477,7 @@ function MaterialFormModal({
                                     inte automatiskt redan sparade recept.
                                 </p>
 
-                                {material.isArchived && (
+                                {isArchived && (
                                     <p className="mt-2 font-semibold">
                                         Materialet är arkiverat och kan inte
                                         väljas i nya recept.
@@ -219,10 +529,22 @@ function MaterialFormModal({
                                 <input
                                     id="material-name"
                                     type="text"
-                                    defaultValue={material?.name ?? ""}
+                                    value={name}
+                                    onChange={(event) => setName(event.target.value)}
                                     placeholder="Ange materialnamn"
-                                    className={fieldClass(false)}
+                                    required
+                                    aria-invalid={Boolean(fieldErrors.name)}
+                                    className={fieldClass(
+                                        false,
+                                        Boolean(fieldErrors.name)
+                                    )}
                                 />
+
+                                {fieldErrors.name && (
+                                    <p className="text-xs text-danger">
+                                        {fieldErrors.name}
+                                    </p>
+                                )}
                             </FormField>
 
                             <FormField
@@ -278,12 +600,28 @@ function MaterialFormModal({
                                     type="number"
                                     min="0"
                                     step="0.01"
-                                    defaultValue={formatValue(
-                                        material?.purchasePrice
-                                    )}
+                                    value={purchasePrice}
+                                    onChange={(event) =>
+                                        setPurchasePrice(event.target.value)
+                                    }
                                     placeholder="Exempelvis 149"
-                                    className={fieldClass(isMissing("price"))}
+                                    aria-invalid={Boolean(
+                                        fieldErrors.price || fieldErrors.purchase
+                                    )}
+                                    className={fieldClass(
+                                        isMissing("price"),
+                                        Boolean(
+                                            fieldErrors.price ||
+                                            fieldErrors.purchase
+                                        )
+                                    )}
                                 />
+
+                                {fieldErrors.price && (
+                                    <p className="text-xs text-danger">
+                                        {fieldErrors.price}
+                                    </p>
+                                )}
 
                                 <p className="text-xs leading-relaxed text-muted">
                                     Det senaste inköpet. Ett nytt inköp
@@ -295,21 +633,40 @@ function MaterialFormModal({
                             <FormField
                                 id="material-quantity"
                                 label="Inköpt mängd"
-                                required
                             >
                                 <input
                                     id="material-quantity"
                                     type="number"
                                     min="0"
                                     step="0.01"
-                                    defaultValue={formatValue(
-                                        material?.purchaseQuantity
-                                    )}
+                                    value={purchaseQuantity}
+                                    onChange={(event) =>
+                                        setPurchaseQuantity(event.target.value)
+                                    }
                                     placeholder="Exempelvis 1000"
+                                    aria-invalid={Boolean(
+                                        fieldErrors.quantity || fieldErrors.purchase
+                                    )}
                                     className={fieldClass(
-                                        isMissing("quantity")
+                                        isMissing("quantity"),
+                                        Boolean(
+                                            fieldErrors.quantity ||
+                                            fieldErrors.purchase
+                                        )
                                     )}
                                 />
+
+                                {fieldErrors.quantity && (
+                                    <p className="text-xs text-danger">
+                                        {fieldErrors.quantity}
+                                    </p>
+                                )}
+
+                                {fieldErrors.purchase && (
+                                    <p className="text-xs text-danger">
+                                        {fieldErrors.purchase}
+                                    </p>
+                                )}
                             </FormField>
 
                             <FormField
@@ -375,14 +732,23 @@ function MaterialFormModal({
                                     type="number"
                                     min="0"
                                     step="0.01"
-                                    defaultValue={formatValue(
-                                        material?.density
-                                    )}
+                                    value={density}
+                                    onChange={(event) =>
+                                        setDensity(event.target.value)
+                                    }
                                     placeholder="Exempelvis 0,9"
+                                    aria-invalid={Boolean(fieldErrors.density)}
                                     className={fieldClass(
-                                        isMissing("density")
+                                        isMissing("density"),
+                                        Boolean(fieldErrors.density)
                                     )}
                                 />
+
+                                {fieldErrors.density && (
+                                    <p className="text-xs text-danger">
+                                        {fieldErrors.density}
+                                    </p>
+                                )}
 
                                 <p className="text-xs leading-relaxed text-muted">
                                     Används för att räkna om mellan gram och
@@ -411,14 +777,23 @@ function MaterialFormModal({
                                     type="number"
                                     min="0"
                                     step="1"
-                                    defaultValue={formatValue(
-                                        material?.containerVolume
-                                    )}
+                                    value={containerVolume}
+                                    onChange={(event) =>
+                                        setContainerVolume(event.target.value)
+                                    }
                                     placeholder="Exempelvis 180"
+                                    aria-invalid={Boolean(fieldErrors.volume)}
                                     className={fieldClass(
-                                        isMissing("volume")
+                                        isMissing("volume"),
+                                        Boolean(fieldErrors.volume)
                                     )}
                                 />
+
+                                {fieldErrors.volume && (
+                                    <p className="text-xs text-danger">
+                                        {fieldErrors.volume}
+                                    </p>
+                                )}
 
                                 <p className="text-xs leading-relaxed text-muted">
                                     Hämtas automatiskt till receptkalkylatorn
@@ -446,33 +821,80 @@ function MaterialFormModal({
                                 : "Pris saknas – kostnader blir ofullständiga"}
                         </p>
                     </div>
-
-                    <InfoBanner>
-                        <Info
-                            size={18}
-                            className="mt-0.5 shrink-0 text-accent"
-                            aria-hidden="true"
-                        />
-
-                        <p>
-                            Formuläret visar den planerade strukturen.
-                            Sparande, arkivering och borttagning kopplas in i
-                            nästa utvecklingssteg.
-                        </p>
-                    </InfoBanner>
                 </div>
 
                 {/* Footer */}
-                <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-border px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-                    <Button variant="secondary" onClick={onClose}>
-                        Avbryt
-                    </Button>
+                <div className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-4 sm:px-6">
+                    {isEditing && (
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            {isArchived ? (
+                                <>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={onRestore}
+                                        disabled={isBusy}
+                                        className="flex items-center justify-center gap-2"
+                                    >
+                                        <RotateCcw
+                                            size={16}
+                                            aria-hidden="true"
+                                        />
+                                        Återställ material
+                                    </Button>
 
-                    <Button disabled>
-                        {isEditing ? "Spara ändringar" : "Lägg till material"}
-                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        onClick={onDelete}
+                                        disabled={isBusy}
+                                        className="flex items-center justify-center gap-2"
+                                    >
+                                        <Trash2
+                                            size={16}
+                                            aria-hidden="true"
+                                        />
+                                        Ta bort permanent
+                                    </Button>
+                                </>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={onArchive}
+                                    disabled={isBusy}
+                                    className="flex items-center justify-center gap-2"
+                                >
+                                    <Archive
+                                        size={16}
+                                        aria-hidden="true"
+                                    />
+                                    Arkivera material
+                                </Button>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={handleClose}
+                            disabled={isBusy}
+                        >
+                            Avbryt
+                        </Button>
+
+                        <Button type="submit" disabled={isBusy}>
+                            {isSaving
+                                ? "Sparar..."
+                                : isEditing
+                                    ? "Spara ändringar"
+                                    : "Lägg till material"}
+                        </Button>
+                    </div>
                 </div>
-            </section>
+            </form>
         </div>
     )
 }

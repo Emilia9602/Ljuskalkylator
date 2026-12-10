@@ -1,11 +1,5 @@
 import { z } from "zod";
-import {
-    mockContainers,
-    mockDyes,
-    mockFragrances,
-    mockWaxes,
-    mockWicks,
-} from "../../data/mockMaterials";
+import { mockMaterials } from "../../data/mockMaterials";
 import { calculatePartFinishedWeights } from "../calculations/calculatePartFinishedWeights";
 import { calculateSizeWeights } from "../calculations/calculateSizeWeights";
 import { calculateFullRecipe } from "../calculations/calculateFullRecipe";
@@ -123,21 +117,28 @@ export const recipeDraftSchema = recipeStructureSchema;
 // Material som används vid valideringen.
 // Genom att skicka in listorna kan vi senare byta till
 // material som hämtas från databasen.
-interface RecipeValidationMaterials {
-    containers: typeof mockContainers;
-    dyes: typeof mockDyes;
-    fragrances: typeof mockFragrances;
-    waxes: typeof mockWaxes;
-    wicks: typeof mockWicks;
-}
-
-const defaultMaterials: RecipeValidationMaterials = {
-    containers: mockContainers,
-    dyes: mockDyes,
-    fragrances: mockFragrances,
-    waxes: mockWaxes,
-    wicks: mockWicks,
+const defaultMaterials = {
+    containers: mockMaterials
+        .filter((material) => material.type === "container")
+        .map((material) => ({
+            ...material,
+            volume: material.container_volume,
+        })),
+    dyes: mockMaterials.filter(
+        (material) => material.type === "dye",
+    ),
+    fragrances: mockMaterials.filter(
+        (material) => material.type === "fragrance",
+    ),
+    waxes: mockMaterials.filter(
+        (material) => material.type === "wax",
+    ),
+    wicks: mockMaterials.filter(
+        (material) => material.type === "wick",
+    ),
 };
+
+type RecipeValidationMaterials = typeof defaultMaterials;
 
 // Hämtar densiteter från materialregistret till beräkningarna.
 function getMaterialDensities(
