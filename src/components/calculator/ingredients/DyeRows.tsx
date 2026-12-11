@@ -1,36 +1,28 @@
-import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { mockMaterials } from "../../../data/mockMaterials";
+import { useState } from "react"
+import { Plus, Trash2 } from "lucide-react"
+import useMaterials from "../../../hooks/materials/useMaterials"
 import type {
     IngredientUnit,
     PartDye,
-} from "../../../types/recipe.types";
-import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights";
-import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
-import MaterialSelect from "../shared/MaterialSelect";
-import UnitSelect from "./UnitSelect";
-
-// Hämta färgämnen från den gemensamma materiallistan.
-const mockDyes = mockMaterials
-    .filter((material) => material.type === "dye")
-    .map((material) => ({
-        ...material,
-        archived: material.is_archived,
-    }));
+} from "../../../types/recipe.types"
+import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights"
+import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert"
+import MaterialSelect from "../shared/MaterialSelect"
+import UnitSelect from "./UnitSelect"
 
 const dyeUnitOptions: {
-    value: IngredientUnit;
-    label: string;
+    value: IngredientUnit
+    label: string
 }[] = [
         { value: "pct", label: "% av vax" },
         { value: "g", label: "gram" },
         { value: "ml", label: "ml" },
-    ];
+    ]
 
 interface DyeRowsProps {
-    dyes: PartDye[];
-    calculatedPart: CalculatedPartWeight | null;
-    onChange: (dyes: PartDye[]) => void;
+    dyes: PartDye[]
+    calculatedPart: CalculatedPartWeight | null
+    onChange: (dyes: PartDye[]) => void
 }
 
 function formatAmount(value: number | null | undefined): string {
@@ -39,12 +31,12 @@ function formatAmount(value: number | null | undefined): string {
         value === undefined ||
         !Number.isFinite(value)
     ) {
-        return "–";
+        return "–"
     }
 
     return value.toLocaleString("sv-SE", {
         maximumFractionDigits: 2,
-    });
+    })
 }
 
 function DyeRows({
@@ -52,15 +44,22 @@ function DyeRows({
     calculatedPart,
     onChange,
 }: DyeRowsProps) {
-    const [modal, setModal] = useState<ModalAlertData | null>(null);
+    const [modal, setModal] = useState<ModalAlertData | null>(null)
+
+    const { data: materials = [] } = useMaterials()
+
+    // Hämta färgämnen från Supabase.
+    const availableMaterials = materials.filter(
+        (material) => material.type === "dye",
+    )
 
     const updateDye = (id: string, changes: Partial<PartDye>) => {
         onChange(
             dyes.map((row) =>
                 row.id === id ? { ...row, ...changes } : row,
             ),
-        );
-    };
+        )
+    }
 
     const addDye = () => {
         onChange([
@@ -71,12 +70,12 @@ function DyeRows({
                 amount: "",
                 unit: "pct",
             },
-        ]);
-    };
+        ])
+    }
 
     const removeDye = (id: string) => {
-        onChange(dyes.filter((row) => row.id !== id));
-    };
+        onChange(dyes.filter((row) => row.id !== id))
+    }
 
     const confirmRemoveDye = (id: string) => {
         setModal({
@@ -85,43 +84,50 @@ function DyeRows({
             message: "Färgämnet tas bort från den här delen av receptet.",
             confirmText: "Ta bort",
             onConfirm: () => {
-                removeDye(id);
-                setModal(null);
+                removeDye(id)
+                setModal(null)
             },
-        });
-    };
+        })
+    }
 
     return (
-        <section className="mt-3 space-y-3 border-t border-[#EADBC2] pt-3">
-            <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]">
+        <section className="mt-3 space-y-3 border-t border-border pt-3">
+            <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                 Färgämnen
             </h4>
 
             {dyes.length === 0 ? (
-                <p className="text-xs text-[#6B625A]">
+                <p className="text-xs text-muted">
                     Inga färgämnen i delen.
                 </p>
             ) : (
                 <div className="space-y-3">
                     {dyes.map((row) => {
-                        const availableDyes = mockDyes.filter(
-                            (material) =>
-                                !material.archived ||
-                                material.id === row.materialId,
-                        );
+                        const availableDyes = availableMaterials
+                            .filter(
+                                (material) =>
+                                    !material.is_archived ||
+                                    material.id === row.materialId,
+                            )
+                            .map((material) => ({
+                                ...material,
+                                archived: material.is_archived,
+                                disabled:
+                                    material.is_archived &&
+                                    material.id === row.materialId,
+                            }))
 
                         const calculatedDye =
                             calculatedPart?.dyeAmounts.find(
                                 (item) => item.id === row.id,
-                            );
+                            )
 
-                        const calculatedAmount =
-                            calculatedDye
-                                ? `${formatAmount(calculatedDye.weight)} g · ${calculatedDye.volume !== null
-                                    ? `${formatAmount(calculatedDye.volume)} ml`
-                                    : "ml ej tillgänglig"
-                                }`
-                                : "– g · – ml";
+                        const calculatedAmount = calculatedDye
+                            ? `${formatAmount(calculatedDye.weight)} g · ${calculatedDye.volume !== null
+                                ? `${formatAmount(calculatedDye.volume)} ml`
+                                : "ml ej tillgänglig"
+                            }`
+                            : "– g · – ml"
 
                         return (
                             <div key={row.id} className="space-y-1">
@@ -178,14 +184,14 @@ function DyeRows({
                                     </div>
                                 </div>
 
-                                <p className="mt-1 text-xs text-[#6B625A]">
+                                <p className="mt-1 text-xs text-muted">
                                     = {calculatedAmount} ·{" "}
                                     {row.unit === "pct"
                                         ? "följer delens vaxmängd"
                                         : "fast mängd"}
                                 </p>
                             </div>
-                        );
+                        )
                     })}
                 </div>
             )}
@@ -204,7 +210,7 @@ function DyeRows({
                 onClose={() => setModal(null)}
             />
         </section>
-    );
+    )
 }
 
-export default DyeRows;
+export default DyeRows

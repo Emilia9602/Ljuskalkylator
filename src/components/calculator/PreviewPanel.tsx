@@ -1,3 +1,4 @@
+
 import { Info, CircleAlert } from "lucide-react"
 import type { PreviewData } from "../../types/preview"
 import type { RecipeValidationError } from "../../utils/validation/validateRecipe"
@@ -7,6 +8,7 @@ interface PreviewPanelProps {
     preview: PreviewData
     hasAttemptedSubmit?: boolean
     validationErrors?: RecipeValidationError[]
+    onSaveDraft?: () => void
     onSubmitForTesting?: () => void
     onErrorClick?: (error: RecipeValidationError) => void
 }
@@ -15,6 +17,7 @@ function PreviewPanel({
     preview,
     hasAttemptedSubmit = false,
     validationErrors = [],
+    onSaveDraft,
     onSubmitForTesting,
     onErrorClick,
 }: PreviewPanelProps) {
@@ -234,7 +237,11 @@ function PreviewPanel({
 
             {/* Spara */}
             <div className="flex flex-col gap-3 pt-1">
-                <Button variant="secondary" className="min-h-12 w-full">
+                <Button
+                    variant="secondary"
+                    className="min-h-12 w-full"
+                    onClick={onSaveDraft}
+                >
                     Spara utkast
                 </Button>
 
@@ -279,8 +286,7 @@ function PreviewPanel({
                 )}
 
                 <p className="-mt-1.5 text-center text-xs text-muted">
-                    Utkastet sparas automatiskt en kort stund efter varje
-                    ändring.
+                    Spara utkastet för att behålla dina ändringar och fortsätta senare.
                 </p>
             </div>
         </section>

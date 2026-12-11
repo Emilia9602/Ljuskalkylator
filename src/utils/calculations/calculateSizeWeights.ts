@@ -1,5 +1,5 @@
+
 import type { SizesRecipe } from "../../types/recipe.types";
-import { mockMaterials } from "../../data/mockMaterials";
 
 export interface CalculatedSizeWeight {
     sizeId: string;
@@ -10,18 +10,11 @@ export interface CalculatedSizeWeight {
 }
 
 // Bara de fält som beräkningen behöver.
-// Gör det möjligt att använda både mockmaterial och databasmaterial.
+// Gör det möjligt att använda databasmaterial.
 export interface SizeWeightContainer {
     id: string;
     volume: number | null;
 }
-
-const mockSizeWeightContainers: SizeWeightContainer[] = mockMaterials
-    .filter((material) => material.type === "container")
-    .map((material) => ({
-        id: material.id,
-        volume: material.container_volume,
-    }));
 
 interface PreparedSize {
     sizeId: string;
@@ -43,7 +36,7 @@ function parsePositiveNumber(value: string): number | null {
 
 export function calculateSizeWeights(
     recipe: SizesRecipe,
-    containers: readonly SizeWeightContainer[] = mockSizeWeightContainers,
+    containers: readonly SizeWeightContainer[],
 ): CalculatedSizeWeight[] | null {
     if (recipe.sizes.length === 0) return null;
 

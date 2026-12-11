@@ -1,3 +1,4 @@
+
 import RecipeDetailsSection from "./RecipeDetailsSection"
 import RecipeInfoItem from "./RecipeInfoItem"
 import RecipeInnerCard from "./RecipeInnerCard"
@@ -34,12 +35,12 @@ function RecipeInformationSection({
 }: RecipeInformationSectionProps) {
     const statusLabel = statusLabels[status]
 
-    const hasFragrance =
-        Boolean(recipe.fragranceName.trim()) &&
-        recipe.fragranceAmount > 0
+    const hasFragrance = Boolean(recipe.fragranceName.trim())
 
     const fragranceText = hasFragrance
-        ? `${recipe.fragranceName} · totalt ${formatNumber(recipe.fragranceAmount)} g`
+        ? recipe.fragranceAmount > 0
+            ? `${recipe.fragranceName} · totalt ${formatNumber(recipe.fragranceAmount)} g`
+            : `${recipe.fragranceName} · mängd ej beräknad`
         : "Doftfritt"
 
     const notes = recipe.notes?.trim() ?? ""

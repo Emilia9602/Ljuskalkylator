@@ -1,31 +1,23 @@
-import { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { mockMaterials } from "../../../data/mockMaterials";
-import type { SizesRecipe } from "../../../types/recipe.types";
-import type { CalculatedRecipeIngredients } from "../../../utils/calculations/calculateRecipeIngredients";
-import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
-import MaterialSelect from "../shared/MaterialSelect";
-
-// Hämta doftoljor från den gemensamma materiallistan.
-const mockFragrances = mockMaterials
-    .filter((material) => material.type === "fragrance")
-    .map((material) => ({
-        ...material,
-        archived: material.is_archived,
-    }));
+import { useState } from "react"
+import { Trash2 } from "lucide-react"
+import useMaterials from "../../../hooks/materials/useMaterials"
+import type { SizesRecipe } from "../../../types/recipe.types"
+import type { CalculatedRecipeIngredients } from "../../../utils/calculations/calculateRecipeIngredients"
+import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert"
+import MaterialSelect from "../shared/MaterialSelect"
 
 interface FragranceBlockProps {
-    recipe: SizesRecipe;
-    calculatedRecipe: CalculatedRecipeIngredients | null;
-    onRecipeChange: (recipe: SizesRecipe) => void;
+    recipe: SizesRecipe
+    calculatedRecipe: CalculatedRecipeIngredients | null
+    onRecipeChange: (recipe: SizesRecipe) => void
 }
 
 function formatAmount(value: number | null): string | null {
-    if (value === null) return null;
+    if (value === null) return null
 
     return value.toLocaleString("sv-SE", {
         maximumFractionDigits: 2,
-    });
+    })
 }
 
 function FragranceBlock({
@@ -33,45 +25,53 @@ function FragranceBlock({
     calculatedRecipe,
     onRecipeChange,
 }: FragranceBlockProps) {
-    const [modal, setModal] = useState<ModalAlertData | null>(null);
+    const [modal, setModal] = useState<ModalAlertData | null>(null)
 
-    const availableFragrances = mockFragrances
+    const { data: materials = [] } = useMaterials()
+
+    // Hämta doftoljor från Supabase.
+    const fragrances = materials.filter(
+        (material) => material.type === "fragrance",
+    )
+
+    const availableFragrances = fragrances
         .filter(
             (fragrance) =>
-                !fragrance.archived ||
-                fragrance.id === recipe.fragranceMaterialId
+                !fragrance.is_archived ||
+                fragrance.id === recipe.fragranceMaterialId,
         )
         .map((fragrance) => ({
             ...fragrance,
+            archived: fragrance.is_archived,
             disabled:
-                fragrance.archived &&
+                fragrance.is_archived &&
                 fragrance.id === recipe.fragranceMaterialId,
-        }));
+        }))
 
-    const selectedFragrance = mockFragrances.find(
-        (fragrance) => fragrance.id === recipe.fragranceMaterialId
-    );
+    const selectedFragrance = fragrances.find(
+        (fragrance) => fragrance.id === recipe.fragranceMaterialId,
+    )
 
     const updateFragranceMaterial = (materialId: string | null) => {
         onRecipeChange({
             ...recipe,
             fragranceMaterialId: materialId,
-        });
-    };
+        })
+    }
 
     const updateSizeFragrance = (
         sizeId: string,
-        fragrancePercentage: string
+        fragrancePercentage: string,
     ) => {
         onRecipeChange({
             ...recipe,
             sizes: recipe.sizes.map((size) =>
                 size.id === sizeId
                     ? { ...size, fragrancePercentage }
-                    : size
+                    : size,
             ),
-        });
-    };
+        })
+    }
 
     const confirmRemoveFragrance = () => {
         setModal({
@@ -81,23 +81,23 @@ function FragranceBlock({
                 "Doftoljan tas bort från receptet. Dina inställda doftprocent per storlek behålls.",
             confirmText: "Ta bort",
             onConfirm: () => {
-                updateFragranceMaterial(null);
-                setModal(null);
+                updateFragranceMaterial(null)
+                setModal(null)
             },
-        });
-    };
+        })
+    }
 
-    const totalFragrance = calculatedRecipe?.fragrance;
+    const totalFragrance = calculatedRecipe?.fragrance
 
     const totalAmount = formatAmount(
-        totalFragrance?.amountTotal ?? null
-    );
+        totalFragrance?.amountTotal ?? null,
+    )
 
     const totalVolume = formatAmount(
-        totalFragrance?.volumeTotal ?? null
-    );
+        totalFragrance?.volumeTotal ?? null,
+    )
 
-    const hasSelectedFragrance = Boolean(recipe.fragranceMaterialId);
+    const hasSelectedFragrance = Boolean(recipe.fragranceMaterialId)
 
     const totalFragranceText =
         totalAmount === null
@@ -107,11 +107,11 @@ function FragranceBlock({
                 : `${totalAmount} g · ${totalVolume !== null
                     ? `${totalVolume} ml`
                     : "ml ej tillgänglig"
-                }`;
+                }`
 
     const totalFragranceNote = hasSelectedFragrance
         ? `Summan för alla ljusstorlekar med ${selectedFragrance?.name ?? "vald doftolja"}. Varje storlek har egen doftprocent och fördelning.`
-        : "Välj en doftolja för att se ml och kostnad. Varje storlek har egen doftprocent och fördelning.";
+        : "Välj en doftolja för att se ml och kostnad. Varje storlek har egen doftprocent och fördelning."
 
     return (
         <div className="space-y-3 rounded-[14px] border border-border bg-background p-[14px] sm:rounded-2xl sm:p-4">
@@ -139,8 +139,8 @@ function FragranceBlock({
                         })
                     }
                     className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${!recipe.hasFragrance
-                        ? "border-[#C8A97E] bg-accent-light"
-                        : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
+                            ? "border-accent-light bg-accent-light"
+                            : "border-border bg-shortcut hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Doftfritt
@@ -156,8 +156,8 @@ function FragranceBlock({
                         })
                     }
                     className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${recipe.hasFragrance
-                        ? "border-[#C8A97E] bg-accent-light"
-                        : "border-border bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
+                            ? "border-accent-light bg-accent-light"
+                            : "border-border bg-shortcut hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Med doft
@@ -203,7 +203,7 @@ function FragranceBlock({
                                 Doftprocent per ljusstorlek{" "}
                                 <span className="font-bold text-danger">*</span>
                             </h4>
-                            <p className="mt-1 mb-5 text-xs text-muted">
+                            <p className="mb-5 mt-1 text-xs text-muted">
                                 Förifylld från Inställningar. Räknas på
                                 storlekens totala vaxmängd.
                             </p>
@@ -213,23 +213,22 @@ function FragranceBlock({
                             {recipe.sizes.map((size) => {
                                 const calculatedSize =
                                     calculatedRecipe?.sizes.find(
-                                        (item) => item.sizeId === size.id
-                                    );
+                                        (item) => item.sizeId === size.id,
+                                    )
 
-                                const fragrance =
-                                    calculatedSize?.fragrance;
+                                const fragrance = calculatedSize?.fragrance
 
                                 const amountPerCandle = formatAmount(
-                                    fragrance?.amountPerCandle ?? null
-                                );
+                                    fragrance?.amountPerCandle ?? null,
+                                )
 
                                 const amountTotal = formatAmount(
-                                    fragrance?.amountTotal ?? null
-                                );
+                                    fragrance?.amountTotal ?? null,
+                                )
 
                                 const resultText = fragrance
                                     ? `= ${amountPerCandle ?? "–"} g doftolja per ljus · ${amountTotal ?? "–"} g för ${calculatedSize.quantity} ljus`
-                                    : "Beräknas när vikterna är kända";
+                                    : "Beräknas när vikterna är kända"
 
                                 return (
                                     <div
@@ -265,7 +264,7 @@ function FragranceBlock({
                                                     onChange={(event) =>
                                                         updateSizeFragrance(
                                                             size.id,
-                                                            event.target.value
+                                                            event.target.value,
                                                         )
                                                     }
                                                     className="min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-[15px] text-foreground outline-none focus:ring-0 sm:text-sm"
@@ -285,23 +284,23 @@ function FragranceBlock({
                                             {resultText}
                                         </p>
                                     </div>
-                                );
+                                )
                             })}
                         </div>
                     </section>
 
-                    <div className="flex flex-col gap-1.5 rounded-xl border border-[#EADBC2] bg-[#F6EFE3] px-3.5 py-3">
+                    <div className="flex flex-col gap-1.5 rounded-xl border border-border-soft bg-row-hover px-3.5 py-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-                            <span className="font-semibold text-[#342D26]">
+                            <span className="font-semibold text-foreground">
                                 Total doftåtgång
                             </span>
 
-                            <span className="ml-auto text-right font-bold tabular-nums text-[#342D26]">
+                            <span className="ml-auto text-right font-bold tabular-nums text-foreground">
                                 {totalFragranceText}
                             </span>
                         </div>
 
-                        <p className="m-0 text-xs text-[#6B625A]">
+                        <p className="m-0 text-xs text-muted">
                             {totalFragranceNote}
                         </p>
                     </div>
@@ -313,7 +312,7 @@ function FragranceBlock({
                 onClose={() => setModal(null)}
             />
         </div>
-    );
+    )
 }
 
-export default FragranceBlock;
+export default FragranceBlock

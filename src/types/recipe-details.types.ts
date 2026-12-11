@@ -1,3 +1,4 @@
+
 import type { ReactNode } from "react"
 
 export type RecipeStatus = "utkast" | "ejTestat" | "godkant"
@@ -62,6 +63,19 @@ export type RecipeSize = {
     }
 }
 
+// Riktiga storleksuppgifter från databasen
+export type RecipeSizeSummary = {
+    id: string
+    name: string
+    quantity: number
+    container: string
+    volume: string
+    fillPercentage: number
+    fragrancePercentage: number
+    weightPerCandle: number | null
+    wicks: string
+}
+
 export type RecipeDetailsData = {
     id: string | undefined
     name: string
@@ -91,4 +105,39 @@ export type StatTone = "default" | "warning" | "muted"
 export type CostCategory = {
     key: keyof RecipeSize["costs"]
     label: string
+}
+
+export type RecipePartsIngredient = {
+    id: string
+    name: string
+    comment: string
+    amountPerCandle: number | null
+    totalAmount: number | null
+    totalMl: number | null
+    cost: number | null
+}
+
+export type RecipePartsPart = {
+    id: string
+    name: string
+    type: "Lager" | "Dekoration"
+    weightPerCandle: number | null
+    percentageOfCandle: number | null
+    sourceTemplateName: string | null
+    costPerCandle: number | null
+    totalCost: number | null
+    ingredients: RecipePartsIngredient[]
+}
+
+export type RecipePartsSize = {
+    id: string
+    name: string
+    quantity: number
+    container: string
+    volume: string
+    fillPercentage: number
+    fragrancePercentage: number
+    weightPerCandle: number | null
+    wicks: string
+    parts: RecipePartsPart[]
 }

@@ -64,6 +64,9 @@ export type Database = {
         Row: {
           amount_unit: string
           created_at: string
+          description: string | null
+          fragrance_mode: string | null
+          fragrance_value: number | null
           id: string
           is_archived: boolean
           name: string
@@ -75,6 +78,9 @@ export type Database = {
         Insert: {
           amount_unit?: string
           created_at?: string
+          description?: string | null
+          fragrance_mode?: string | null
+          fragrance_value?: number | null
           id?: string
           is_archived?: boolean
           name: string
@@ -85,6 +91,9 @@ export type Database = {
         Update: {
           amount_unit?: string
           created_at?: string
+          description?: string | null
+          fragrance_mode?: string | null
+          fragrance_value?: number | null
           id?: string
           is_archived?: boolean
           name?: string
@@ -255,6 +264,8 @@ export type Database = {
           amount: number | null
           amount_unit: string | null
           created_at: string
+          fragrance_mode: string
+          fragrance_value: number | null
           id: string
           name: string
           recipe_size_id: string
@@ -269,6 +280,8 @@ export type Database = {
           amount?: number | null
           amount_unit?: string | null
           created_at?: string
+          fragrance_mode?: string
+          fragrance_value?: number | null
           id?: string
           name: string
           recipe_size_id: string
@@ -282,6 +295,8 @@ export type Database = {
           amount?: number | null
           amount_unit?: string | null
           created_at?: string
+          fragrance_mode?: string
+          fragrance_value?: number | null
           id?: string
           name?: string
           recipe_size_id?: string
@@ -358,7 +373,7 @@ export type Database = {
           markup: number
           name: string
           pricing_method: string
-          quantity: number
+          quantity: number | null
           recipe_id: number
           updated_at: string
           vat: number
@@ -378,7 +393,7 @@ export type Database = {
           markup: number
           name: string
           pricing_method?: string
-          quantity: number
+          quantity?: number | null
           recipe_id: number
           updated_at?: string
           vat: number
@@ -397,7 +412,7 @@ export type Database = {
           markup?: number
           name?: string
           pricing_method?: string
-          quantity?: number
+          quantity?: number | null
           recipe_id?: number
           updated_at?: string
           vat?: number
@@ -427,6 +442,7 @@ export type Database = {
           fragrance_material_id: string | null
           has_fragrance: boolean
           id: number
+          is_archived: boolean
           name: string
           notes: string | null
           status: string
@@ -440,6 +456,7 @@ export type Database = {
           fragrance_material_id?: string | null
           has_fragrance?: boolean
           id?: number
+          is_archived?: boolean
           name: string
           notes?: string | null
           status?: string
@@ -452,6 +469,7 @@ export type Database = {
           fragrance_material_id?: string | null
           has_fragrance?: boolean
           id?: number
+          is_archived?: boolean
           name?: string
           notes?: string | null
           status?: string
@@ -602,7 +620,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      copy_recipe: {
+        Args: { p_name: string; p_recipe_id: number }
+        Returns: number
+      }
       has_role: { Args: { required_role: string }; Returns: boolean }
+      save_recipe: {
+        Args: { p_recipe: Json; p_recipe_id: number; p_status: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

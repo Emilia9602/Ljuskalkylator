@@ -1,16 +1,23 @@
+
 import FragranceBlock from "./ingredients/FragranceBlock"
 import PartIngredientPanel from "./ingredients/PartIngredientPanel"
 import CandleSizeSelector from "./shared/CandleSizeSelector"
+import Button from "../ui/Button"
 import type {
     CandlePart,
     CandleSize,
     SizesRecipe,
 } from "../../types/recipe.types"
 import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
+import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
+import type { SizeWeightContainer } from "../../utils/calculations/calculateSizeWeights"
+import { calculateSuggestedCandleWeight } from "../../utils/calculations/calculateSuggestedCandleWeight"
 
 interface IngredientsSectionProps {
     recipe: SizesRecipe
     calculatedRecipe: CalculatedRecipeIngredients | null
+    densities: MaterialDensities
+    containers: readonly SizeWeightContainer[]
     onRecipeChange: (recipe: SizesRecipe) => void
     selectedSizeId: string
     setSelectedSizeId: (sizeId: string) => void
@@ -23,6 +30,8 @@ interface IngredientsSectionProps {
 function IngredientsSection({
     recipe,
     calculatedRecipe,
+    densities,
+    containers,
     onRecipeChange,
     selectedSizeId,
     setSelectedSizeId,
@@ -105,6 +114,16 @@ function IngredientsSection({
             : "Ingen doftolja vald"
         : "Doftfritt"
 
+    const selectedContainer = containers.find(
+        (container) => container.id === selectedSize.containerId,
+    )
+
+    const suggestedWeight = calculateSuggestedCandleWeight(
+        selectedSize,
+        densities,
+        selectedContainer?.volume ?? null,
+    )
+
     return (
         <div className="flex flex-col gap-5">
             {/* Hjälptext */}
@@ -155,6 +174,45 @@ function IngredientsSection({
                             Fördelning: –
                         </span>
                     )}
+                </div>
+
+                {/* Föreslagen vikt */}
+                <div className="rounded-xl border border-border bg-background p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p className="text-sm font-semibold text-foreground">
+                                Föreslagen vikt per ljus
+                            </p>
+
+                            {suggestedWeight !== null ? (
+                                <p className="mt-1 text-lg font-semibold text-accent">
+                                    {suggestedWeight.toLocaleString("sv-SE", {
+                                        maximumFractionDigits: 2,
+                                    })}{" "}
+                                    g
+                                </p>
+                            ) : (
+                                <p className="mt-1 text-xs text-muted">
+                                    Viktförslaget visas när behållarens volym
+                                    och vaxblandningens densitet kan beräknas.
+                                </p>
+                            )}
+                        </div>
+
+                        <Button
+                            variant="secondary"
+                            disabled={suggestedWeight === null}
+                            onClick={() => {
+                                if (suggestedWeight === null) return
+
+                                updateSize(selectedSize.id, {
+                                    weightPerCandle: String(suggestedWeight),
+                                })
+                            }}
+                        >
+                            Använd förslaget
+                        </Button>
+                    </div>
                 </div>
 
                 {/* Ingredienser per del */}

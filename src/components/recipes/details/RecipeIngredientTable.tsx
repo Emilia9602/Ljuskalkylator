@@ -1,11 +1,12 @@
-import type { Ingredient } from "../../../types/recipe-details.types"
+
+import type { RecipePartsIngredient } from "../../../types/recipe-details.types"
 import {
     formatMoney,
     formatNumber,
 } from "../../../utils/formatters/recipeDetailsFormatters"
 
 type RecipeIngredientTableProps = {
-    ingredients: Ingredient[]
+    ingredients: RecipePartsIngredient[]
 }
 
 function RecipeIngredientTable({
@@ -75,14 +76,18 @@ function RecipeIngredientTable({
 
                             {/* Mängd per ljus */}
                             <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-foreground">
-                                {formatNumber(ingredient.amountPerCandle)} g
+                                {ingredient.amountPerCandle === null
+                                    ? "–"
+                                    : `${formatNumber(ingredient.amountPerCandle)} g`}
                             </td>
 
                             {/* Total mängd – dold på mobil */}
                             <td className="hidden whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-foreground sm:table-cell">
-                                {formatNumber(ingredient.totalAmount)} g
+                                {ingredient.totalAmount === null
+                                    ? "–"
+                                    : `${formatNumber(ingredient.totalAmount)} g`}
 
-                                {ingredient.totalMl != null && (
+                                {ingredient.totalMl !== null && (
                                     <small className="mt-0.5 block text-xs text-muted">
                                         {formatNumber(ingredient.totalMl)} ml
                                     </small>
@@ -91,7 +96,9 @@ function RecipeIngredientTable({
 
                             {/* Kostnad */}
                             <td className="whitespace-nowrap px-3 py-2.5 text-right align-top font-medium tabular-nums text-foreground">
-                                {formatMoney(ingredient.cost)}
+                                {ingredient.cost === null
+                                    ? "Ej beräknad"
+                                    : formatMoney(ingredient.cost)}
                             </td>
                         </tr>
                     ))}

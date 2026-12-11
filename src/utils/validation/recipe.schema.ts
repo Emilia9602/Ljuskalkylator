@@ -1,5 +1,6 @@
+
 import { z } from "zod";
-import { mockMaterials } from "../../data/mockMaterials";
+import type { Material } from "../../types/material.types";
 import { calculatePartFinishedWeights } from "../calculations/calculatePartFinishedWeights";
 import { calculateSizeWeights } from "../calculations/calculateSizeWeights";
 import { calculateFullRecipe } from "../calculations/calculateFullRecipe";
@@ -115,30 +116,18 @@ const recipeStructureSchema = z.object({
 export const recipeDraftSchema = recipeStructureSchema;
 
 // Material som används vid valideringen.
-// Genom att skicka in listorna kan vi senare byta till
-// material som hämtas från databasen.
-const defaultMaterials = {
-    containers: mockMaterials
-        .filter((material) => material.type === "container")
-        .map((material) => ({
-            ...material,
-            volume: material.container_volume,
-        })),
-    dyes: mockMaterials.filter(
-        (material) => material.type === "dye",
-    ),
-    fragrances: mockMaterials.filter(
-        (material) => material.type === "fragrance",
-    ),
-    waxes: mockMaterials.filter(
-        (material) => material.type === "wax",
-    ),
-    wicks: mockMaterials.filter(
-        (material) => material.type === "wick",
-    ),
+// Listorna hämtas från samma materialregister som formuläret använder.
+export type RecipeValidationMaterials = {
+    containers: (
+        Pick<Material, "id"> & {
+            volume: Material["container_volume"];
+        }
+    )[];
+    dyes: Material[];
+    fragrances: Material[];
+    waxes: Material[];
+    wicks: Material[];
 };
-
-type RecipeValidationMaterials = typeof defaultMaterials;
 
 // Hämtar densiteter från materialregistret till beräkningarna.
 function getMaterialDensities(
@@ -170,7 +159,7 @@ function getMaterialDensities(
 
 // Skapar validering för kompletta recept.
 export function createCompleteRecipeSchema(
-    materials: RecipeValidationMaterials = defaultMaterials,
+    materials: RecipeValidationMaterials,
 ) {
     return recipeStructureSchema.superRefine((recipe, ctx) => {
         // Beräknade storleksvikter använder samma behållarlista
@@ -710,6 +699,3 @@ export function createCompleteRecipeSchema(
         }
     });
 }
-
-// Standardschema som använder nuvarande mockmaterial.
-export const completeRecipeSchema = createCompleteRecipeSchema();

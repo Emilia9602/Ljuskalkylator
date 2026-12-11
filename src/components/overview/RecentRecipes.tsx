@@ -1,37 +1,22 @@
+
 import { Link } from "react-router-dom"
 import { ChevronRight, NotebookPen } from "lucide-react"
 import StatusBadge from "../ui/StatusBadge"
 import LinkButton from "../ui/LinkButton"
-
-const RECENT_RECIPES = [
-    {
-        name: "[Receptnamn]",
-        date: "[datum]",
-        sizes: "[antal]",
-        status: "utkast" as const,
-    },
-    {
-        name: "[Receptnamn]",
-        date: "[datum]",
-        sizes: "[antal]",
-        status: "ejTestat" as const,
-    },
-    {
-        name: "[Receptnamn]",
-        date: "[datum]",
-        sizes: "[antal]",
-        status: "godkant" as const,
-    },
-    {
-        name: "[Receptnamn]",
-        date: "[datum]",
-        sizes: "[antal]",
-        status: "utkast" as const,
-    },
-]
+import useRecipes from "../../hooks/recipes/useRecipes"
 
 function RecentRecipes() {
-    const hasRecipes = RECENT_RECIPES.length > 0
+    const { data: recipes = [], isLoading, isError } = useRecipes()
+
+    const recentRecipes = recipes
+        .filter((recipe) => !recipe.is_archived)
+        .slice(0, 4)
+
+    const hasRecipes = recentRecipes.length > 0
+
+    function formatDate(date: string) {
+        return new Date(date).toLocaleDateString("sv-SE")
+    }
 
     return (
         <section className="overflow-hidden rounded-[20px] border border-border bg-surface shadow-[0_1px_3px_rgba(52,45,38,0.06)] max-sm:rounded-[18px]">
@@ -60,15 +45,23 @@ function RecentRecipes() {
                 )}
             </div>
 
-            {hasRecipes ? (
+            {isLoading ? (
+                <div className="px-6 py-10 text-center text-sm text-muted">
+                    Laddar recept...
+                </div>
+            ) : isError ? (
+                <div className="px-6 py-10 text-center text-sm text-muted">
+                    Det gick inte att hämta recepten.
+                </div>
+            ) : hasRecipes ? (
                 <ul className="m-0 list-none p-0">
-                    {RECENT_RECIPES.map((recipe, index) => (
+                    {recentRecipes.map((recipe) => (
                         <li
-                            key={index}
+                            key={recipe.id}
                             className="border-b border-row-border last:border-b-0"
                         >
                             <Link
-                                to="/recipes"
+                                to={`/recipes/${recipe.id}`}
                                 className="flex min-h-16 items-center gap-4 px-6 py-4 text-foreground no-underline transition-colors hover:bg-row-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent max-sm:min-h-[72px] max-sm:gap-3 max-sm:px-4 max-sm:py-3.5"
                             >
                                 <div className="flex min-w-0 flex-1 flex-col gap-1 max-sm:gap-1.5">
@@ -77,7 +70,7 @@ function RecentRecipes() {
                                     </span>
 
                                     <span className="hidden text-[13px] text-muted sm:block">
-                                        Ändrat {recipe.date} · {recipe.sizes} ljusstorlekar
+                                        Ändrat {formatDate(recipe.updated_at)} · {recipe.sizeCount} ljusstorlekar
                                     </span>
 
                                     <div className="flex flex-wrap items-center gap-2 sm:hidden">
@@ -86,7 +79,7 @@ function RecentRecipes() {
                                             size="sm"
                                         />
                                         <span className="text-xs text-muted">
-                                            Ändrat {recipe.date}
+                                            Ändrat {formatDate(recipe.updated_at)}
                                         </span>
                                     </div>
                                 </div>

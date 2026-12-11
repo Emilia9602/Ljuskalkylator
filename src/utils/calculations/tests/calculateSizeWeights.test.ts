@@ -1,9 +1,15 @@
+
 import { describe, expect, it } from "vitest";
 import { calculateSizeWeights } from "../calculateSizeWeights";
 import type {
     CandleSize,
     SizesRecipe,
 } from "../../../types/recipe.types";
+
+const containers = [
+    { id: "glasburk-120", volume: 120 },
+    { id: "glasburk-200", volume: 200 },
+];
 
 function createSize(
     overrides: Partial<CandleSize> = {},
@@ -57,7 +63,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            expect(calculateSizeWeights(recipe)).toEqual([
+            expect(calculateSizeWeights(recipe, containers)).toEqual([
                 {
                     sizeId: "size-1",
                     quantity: 5,
@@ -83,7 +89,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            const result = calculateSizeWeights(recipe);
+            const result = calculateSizeWeights(recipe, containers);
 
             expect(result).toEqual([
                 {
@@ -120,7 +126,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            const result = calculateSizeWeights(recipe);
+            const result = calculateSizeWeights(recipe, containers);
 
             expect(result?.[0].finishedWeightTotal).toBeCloseTo(136.363636);
             expect(result?.[1].finishedWeightTotal).toBeCloseTo(163.636364);
@@ -143,7 +149,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            const result = calculateSizeWeights(recipe);
+            const result = calculateSizeWeights(recipe, containers);
 
             expect(result?.[0].finishedWeightTotal).toBeCloseTo(384.615385);
             expect(result?.[0].finishedWeightPerCandle).toBeCloseTo(192.307692);
@@ -170,7 +176,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            const result = calculateSizeWeights(recipe);
+            const result = calculateSizeWeights(recipe, containers);
 
             expect(result).toEqual([
                 {
@@ -207,7 +213,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
 
         it("returnerar null när de manuella vikterna överstiger totalvikten", () => {
@@ -221,7 +227,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
     });
 
@@ -229,7 +235,7 @@ describe("calculateSizeWeights", () => {
         it("returnerar null när receptet saknar storlekar", () => {
             const recipe = createRecipe({ sizes: [] });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
 
         it("returnerar null när en automatisk storlek saknar behållarvolym", () => {
@@ -241,7 +247,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
 
         it("returnerar null när antalet ljus saknas", () => {
@@ -251,7 +257,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
 
         it("returnerar null när totalvikten är ogiltig", () => {
@@ -259,7 +265,7 @@ describe("calculateSizeWeights", () => {
                 totalMass: "abc",
             });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
 
         it("returnerar null när den manuella vikten är ogiltig", () => {
@@ -271,7 +277,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
 
         it("returnerar null när en automatisk storlek har ogiltig fyllnadsprocent", () => {
@@ -283,7 +289,7 @@ describe("calculateSizeWeights", () => {
                 ],
             });
 
-            expect(calculateSizeWeights(recipe)).toBeNull();
+            expect(calculateSizeWeights(recipe, containers)).toBeNull();
         });
     });
 });

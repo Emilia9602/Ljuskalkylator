@@ -1,38 +1,40 @@
-import { Info } from "lucide-react";
-import { mockMaterials } from "../../data/mockMaterials";
+
+import { Info } from "lucide-react"
 import type {
     CandleSize,
     CandleWick,
     SizesRecipe,
-} from "../../types/recipe.types";
-import MaterialSelect from "./shared/MaterialSelect";
-
-// Hämta vekar från den gemensamma materiallistan.
-const mockWicks = mockMaterials
-    .filter((material) => material.type === "wick")
-    .map((material) => ({
-        ...material,
-        archived: material.is_archived,
-    }));
+} from "../../types/recipe.types"
+import useMaterials from "../../hooks/materials/useMaterials"
+import MaterialSelect from "./shared/MaterialSelect"
 
 interface WicksSectionProps {
-    recipe: SizesRecipe;
-    onRecipeChange: (recipe: SizesRecipe) => void;
+    recipe: SizesRecipe
+    onRecipeChange: (recipe: SizesRecipe) => void
 }
 
 function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
+    const { data: materials = [] } = useMaterials()
+
+    const wicks = materials
+        .filter((material) => material.type === "wick")
+        .map((material) => ({
+            ...material,
+            archived: material.is_archived,
+        }))
+
     const updateWick = (
         size: CandleSize,
         changes: Partial<CandleWick>,
     ) => {
-        const currentWick = size.wicks?.[0];
+        const currentWick = size.wicks?.[0]
 
         const updatedWick: CandleWick = {
             id: currentWick?.id ?? crypto.randomUUID(),
             materialId: currentWick?.materialId ?? null,
             quantity: currentWick?.quantity ?? "",
             ...changes,
-        };
+        }
 
         onRecipeChange({
             ...recipe,
@@ -41,68 +43,69 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                     ? { ...item, wicks: [updatedWick] }
                     : item,
             ),
-        });
-    };
+        })
+    }
 
     const getWickName = (materialId: string | null) => {
-        if (!materialId) return undefined;
-        return mockWicks.find((wick) => wick.id === materialId);
-    };
+        if (!materialId) return undefined
+
+        return wicks.find((wick) => wick.id === materialId)
+    }
 
     const isValidWick = (wick: CandleWick | undefined) => {
-        if (!wick) return false;
+        if (!wick) return false
 
-        const quantity = Number(wick.quantity);
+        const quantity = Number(wick.quantity)
 
         return (
             Boolean(wick.materialId) &&
             wick.quantity.trim() !== "" &&
             Number.isInteger(quantity) &&
             quantity >= 1
-        );
-    };
+        )
+    }
 
     const getRowSummary = (wick: CandleWick, size: CandleSize) => {
-        if (!isValidWick(wick)) return "Ej angivet";
+        if (!isValidWick(wick)) return "Ej angivet"
 
-        const quantity = Number(wick.quantity);
-        const candleCount = Number(size.quantity);
+        const quantity = Number(wick.quantity)
+        const candleCount = Number(size.quantity)
 
         if (
             !size.quantity.trim() ||
             !Number.isFinite(candleCount) ||
             candleCount <= 0
         ) {
-            return `${quantity} per ljus · totalt ej angivet`;
+            return `${quantity} per ljus · totalt ej angivet`
         }
 
-        return `${quantity} per ljus · ${quantity * candleCount} totalt`;
-    };
+        return `${quantity} per ljus · ${quantity * candleCount} totalt`
+    }
 
     const getSizeSummary = (size: CandleSize) => {
-        const wick = size.wicks?.[0];
+        const wick = size.wicks?.[0]
 
         if (!isValidWick(wick)) {
             return {
                 text: "Ej angivet",
                 complete: false,
-            };
+            }
         }
 
-        const quantity = Number(wick.quantity);
-        const candleCount = Number(size.quantity);
+        const quantity = Number(wick.quantity)
+        const candleCount = Number(size.quantity)
         const hasCandleCount =
             size.quantity.trim() !== "" &&
             Number.isFinite(candleCount) &&
-            candleCount > 0;
+            candleCount > 0
 
         return {
             text: hasCandleCount
                 ? `${quantity} vekar per ljus · ${quantity * candleCount} totalt för ${candleCount} ljus`
                 : `${quantity} vekar per ljus · totalt ej angivet`,
             complete: true,
-        };
-    };
+        }
+    }
 
     return (
         <div className="flex flex-col gap-4">
@@ -118,23 +121,24 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                         id: "",
                         materialId: null,
                         quantity: "",
-                    };
+                    }
 
-                    const selectedWick = getWickName(wick.materialId);
-                    const isArchived = selectedWick?.archived ?? false;
-                    const summary = getSizeSummary(size);
+                    const selectedWick = getWickName(wick.materialId)
+                    const isArchived = selectedWick?.archived ?? false
 
-                    const availableWicks = mockWicks.map((item) => ({
+                    const summary = getSizeSummary(size)
+
+                    const availableWicks = wicks.map((item) => ({
                         ...item,
                         disabled:
                             item.archived &&
                             item.id !== wick.materialId,
-                    }));
+                    }))
 
                     return (
                         <article
                             key={size.id}
-                            className="flex flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-background p-4"
+                            className="flex flex-col gap-3 rounded-2xl border border-border-soft bg-background p-4"
                         >
                             <h3 className="text-[15px] font-semibold text-foreground">
                                 {size.name}
@@ -156,7 +160,7 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                                                         !wick.quantity.trim()
                                                         ? "1"
                                                         : wick.quantity,
-                                            });
+                                            })
                                         }}
                                         labelClassName="text-xs font-semibold uppercase tracking-wide text-accent"
                                         iconStrokeWidth={1.8}
@@ -207,7 +211,7 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                                 </div>
                             )}
 
-                            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-[#EADBC2] pt-3">
+                            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border-soft pt-3">
                                 <span className="text-sm font-semibold text-foreground">
                                     Totalt
                                 </span>
@@ -222,11 +226,11 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                                 </span>
                             </div>
                         </article>
-                    );
+                    )
                 })}
             </div>
         </div>
-    );
+    )
 }
 
-export default WicksSection;
+export default WicksSection
