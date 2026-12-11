@@ -1,0 +1,35 @@
+type StatTone = "default" | "muted" | "danger"
+
+type StatBoxProps = {
+    label: string
+    value: string
+    tone?: StatTone
+}
+
+const toneStyles: Record<StatTone, string> = {
+    default: "text-foreground",
+    muted: "text-muted",
+    danger: "text-danger",
+}
+
+function StatBox({
+    label,
+    value,
+    tone = "default",
+}: StatBoxProps) {
+    return (
+        <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-surface px-4 py-3.5">
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-accent">
+                {label}
+            </p>
+
+            <p
+                className={`m-0 break-words text-[22px] font-bold leading-tight tabular-nums ${toneStyles[tone]}`}
+            >
+                {value}
+            </p>
+        </div>
+    )
+}
+
+export default StatBox
