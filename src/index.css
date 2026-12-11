@@ -8,46 +8,67 @@
     --font-heritage: "Cinzel", serif;
     --font-editorial: "EB Garamond", serif;
 
-    /* Bakgrunder */
+    /* Grundläggande bakgrunder */
     --color-background: #FAF6EE;
     --color-surface: #FAF7F2;
+    --color-surface-highlight: #F1E8DA;
+    --color-shortcut: #F8F4EC;
 
-    /* Text */
+    /* Textfärger */
     --color-foreground: #342D26;
     --color-muted: #6B625A;
+    --color-text-soft: #5C4630;
 
     /* Accentfärger */
     --color-accent: #8C6843;
     --color-accent-hover: #7A5A39;
     --color-accent-light: #D9BE95;
     --color-accent-soft: #CFB58C;
+    --color-accent-deep: #6F4E2E;
 
-    /* Kanter */
+    /* Kantlinjer */
     --color-border: #E6D3B4;
+    --color-border-soft: #EADBC2;
+    --color-border-accent: #D9BE95;
 
-    /* Fel och varningar */
+    /* Ytor för kort, sektioner och listor */
+    --color-icon-surface: #EFE4D2;
+    --color-icon-default-bg: #EFE4D2;
+    --color-row-border: #EFE4D2;
+    --color-row-hover: #F6EFE3;
+
+    /* Status: utkast och ej testat */
+    --color-status-draft-bg: #F1E8DA;
+    --color-status-pending-bg: #E9D6B6;
+    --color-status-pending-text: #5C4630;
+
+    /* Status: godkänt */
+    --color-success-bg: #DCE3D0;
+    --color-success: #3F5434;
+
+    /* Arkiverade recept */
+    --color-banner-archived: #E6E0D6;
+    --color-banner-archived-border: #D6CEC2;
+    --color-banner-archived-text: #4A443E;
+
+    /* Kopierade recept */
+    --color-banner-copy-border: #D9BE95;
+    --color-banner-copy-text: #5C4630;
+
+    /* Sparade recept */
+    --color-banner-saved-border: #C5D1B5;
+
+    /* Prisförändringar */
+    --color-price-increase: #8A5248;
+    --color-price-decrease: #3F5434;
+
+    /* Fel och destruktiva åtgärder */
     --color-danger: #9B6257;
     --color-danger-bg: #F4DADA;
     --color-danger-border: #E7B4B4;
     --color-danger-strong: #B85C5C;
     --color-danger-strong-hover: #9F4B4B;
-
-    /* Ikonfärger */
-    --color-icon-default-bg: #EFE4D2;
-    --color-success-bg: #DCE3D0;
-    --color-success: #3F5434;
     --color-danger-soft: #F3E3DE;
-
-    /* Statusfärger */
-    --color-status-draft-bg: #F1E8DA;
-    --color-status-pending-bg: #E9D6B6;
-    --color-status-pending-text: #5C4630;
-
-    /* Övriga ytor och listor */
-    --color-icon-surface: #EFE4D2;
-    --color-row-border: #EFE4D2;
-    --color-row-hover: #F6EFE3;
-    --color-accent-deep: #6F4E2E;
 }
 
 body {
