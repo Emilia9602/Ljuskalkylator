@@ -1,20 +1,54 @@
+
+import { useMemo } from "react"
 import QuickAccess from "../components/overview/QuickAccess"
 import RecentRecipes from "../components/overview/RecentRecipes"
 import StatusBreakdown from "../components/overview/StatusBreakdown"
 import StatCard from "../components/overview/StatCard"
 import PageHeader from "../components/ui/PageHeader"
 import { NotebookText, Package } from "lucide-react"
+import useRecipes from "../hooks/recipes/useRecipes"
+import useMaterials from "../hooks/materials/useMaterials"
 
 function OverviewPage() {
-    const recipeCounts = {
-        utkast: 0,
-        ejTestat: 0,
-        godkant: 0,
-    }
+    const {
+        data: recipesData = [],
+        isLoading: isLoadingRecipes,
+    } = useRecipes()
 
-    const hasRecipes = Object.values(recipeCounts).some((count) => count > 0)
+    const {
+        data: materialsData = [],
+        isLoading: isLoadingMaterials,
+    } = useMaterials()
 
-    const materialCount = 0
+    const recipeCounts = useMemo(() => {
+        const activeRecipes = recipesData.filter(
+            (recipe) => !recipe.is_archived,
+        )
+
+        return {
+            utkast: activeRecipes.filter(
+                (recipe) => recipe.status === "utkast",
+            ).length,
+            ejTestat: activeRecipes.filter(
+                (recipe) => recipe.status === "ejTestat",
+            ).length,
+            godkant: activeRecipes.filter(
+                (recipe) => recipe.status === "godkant",
+            ).length,
+        }
+    }, [recipesData])
+
+    const recipeCount = Object.values(recipeCounts).reduce(
+        (total, count) => total + count,
+        0,
+    )
+
+    const hasRecipes = recipeCount > 0
+
+    const materialCount = materialsData.filter(
+        (material) => !material.is_archived,
+    ).length
+
     const hasMaterials = materialCount > 0
 
     return (
@@ -27,7 +61,9 @@ function OverviewPage() {
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
                 <StatCard
                     title="Sparade recept"
-                    value="0"
+                    value={
+                        isLoadingRecipes ? "..." : String(recipeCount)
+                    }
                     icon={<NotebookText size={20} strokeWidth={1.8} />}
                 >
                     <div className="hidden border-t border-row-border pt-3.5 sm:block">
@@ -43,7 +79,9 @@ function OverviewPage() {
 
                 <StatCard
                     title="Aktiva material"
-                    value={String(materialCount)}
+                    value={
+                        isLoadingMaterials ? "..." : String(materialCount)
+                    }
                     description="Arkiverade material räknas inte."
                     icon={<Package size={20} strokeWidth={1.8} />}
                 >

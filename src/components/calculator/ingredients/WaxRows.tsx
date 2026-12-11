@@ -1,29 +1,21 @@
-import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { mockMaterials } from "../../../data/mockMaterials";
-import type { PartWax } from "../../../types/recipe.types";
-import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights";
-import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert";
-import MaterialSelect from "../shared/MaterialSelect";
-
-// Hämta vaxsorter från den gemensamma materiallistan.
-const mockWaxes = mockMaterials
-    .filter((material) => material.type === "wax")
-    .map((material) => ({
-        ...material,
-        archived: material.is_archived,
-    }));
+import { useState } from "react"
+import { Plus, Trash2 } from "lucide-react"
+import useMaterials from "../../../hooks/materials/useMaterials"
+import type { PartWax } from "../../../types/recipe.types"
+import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights"
+import ModalAlert, { type ModalAlertData } from "../../ui/ModalAlert"
+import MaterialSelect from "../shared/MaterialSelect"
 
 interface WaxRowsProps {
-    wax: PartWax[];
-    calculatedPart: CalculatedPartWeight | null;
-    onChange: (wax: PartWax[]) => void;
+    wax: PartWax[]
+    calculatedPart: CalculatedPartWeight | null
+    onChange: (wax: PartWax[]) => void
 }
 
 function formatAmount(value: number): string {
     return value.toLocaleString("sv-SE", {
         maximumFractionDigits: 2,
-    });
+    })
 }
 
 function WaxRows({
@@ -31,15 +23,22 @@ function WaxRows({
     calculatedPart,
     onChange,
 }: WaxRowsProps) {
-    const [modal, setModal] = useState<ModalAlertData | null>(null);
+    const [modal, setModal] = useState<ModalAlertData | null>(null)
+
+    const { data: materials = [] } = useMaterials()
+
+    // Hämta vaxsorter från Supabase.
+    const waxes = materials.filter(
+        (material) => material.type === "wax",
+    )
 
     const updateWax = (id: string, changes: Partial<PartWax>) => {
         onChange(
             wax.map((row) =>
                 row.id === id ? { ...row, ...changes } : row,
             ),
-        );
-    };
+        )
+    }
 
     const addWax = () => {
         onChange([
@@ -49,12 +48,12 @@ function WaxRows({
                 materialId: null,
                 ratio: "",
             },
-        ]);
-    };
+        ])
+    }
 
     const removeWax = (id: string) => {
-        onChange(wax.filter((row) => row.id !== id));
-    };
+        onChange(wax.filter((row) => row.id !== id))
+    }
 
     const confirmRemoveWax = (id: string) => {
         setModal({
@@ -63,30 +62,30 @@ function WaxRows({
             message: "Vaxet tas bort från den här delen av receptet.",
             confirmText: "Ta bort",
             onConfirm: () => {
-                removeWax(id);
-                setModal(null);
+                removeWax(id)
+                setModal(null)
             },
-        });
-    };
+        })
+    }
 
     const totalRatio = wax.reduce((total, row) => {
-        if (row.ratio.trim() === "") return total;
+        if (row.ratio.trim() === "") return total
 
-        const ratio = Number(row.ratio);
+        const ratio = Number(row.ratio)
 
-        return Number.isFinite(ratio) ? total + ratio : total;
-    }, 0);
+        return Number.isFinite(ratio) ? total + ratio : total
+    }, 0)
 
-    const isTotalValid = Math.abs(totalRatio - 100) < 0.0001;
+    const isTotalValid = Math.abs(totalRatio - 100) < 0.0001
 
     const totalPillClassName = isTotalValid
-        ? "bg-[#DCE3D0] text-[#3F5434]"
-        : "bg-[#E9D6B6] text-[#5C4630]";
+        ? "bg-success-bg text-success"
+        : "bg-status-pending-bg text-status-pending-text"
 
     return (
         <section className="space-y-3">
             <div className="flex items-center justify-between gap-3">
-                <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8C6843]">
+                <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                     Vaxblandning
                 </h4>
 
@@ -100,23 +99,31 @@ function WaxRows({
 
             <div className="space-y-2">
                 {wax.map((row) => {
-                    const availableWaxes = mockWaxes.filter(
-                        (material) =>
-                            !material.archived ||
-                            material.id === row.materialId,
-                    );
+                    const availableWaxes = waxes
+                        .filter(
+                            (material) =>
+                                !material.is_archived ||
+                                material.id === row.materialId,
+                        )
+                        .map((material) => ({
+                            ...material,
+                            archived: material.is_archived,
+                            disabled:
+                                material.is_archived &&
+                                material.id === row.materialId,
+                        }))
 
                     const calculatedAmount =
                         calculatedPart?.waxAmounts.find(
                             (item) => item.id === row.id,
-                        )?.amount;
+                        )?.amount
 
                     const displayedAmount =
                         calculatedAmount !== null &&
                             calculatedAmount !== undefined &&
                             Number.isFinite(calculatedAmount)
                             ? `${formatAmount(calculatedAmount)} g`
-                            : "– g";
+                            : "– g"
 
                     return (
                         <div
@@ -153,7 +160,7 @@ function WaxRows({
                                             }
                                             placeholder="0"
                                             aria-label="Andel av vaxblandningen"
-                                            className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 pr-8 text-sm text-foreground placeholder:text-[#A69A8D] outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+                                            className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 pr-8 text-sm text-foreground placeholder:text-muted outline-none focus:border-accent focus:ring-1 focus:ring-accent"
                                         />
 
                                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">
@@ -178,7 +185,7 @@ function WaxRows({
                                 {displayedAmount}
                             </div>
                         </div>
-                    );
+                    )
                 })}
             </div>
 
@@ -196,7 +203,7 @@ function WaxRows({
                 onClose={() => setModal(null)}
             />
         </section>
-    );
+    )
 }
 
-export default WaxRows;
+export default WaxRows

@@ -1,6 +1,7 @@
+
 import { useEffect, useState } from "react"
 import { ChevronDown } from "lucide-react"
-import type { RecipeSize } from "../../../types/recipe-details.types"
+import type { RecipePartsSize } from "../../../types/recipe-details.types"
 import {
     formatMoney,
     formatNumber,
@@ -9,7 +10,7 @@ import RecipeDetailsSection from "./RecipeDetailsSection"
 import RecipeIngredientTable from "./RecipeIngredientTable"
 
 type RecipePartsSectionProps = {
-    sizes: RecipeSize[]
+    sizes: RecipePartsSize[]
     isOpen: boolean
     onToggle: () => void
 }
@@ -100,9 +101,12 @@ function RecipePartsSection({
 
                                     <span className="text-[13px] leading-snug text-muted">
                                         {size.parts.length} delar ·{" "}
-                                        {formatNumber(size.weightPerCandle)} g
-                                        per ljus · {formatNumber(size.quantity, 0)}{" "}
-                                        ljus · {fragranceSummary}
+                                        {size.weightPerCandle === null
+                                            ? "–"
+                                            : formatNumber(size.weightPerCandle)}
+                                        {" "}g per ljus ·{" "}
+                                        {formatNumber(size.quantity, 0)} ljus ·{" "}
+                                        {fragranceSummary}
                                     </span>
                                 </span>
 
@@ -142,9 +146,13 @@ function RecipePartsSection({
                                                 </h4>
 
                                                 <span className="text-sm font-semibold tabular-nums text-foreground">
-                                                    {formatNumber(part.weightPerCandle)} g
+                                                    {part.weightPerCandle === null
+                                                        ? "–"
+                                                        : `${formatNumber(part.weightPerCandle)} g`}
                                                     {" · "}
-                                                    {formatNumber(part.percentageOfCandle)} %
+                                                    {part.percentageOfCandle === null
+                                                        ? "–"
+                                                        : `${formatNumber(part.percentageOfCandle)} %`}
                                                     {" av ljuset"}
                                                 </span>
                                             </div>
@@ -168,12 +176,16 @@ function RecipePartsSection({
                                                 </span>
 
                                                 <span className="whitespace-nowrap text-right tabular-nums text-foreground">
-                                                    {formatMoney(part.costPerCandle)} per ljus
+                                                    {part.costPerCandle === null
+                                                        ? "Ej beräknad"
+                                                        : `${formatMoney(part.costPerCandle)} per ljus`}
                                                     {" · "}
                                                     <strong>
-                                                        {formatMoney(part.totalCost)}
+                                                        {part.totalCost === null
+                                                            ? "Ej beräknad"
+                                                            : formatMoney(part.totalCost)}
                                                     </strong>
-                                                    {" totalt"}
+                                                    {part.totalCost !== null && " totalt"}
                                                 </span>
                                             </div>
                                         </div>

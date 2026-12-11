@@ -41,6 +41,8 @@ export type PricingMethod = "markup" | "margin"
 
 export type CustomPriceBasis = "inclVat" | "exclVat"
 
+export type RecipeStatus = "utkast" | "ejTestat" | "godkant"
+
 export interface CandlePricing {
     method: PricingMethod
     markup: string

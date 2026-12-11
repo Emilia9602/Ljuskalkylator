@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useSearchParams } from "react-router-dom";
+import { ChevronDown, X } from "lucide-react";
+
 import PageHeader from "../components/ui/PageHeader";
 import SectionCard from "../components/calculator/SectionCard";
 import PreviewPanel from "../components/calculator/PreviewPanel";
@@ -9,15 +14,31 @@ import PartsSection from "../components/calculator/PartsSection";
 import IngredientsSection from "../components/calculator/IngredientsSection";
 import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
+
 import type { CandlePart, SizesRecipe } from "../types/recipe.types";
-import { buildPreviewData } from "../utils/buildPreviewPlaceholder";
-import { mockMaterials } from "../data/mockMaterials";
+
+import { buildPreviewData } from "../utils/buildPreviewData";
 import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe";
 import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights";
+import type { SizeWeightContainer } from "../utils/calculations/calculateSizeWeights";
+
+import useMaterials from "../hooks/materials/useMaterials";
+import { useSaveRecipe } from "../hooks/recipes/useRecipeMutations";
+
+import {
+    getRecipeWithDetails,
+} from "../services/recipe.service";
+
+import {
+    mapRecipeToSizesRecipe,
+} from "../utils/recipes/mapRecipeToSizesRecipe";
+
 import {
     validateRecipe,
     type RecipeValidationError,
 } from "../utils/validation/validateRecipe";
+
+import type { RecipeValidationMaterials } from "../utils/validation/recipe.schema";
 
 const sections = [
     { id: "sec1", number: 1, title: "Receptinformation" },
@@ -51,6 +72,44 @@ function createDefaultPart(): CandlePart {
 }
 
 function CalculatorPage() {
+    // Läs receptets ID från URL:en.
+    const [searchParams] = useSearchParams();
+
+    const recipeIdParam = searchParams.get("recipeId");
+    const parsedRecipeId = recipeIdParam ? Number(recipeIdParam) : null;
+
+    const isEditMode = recipeIdParam !== null;
+
+    const isValidRecipeId =
+        parsedRecipeId !== null &&
+        Number.isInteger(parsedRecipeId) &&
+        parsedRecipeId > 0;
+
+    // Hämta receptet om ett giltigt ID finns i URL:en.
+    const recipeQuery = useQuery({
+        queryKey: ["recipe", parsedRecipeId],
+        queryFn: () => getRecipeWithDetails(parsedRecipeId!),
+        enabled: isEditMode && isValidRecipeId,
+    });
+
+    const {
+        data: materials = [],
+        isLoading: materialsLoading,
+        isError: materialsError,
+    } = useMaterials();
+
+    const saveRecipeMutation = useSaveRecipe();
+
+    const [recipeId, setRecipeId] = useState<number | null>(null);
+
+    const [savedStatus, setSavedStatus] = useState<"draft" | "untested">(
+        "draft",
+    );
+
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+    const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+
     const [recipeName, setRecipeName] = useState("");
     const [recipeNotes, setRecipeNotes] = useState("");
 
@@ -91,17 +150,72 @@ function CalculatorPage() {
 
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
-    // Hämta densiteter från den gemensamma materiallistan.
+    // Håll reda på vilket recept som redan har lästs in.
+    const loadedRecipeId = useRef<number | null>(null);
+
+    // Fyll formuläret när det befintliga receptet har hämtats.
+    useEffect(() => {
+        const recipe = recipeQuery.data;
+
+        if (!recipe || loadedRecipeId.current === recipe.id) {
+            return;
+        }
+
+        setRecipeId(recipe.id);
+        setRecipeName(recipe.name);
+        setRecipeNotes(recipe.notes ?? "");
+
+        setSavedStatus(
+            recipe.status === "untested" ? "untested" : "draft",
+        );
+
+        setSizesRecipe(mapRecipeToSizesRecipe(recipe));
+
+        setSelectedSizeId(recipe.recipe_sizes[0]?.id ?? "");
+
+        setHasUnsavedChanges(false);
+        setHasAttemptedSubmit(false);
+        setSaveError(null);
+        setSaveSuccess(null);
+
+        loadedRecipeId.current = recipe.id;
+    }, [recipeQuery.data]);
+
+    // Markera receptet som ändrat när information eller inställningar uppdateras.
+    const handleSizesRecipeChange: Dispatch<SetStateAction<SizesRecipe>> = (
+        nextRecipe,
+    ) => {
+        setSizesRecipe(nextRecipe);
+        setHasUnsavedChanges(true);
+        setSaveError(null);
+        setSaveSuccess(null);
+    };
+
+    const handleNameChange = (value: string) => {
+        setRecipeName(value);
+        setHasUnsavedChanges(true);
+        setSaveError(null);
+        setSaveSuccess(null);
+    };
+
+    const handleNotesChange = (value: string) => {
+        setRecipeNotes(value);
+        setHasUnsavedChanges(true);
+        setSaveError(null);
+        setSaveSuccess(null);
+    };
+
+    // Hämta densiteter från materialregistret i Supabase.
     const materialDensities = useMemo<MaterialDensities>(() => {
-        const fragrances = mockMaterials.filter(
+        const fragrances = materials.filter(
             (material) => material.type === "fragrance",
         );
 
-        const dyes = mockMaterials.filter(
+        const dyes = materials.filter(
             (material) => material.type === "dye",
         );
 
-        const waxes = mockMaterials.filter(
+        const waxes = materials.filter(
             (material) => material.type === "wax",
         );
 
@@ -126,11 +240,43 @@ function CalculatorPage() {
                 ]),
             ),
         };
-    }, [sizesRecipe.fragranceMaterialId]);
+    }, [materials, sizesRecipe.fragranceMaterialId]);
+
+    // Hämta behållarnas volymer från materialregistret.
+    const containers = useMemo<SizeWeightContainer[]>(
+        () =>
+            materials
+                .filter((material) => material.type === "container")
+                .map((material) => ({
+                    id: material.id,
+                    volume: material.container_volume,
+                })),
+        [materials],
+    );
+
+    // Samla materiallistorna som används av receptvalideringen.
+    const validationMaterials = useMemo<RecipeValidationMaterials>(
+        () => ({
+            containers,
+            dyes: materials.filter(
+                (material) => material.type === "dye",
+            ),
+            fragrances: materials.filter(
+                (material) => material.type === "fragrance",
+            ),
+            waxes: materials.filter(
+                (material) => material.type === "wax",
+            ),
+            wicks: materials.filter(
+                (material) => material.type === "wick",
+            ),
+        }),
+        [materials, containers],
+    );
 
     const calculatedRecipe = useMemo(
-        () => calculateFullRecipe(sizesRecipe, materialDensities),
-        [sizesRecipe, materialDensities],
+        () => calculateFullRecipe(sizesRecipe, materialDensities, containers),
+        [sizesRecipe, materialDensities, containers],
     );
 
     useEffect(() => {
@@ -153,6 +299,7 @@ function CalculatorPage() {
                 {
                     recipe: sizesRecipe,
                     densities: materialDensities,
+                    containers,
                     result: calculatedRecipe,
                 },
                 null,
@@ -161,7 +308,12 @@ function CalculatorPage() {
         );
 
         console.groupEnd();
-    }, [sizesRecipe, materialDensities, calculatedRecipe]);
+    }, [
+        sizesRecipe,
+        materialDensities,
+        containers,
+        calculatedRecipe,
+    ]);
 
     const [selectedSizeId, setSelectedSizeId] = useState(
         () => sizesRecipe.sizes[0]?.id ?? "",
@@ -237,56 +389,137 @@ function CalculatorPage() {
         });
     };
 
-    // Validera receptet först när användaren har försökt spara det.
+    // Validera receptet först när användaren har försökt skicka det till testning.
     const validationResult = useMemo(
-        () =>
-            hasAttemptedSubmit
-                ? validateRecipe(recipeName, sizesRecipe)
-                : { isValid: true, errors: [] },
-        [hasAttemptedSubmit, recipeName, sizesRecipe],
+        () => {
+            if (!hasAttemptedSubmit || materialsLoading || materialsError) {
+                return { isValid: true, errors: [] };
+            }
+
+            return validateRecipe(
+                recipeName,
+                sizesRecipe,
+                validationMaterials,
+            );
+        },
+        [
+            hasAttemptedSubmit,
+            materialsLoading,
+            materialsError,
+            recipeName,
+            sizesRecipe,
+            validationMaterials,
+        ],
     );
 
-    const handleSubmitForTesting = () => {
+    // Spara receptet som utkast utan fullständig validering.
+    const handleSaveDraft = async () => {
+        setSaveError(null);
+        setSaveSuccess(null);
+
+        try {
+            const savedRecipeId = await saveRecipeMutation.mutateAsync({
+                recipeId,
+                name: recipeName.trim(),
+                notes: recipeNotes,
+                recipe: sizesRecipe,
+                status: "draft",
+            });
+
+            setRecipeId(savedRecipeId);
+            setSavedStatus("draft");
+            setHasUnsavedChanges(false);
+            setHasAttemptedSubmit(false);
+            setSaveSuccess("Utkastet har sparats!");
+        } catch (error) {
+            console.error("Kunde inte spara utkastet:", error);
+            setSaveError(
+                "Utkastet kunde inte sparas. Kontrollera anslutningen och försök igen.",
+            );
+        }
+    };
+
+    // Validera och spara receptet som ej testat.
+    const handleSubmitForTesting = async () => {
         setHasAttemptedSubmit(true);
+        setSaveError(null);
+        setSaveSuccess(null);
 
-        const result = validateRecipe(recipeName, sizesRecipe);
-
-        if (result.isValid) {
+        if (materialsLoading) {
+            setSaveError(
+                "Materialregistret laddas fortfarande. Försök igen om en liten stund.",
+            );
             return;
         }
 
-        // Öppna alla sektioner som innehåller fel.
-        const sectionsWithErrors = [
-            ...new Set(result.errors.map((error) => error.section)),
-        ];
+        if (materialsError) {
+            setSaveError(
+                "Materialregistret kunde inte hämtas. Kontrollera anslutningen och försök igen.",
+            );
+            return;
+        }
 
-        setOpenSections((current) => ({
-            ...current,
-            ...Object.fromEntries(
-                sectionsWithErrors.map((section) => [section, true]),
-            ),
-        }));
+        const result = validateRecipe(
+            recipeName,
+            sizesRecipe,
+            validationMaterials,
+        );
 
-        // Flytta vyn till den första sektionen med fel.
-        const firstErrorSection = sectionsWithErrors[0];
+        if (!result.isValid) {
+            // Öppna alla sektioner som innehåller fel.
+            const sectionsWithErrors = [
+                ...new Set(result.errors.map((error) => error.section)),
+            ];
 
-        requestAnimationFrame(() => {
+            setOpenSections((current) => ({
+                ...current,
+                ...Object.fromEntries(
+                    sectionsWithErrors.map((section) => [section, true]),
+                ),
+            }));
+
+            // Flytta vyn till den första sektionen med fel.
+            const firstErrorSection = sectionsWithErrors[0];
+
             requestAnimationFrame(() => {
-                document
-                    .getElementById(`sec${firstErrorSection}`)
-                    ?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                    });
+                requestAnimationFrame(() => {
+                    document
+                        .getElementById(`sec${firstErrorSection}`)
+                        ?.scrollIntoView({
+                            behavior: "smooth",
+                            block: "start",
+                        });
+                });
             });
-        });
+
+            return;
+        }
+
+        try {
+            const savedRecipeId = await saveRecipeMutation.mutateAsync({
+                recipeId,
+                name: recipeName.trim(),
+                notes: recipeNotes,
+                recipe: sizesRecipe,
+                status: "untested",
+            });
+
+            setRecipeId(savedRecipeId);
+            setSavedStatus("untested");
+            setHasUnsavedChanges(false);
+            setSaveSuccess("Receptet har sparats som Ej testat!");
+        } catch (error) {
+            console.error("Kunde inte spara receptet:", error);
+            setSaveError(
+                "Receptet kunde inte sparas. Kontrollera anslutningen och försök igen.",
+            );
+        }
     };
 
     // Öppna rätt sektion när användaren klickar på ett valideringsfel.
     const handleValidationErrorClick = (
         error: RecipeValidationError,
     ) => {
-        // Fel i en ingrediensdel ska öppna just den delen.
         if (
             error.section === 4 &&
             error.sizeId &&
@@ -322,7 +555,11 @@ function CalculatorPage() {
         0,
     );
 
-    const preview = buildPreviewData(sizesRecipe, calculatedRecipe);
+    const preview = buildPreviewData(
+        sizesRecipe,
+        calculatedRecipe,
+        containers,
+    );
 
     const sizesSummary = `${sizesRecipe.sizes.length
         } ${sizesRecipe.sizes.length === 1 ? "storlek" : "storlekar"
@@ -438,8 +675,97 @@ function CalculatorPage() {
         return methodIsValid && vatIsValid && customPriceIsValid;
     });
 
+    // Visa laddning medan receptet hämtas.
+    if (isEditMode && !isValidRecipeId) {
+        return (
+            <p role="alert" className="p-6 text-danger">
+                Ogiltigt recept-ID.
+            </p>
+        );
+    }
+
+    if (isEditMode && recipeQuery.isLoading) {
+        return (
+            <p role="status" className="p-6 text-muted">
+                Hämtar recept...
+            </p>
+        );
+    }
+
+    if (isEditMode && recipeQuery.isError) {
+        return (
+            <p role="alert" className="p-6 text-danger">
+                Receptet kunde inte hämtas. Försök igen.
+            </p>
+        );
+    }
+
     return (
         <section id="toppen" className="pb-[120px] lg:pb-10">
+            {/* Bekräftelse när receptet har sparats. */}
+            {saveSuccess && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="fixed left-4 right-4 top-4 z-[100] mx-auto flex max-w-2xl items-start gap-3 rounded-xl border border-success-border bg-success-bg p-4 shadow-lg"
+                >
+                    <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-success">
+                            Sparat!
+                        </p>
+
+                        <p className="mt-1 text-sm text-success">
+                            {saveSuccess}
+                        </p>
+
+                        <Link
+                            to="/recipes"
+                            className="mt-2 inline-block text-sm font-semibold text-success underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-success"
+                        >
+                            Gå till Mina recept
+                        </Link>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setSaveSuccess(null)}
+                        aria-label="Stäng bekräftelsen"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-success transition hover:bg-success-soft focus-visible:outline-2 focus-visible:outline-success"
+                    >
+                        <X size={18} aria-hidden="true" />
+                    </button>
+                </div>
+            )}
+
+            {/* Felmeddelande när sparningen misslyckas. */}
+            {saveError && (
+                <div
+                    role="alert"
+                    aria-live="assertive"
+                    className="fixed left-4 right-4 top-4 z-[100] mx-auto flex max-w-2xl items-start gap-3 rounded-xl border border-danger-border bg-danger-bg p-4 shadow-lg"
+                >
+                    <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-danger">
+                            Receptet kunde inte sparas
+                        </p>
+
+                        <p className="mt-1 text-sm text-danger">
+                            {saveError}
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setSaveError(null)}
+                        aria-label="Stäng felmeddelandet"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-danger transition hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger"
+                    >
+                        <X size={18} aria-hidden="true" />
+                    </button>
+                </div>
+            )}
+
+            {/* Status och sidhuvud. */}
             <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                     <PageHeader
@@ -450,25 +776,60 @@ function CalculatorPage() {
                     <p className="mt-2 text-xs text-muted">
                         Fält med{" "}
                         <span className="font-semibold text-danger">*</span>{" "}
-                        krävs för att spara receptet som Ej testat. Utkast sparas ändå.
+                        krävs för att spara receptet som Ej testat.
                     </p>
                 </div>
 
                 <div className="flex items-center justify-between gap-4 lg:justify-end">
                     <span className="rounded-full bg-status-pending-bg px-3 py-1 text-xs font-semibold text-status-pending-text">
-                        Utkast
+                        {savedStatus === "untested" && !hasUnsavedChanges
+                            ? "Ej testat"
+                            : "Utkast"}
                     </span>
 
                     <div
                         role="status"
                         aria-live="polite"
-                        className="flex items-center gap-2 text-sm font-semibold text-success"
+                        className="flex items-center gap-2 text-sm font-semibold"
                     >
-                        <span className="h-2 w-2 rounded-full bg-success" />
-                        Utkast sparat [tid]
+                        {saveRecipeMutation.isPending ? (
+                            <>
+                                <span className="h-2 w-2 rounded-full bg-accent" />
+                                <span className="text-muted">
+                                    Sparar recept...
+                                </span>
+                            </>
+                        ) : saveError ? (
+                            <span className="text-danger">
+                                Kunde inte spara
+                            </span>
+                        ) : hasUnsavedChanges && recipeId !== null ? (
+                            <span className="text-muted">
+                                Osparade ändringar
+                            </span>
+                        ) : recipeId !== null ? (
+                            <>
+                                <span className="h-2 w-2 rounded-full bg-success" />
+                                <span className="text-success">
+                                    Recept sparat
+                                </span>
+                            </>
+                        ) : (
+                            <span className="text-muted">Nytt recept</span>
+                        )}
                     </div>
                 </div>
             </div>
+
+            {/* Felmeddelande även i formuläret. */}
+            {saveError && (
+                <p
+                    role="alert"
+                    className="mb-4 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm text-danger"
+                >
+                    {saveError}
+                </p>
+            )}
 
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
                 <div className="flex flex-col gap-3 lg:gap-4">
@@ -552,20 +913,20 @@ function CalculatorPage() {
                                             (error) => error.id === "recipe-name",
                                         )?.text
                                     }
-                                    onNameChange={setRecipeName}
-                                    onNotesChange={setRecipeNotes}
+                                    onNameChange={handleNameChange}
+                                    onNotesChange={handleNotesChange}
                                 />
                             ) : section.number === 2 ? (
                                 <SizesSection
                                     recipe={sizesRecipe}
                                     densities={materialDensities}
-                                    onRecipeChange={setSizesRecipe}
+                                    onRecipeChange={handleSizesRecipeChange}
                                 />
                             ) : section.number === 3 ? (
                                 <PartsSection
                                     recipe={sizesRecipe}
                                     calculatedRecipe={calculatedRecipe}
-                                    onRecipeChange={setSizesRecipe}
+                                    onRecipeChange={handleSizesRecipeChange}
                                     selectedSizeId={selectedSizeId}
                                     setSelectedSizeId={setSelectedSizeId}
                                     openIngredients={openIngredients}
@@ -574,7 +935,9 @@ function CalculatorPage() {
                                 <IngredientsSection
                                     recipe={sizesRecipe}
                                     calculatedRecipe={calculatedRecipe}
-                                    onRecipeChange={setSizesRecipe}
+                                    densities={materialDensities}
+                                    containers={containers}
+                                    onRecipeChange={handleSizesRecipeChange}
                                     selectedSizeId={selectedSizeId}
                                     setSelectedSizeId={setSelectedSizeId}
                                     openPanels={openPanels}
@@ -583,12 +946,12 @@ function CalculatorPage() {
                             ) : section.number === 5 ? (
                                 <WicksSection
                                     recipe={sizesRecipe}
-                                    onRecipeChange={setSizesRecipe}
+                                    onRecipeChange={handleSizesRecipeChange}
                                 />
                             ) : (
                                 <PriceSection
                                     recipe={sizesRecipe}
-                                    onRecipeChange={setSizesRecipe}
+                                    onRecipeChange={handleSizesRecipeChange}
                                     calculatedRecipe={calculatedRecipe}
                                     isEditMode={false}
                                 />
@@ -602,6 +965,7 @@ function CalculatorPage() {
                         preview={preview}
                         hasAttemptedSubmit={hasAttemptedSubmit}
                         validationErrors={validationResult.errors}
+                        onSaveDraft={handleSaveDraft}
                         onSubmitForTesting={handleSubmitForTesting}
                         onErrorClick={handleValidationErrorClick}
                     />

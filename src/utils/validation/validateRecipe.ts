@@ -1,6 +1,10 @@
+
 import type { z } from "zod";
 import type { SizesRecipe } from "../../types/recipe.types";
-import { completeRecipeSchema } from "./recipe.schema";
+import {
+    createCompleteRecipeSchema,
+    type RecipeValidationMaterials,
+} from "./recipe.schema";
 
 export interface RecipeValidationError {
     id: string;
@@ -62,6 +66,7 @@ function mapZodIssue(
     recipe: SizesRecipe,
 ): RecipeValidationError {
     const path = issue.path as (string | number)[];
+
     const sizeIndex =
         path[0] === "sizes" && typeof path[1] === "number"
             ? path[1]
@@ -96,6 +101,7 @@ function mapZodIssue(
 export function validateRecipe(
     recipeName: string,
     recipe: SizesRecipe,
+    materials: RecipeValidationMaterials,
 ): RecipeValidationResult {
     const errors: RecipeValidationError[] = [];
 
@@ -108,6 +114,7 @@ export function validateRecipe(
         });
     }
 
+    const completeRecipeSchema = createCompleteRecipeSchema(materials);
     const result = completeRecipeSchema.safeParse(recipe);
 
     if (!result.success) {

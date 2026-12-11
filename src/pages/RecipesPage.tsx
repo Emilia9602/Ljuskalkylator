@@ -8,112 +8,93 @@ import ModalAlert, { type ModalAlertData } from "../components/ui/ModalAlert"
 import RecipeCard, {
     type RecipeCardAction,
     type RecipeCardData,
+    type RecipeStatus,
 } from "../components/recipes/RecipeCard"
 import RecipeFilters, {
     type RecipeSort,
     type RecipeStatusFilter,
     type RecipeTab,
 } from "../components/recipes/RecipeFilters"
+import useRecipes from "../hooks/recipes/useRecipes"
+import useTemplates from "../hooks/templates/useTemplates"
+import {
+    useArchiveRecipe,
+    useCopyRecipe,
+    useDeleteRecipe,
+    useRestoreRecipe,
+} from "../hooks/recipes/useRecipeMutations"
 
-const INITIAL_RECIPES: RecipeCardData[] = [
-    {
-        id: 1,
-        name: "Recept Delta",
-        status: "godkant",
-        isArchived: false,
-        candleCount: 12,
-        sizeCount: 2,
-        fragranceName: "Amber Noir",
-        updatedAt: "2026-11-20",
-    },
-    {
-        id: 2,
-        name: null,
-        status: "utkast",
-        isArchived: false,
-        candleCount: 4,
-        sizeCount: 1,
-        fragranceName: null,
-        updatedAt: "2026-11-22",
-    },
-    {
-        id: 3,
-        name: "Recept Bravo",
-        status: "ejTestat",
-        isArchived: false,
-        candleCount: 12,
-        sizeCount: 2,
-        fragranceName: "Vanilla",
-        updatedAt: "2026-11-18",
-    },
-    {
-        id: 4,
-        name: "Western Sunset",
-        status: "godkant",
-        isArchived: false,
-        candleCount: 8,
-        sizeCount: 2,
-        fragranceName: "Amber Noir",
-        updatedAt: "2026-11-16",
-    },
-    {
-        id: 5,
-        name: "Höstljus",
-        status: "ejTestat",
-        isArchived: false,
-        candleCount: 6,
-        sizeCount: 1,
-        fragranceName: null,
-        updatedAt: "2026-11-14",
-    },
-    {
-        id: 6,
-        name: "Testrecept",
-        status: "utkast",
-        isArchived: false,
-        candleCount: 2,
-        sizeCount: 1,
-        fragranceName: "Lavender",
-        updatedAt: "2026-11-12",
-    },
-    {
-        id: 7,
-        name: "Sommarkväll",
-        status: "utkast",
-        isArchived: false,
-        candleCount: 10,
-        sizeCount: 2,
-        fragranceName: null,
-        updatedAt: "2026-11-10",
-    },
-    {
-        id: 8,
-        name: "Gammalt recept",
-        status: "godkant",
-        isArchived: true,
-        candleCount: 4,
-        sizeCount: 1,
-        fragranceName: "Vanilla",
-        updatedAt: "2026-10-28",
-    },
-    {
-        id: 9,
-        name: "Testkopia",
-        status: "ejTestat",
-        isArchived: true,
-        candleCount: 6,
-        sizeCount: 2,
-        fragranceName: null,
-        updatedAt: "2026-10-20",
-    },
-]
+function isRecipeStatus(status: string): status is RecipeStatus {
+    return (
+        status === "utkast" ||
+        status === "ejTestat" ||
+        status === "godkant"
+    )
+}
 
-const TEMPLATE_COUNT = 3
+function getErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+        return error.message
+    }
+
+    return "Ett oväntat fel uppstod. Försök igen."
+}
+
+function formatTemplateDate(date: string): string {
+    return new Intl.DateTimeFormat("sv-SE", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    }).format(new Date(date))
+}
+
+function getTemplateFragranceText(
+    mode: string | null,
+    value: number | null,
+): string {
+    if (!mode) {
+        return "Ingen doftfördelning"
+    }
+
+    if (mode === "auto") {
+        return "Automatisk doftfördelning"
+    }
+
+    if (value === null) {
+        return "Doftfördelning sparad"
+    }
+
+    if (mode === "pct") {
+        return `Doftfördelning sparad (${value} %)`
+    }
+
+    return `Doftfördelning sparad (${value} g)`
+}
 
 function RecipesPage() {
     const navigate = useNavigate()
 
-    const [recipes, setRecipes] = useState(INITIAL_RECIPES)
+    const {
+        data: recipeData,
+        isLoading,
+        isError,
+        error,
+        refetch,
+    } = useRecipes()
+
+    const {
+        data: templates,
+        isLoading: isLoadingTemplates,
+        isError: isTemplatesError,
+        error: templatesError,
+        refetch: refetchTemplates,
+    } = useTemplates()
+
+    const archiveRecipe = useArchiveRecipe()
+    const restoreRecipe = useRestoreRecipe()
+    const removeRecipe = useDeleteRecipe()
+    const copyRecipe = useCopyRecipe()
+
     const [activeTab, setActiveTab] = useState<RecipeTab>("recipes")
     const [search, setSearch] = useState("")
     const [sort, setSort] = useState<RecipeSort>("updated")
@@ -125,16 +106,37 @@ function RecipesPage() {
     const [copyingRecipe, setCopyingRecipe] =
         useState<RecipeCardData | null>(null)
     const [copyName, setCopyName] = useState("")
-    const [copiedRecipeId, setCopiedRecipeId] = useState<number | null>(null)
+
+    // Anpassa databasens recept till informationen som receptkorten behöver
+    const recipes = useMemo<RecipeCardData[]>(() => {
+        return (recipeData ?? []).map((recipe) => ({
+            id: recipe.id,
+            name: recipe.name,
+            status: isRecipeStatus(recipe.status)
+                ? recipe.status
+                : "utkast",
+            isArchived: recipe.is_archived,
+            candleCount: recipe.candleCount,
+            sizeCount: recipe.sizeCount,
+            fragranceName: recipe.fragranceName,
+            updatedAt: recipe.updated_at,
+        }))
+    }, [recipeData])
 
     const activeRecipes = recipes.filter((recipe) => !recipe.isArchived)
     const archivedRecipes = recipes.filter((recipe) => recipe.isArchived)
 
     const counts = {
         alla: activeRecipes.length,
-        utkast: activeRecipes.filter((recipe) => recipe.status === "utkast").length,
-        ejTestat: activeRecipes.filter((recipe) => recipe.status === "ejTestat").length,
-        godkant: activeRecipes.filter((recipe) => recipe.status === "godkant").length,
+        utkast: activeRecipes.filter(
+            (recipe) => recipe.status === "utkast",
+        ).length,
+        ejTestat: activeRecipes.filter(
+            (recipe) => recipe.status === "ejTestat",
+        ).length,
+        godkant: activeRecipes.filter(
+            (recipe) => recipe.status === "godkant",
+        ).length,
     }
 
     const visibleRecipes = useMemo(() => {
@@ -150,7 +152,9 @@ function RecipesPage() {
             const matchesSearch =
                 !searchText ||
                 recipe.name?.toLocaleLowerCase("sv-SE").includes(searchText) ||
-                recipe.fragranceName?.toLocaleLowerCase("sv-SE").includes(searchText)
+                recipe.fragranceName
+                    ?.toLocaleLowerCase("sv-SE")
+                    .includes(searchText)
 
             return matchesStatus && matchesSearch
         })
@@ -164,10 +168,39 @@ function RecipesPage() {
                 )
             }
 
-            return new Date(b.updatedAt).getTime() -
+            return (
+                new Date(b.updatedAt).getTime() -
                 new Date(a.updatedAt).getTime()
+            )
         })
     }, [recipes, showingArchived, statusFilter, search, sort])
+
+    // Kör en bekräftad databasåtgärd och visa resultatet
+    const runRecipeAction = async (
+        action: () => Promise<unknown>,
+        successTitle: string,
+        successMessage: string,
+    ) => {
+        setModal((current) =>
+            current ? { ...current, isLoading: true } : current,
+        )
+
+        try {
+            await action()
+
+            setModal({
+                type: "success",
+                title: successTitle,
+                message: successMessage,
+            })
+        } catch (error) {
+            setModal({
+                type: "error",
+                title: "Åtgärden kunde inte genomföras",
+                message: getErrorMessage(error),
+            })
+        }
+    }
 
     const handleArchiveToggle = () => {
         setShowingArchived((current) => !current)
@@ -203,18 +236,11 @@ function RecipesPage() {
                 confirmText: "Arkivera recept",
                 confirmVariant: "primary",
                 onConfirm: () => {
-                    setRecipes((current) =>
-                        current.map((item) =>
-                            item.id === recipe.id
-                                ? { ...item, isArchived: true }
-                                : item,
-                        ),
+                    void runRecipeAction(
+                        () => archiveRecipe.mutateAsync(recipe.id),
+                        "Recept arkiverat",
+                        "Receptet har flyttats till arkivet.",
                     )
-                    setModal({
-                        type: "success",
-                        title: "Recept arkiverat",
-                        message: "Receptet har flyttats till arkivet.",
-                    })
                 },
             })
             return
@@ -228,18 +254,11 @@ function RecipesPage() {
                 confirmText: "Återställ",
                 confirmVariant: "primary",
                 onConfirm: () => {
-                    setRecipes((current) =>
-                        current.map((item) =>
-                            item.id === recipe.id
-                                ? { ...item, isArchived: false }
-                                : item,
-                        ),
+                    void runRecipeAction(
+                        () => restoreRecipe.mutateAsync(recipe.id),
+                        "Recept återställt",
+                        "Receptet finns nu bland dina aktiva recept.",
                     )
-                    setModal({
-                        type: "success",
-                        title: "Recept återställt",
-                        message: "Receptet finns nu bland dina aktiva recept.",
-                    })
                 },
             })
             return
@@ -253,42 +272,41 @@ function RecipesPage() {
                 confirmText: "Radera permanent",
                 confirmVariant: "destructive",
                 onConfirm: () => {
-                    setRecipes((current) =>
-                        current.filter((item) => item.id !== recipe.id),
+                    void runRecipeAction(
+                        () => removeRecipe.mutateAsync(recipe.id),
+                        "Recept raderat",
+                        "Receptet har tagits bort.",
                     )
-                    setModal({
-                        type: "success",
-                        title: "Recept raderat",
-                        message: "Receptet har tagits bort från exempelistan.",
-                    })
                 },
             })
         }
     }
 
-    const handleCopySubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
+    const handleCopySubmit: SubmitEventHandler<HTMLFormElement> = async (
+        event,
+    ) => {
         event.preventDefault()
 
-        if (!copyingRecipe || !copyName.trim()) return
-
-        const newId = Math.max(0, ...recipes.map((recipe) => recipe.id)) + 1
-
-        const copy: RecipeCardData = {
-            ...copyingRecipe,
-            id: newId,
-            name: copyName.trim(),
-            status: "utkast",
-            isArchived: false,
-            updatedAt: new Date().toISOString(),
+        if (!copyingRecipe || !copyName.trim() || copyRecipe.isPending) {
+            return
         }
 
-        setRecipes((current) => [copy, ...current])
-        setCopyingRecipe(null)
-        setCopiedRecipeId(newId)
-        setShowingArchived(false)
-        setActiveTab("recipes")
-        setStatusFilter("alla")
-        setSearch("")
+        try {
+            const newRecipeId = await copyRecipe.mutateAsync({
+                id: copyingRecipe.id,
+                name: copyName.trim(),
+            })
+
+            setCopyingRecipe(null)
+            navigate(`/recipes/${newRecipeId}`)
+        } catch (error) {
+            setCopyingRecipe(null)
+            setModal({
+                type: "error",
+                title: "Kopieringen kunde inte genomföras",
+                message: getErrorMessage(error),
+            })
+        }
     }
 
     const handleCreateRecipe = () => {
@@ -304,6 +322,7 @@ function RecipesPage() {
 
     const hasRecipes = recipes.length > 0
     const hasVisibleRecipes = visibleRecipes.length > 0
+    const templateCount = templates?.length ?? 0
 
     return (
         <section>
@@ -311,12 +330,16 @@ function RecipesPage() {
                 <div className="min-w-0">
                     <PageHeader
                         title="Mina recept"
-                        description="Hitta, visa och hantera dina sparade recept."
+                        description={
+                            activeTab === "templates"
+                                ? "Sparade lager och dekorationer att återanvända i nya recept."
+                                : "Hitta, visa och hantera dina sparade recept."
+                        }
                     />
                     <p className="-mt-5 mb-5 text-sm text-muted">
                         {activeTab === "recipes"
                             ? `${showingArchived ? archivedRecipes.length : activeRecipes.length} recept`
-                            : `${TEMPLATE_COUNT} mallar`}
+                            : `${templateCount} mallar`}
                     </p>
                 </div>
 
@@ -344,25 +367,131 @@ function RecipesPage() {
                 archivedCount={archivedRecipes.length}
                 showingArchived={showingArchived}
                 onArchiveToggle={handleArchiveToggle}
-                templateCount={TEMPLATE_COUNT}
+                templateCount={templateCount}
             />
 
             {activeTab === "templates" ? (
-                <div className="rounded-2xl border border-border bg-surface px-5 py-12 text-center">
-                    <NotebookPen
-                        size={30}
-                        className="mx-auto text-accent"
-                        aria-hidden="true"
-                    />
-                    <h2 className="mt-3 text-lg font-semibold text-foreground">
-                        Mallar
-                    </h2>
-                    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-                        Här kommer dina sparade mallar för lager och dekorationer
-                        att visas. Mallhanteringen bygger vi vidare på efter
-                        receptlistan.
-                    </p>
-                </div>
+                <>
+                    <div className="mb-4 rounded-2xl border border-[#E6D3B4] bg-[#F6F1E9] p-4 text-sm leading-relaxed text-foreground">
+                        Mallens värden kopieras till receptet när du använder
+                        den. Ändringar i en mall påverkar inte recept där den
+                        redan har använts.
+                    </div>
+
+                    {isLoadingTemplates ? (
+                        <div
+                            role="status"
+                            className="rounded-2xl border border-border bg-surface px-5 py-12 text-center text-sm text-muted"
+                        >
+                            Hämtar mallar...
+                        </div>
+                    ) : isTemplatesError ? (
+                        <div
+                            role="alert"
+                            className="rounded-2xl border border-danger/30 bg-surface px-5 py-12 text-center"
+                        >
+                            <h2 className="text-lg font-semibold text-foreground">
+                                Det gick inte att hämta mallarna
+                            </h2>
+                            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+                                {getErrorMessage(templatesError)}
+                            </p>
+                            <Button
+                                onClick={() => {
+                                    void refetchTemplates()
+                                }}
+                                className="mt-5"
+                            >
+                                Försök igen
+                            </Button>
+                        </div>
+                    ) : templateCount > 0 ? (
+                        <div className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3 sm:gap-4">
+                            {templates?.map((template) => (
+                                <article
+                                    key={template.id}
+                                    className="rounded-2xl border border-border bg-surface p-5"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <span className="rounded-lg bg-accent-light px-3 py-1 text-xs font-semibold text-foreground">
+                                            {template.type === "layer"
+                                                ? "Lager"
+                                                : "Dekoration"}
+                                        </span>
+                                    </div>
+
+                                    <h2 className="mt-3 text-base font-semibold text-foreground">
+                                        {template.name}
+                                    </h2>
+
+                                    <p className="mt-1 min-h-5 text-sm text-muted">
+                                        {template.description ||
+                                            "Ingen beskrivning"}
+                                    </p>
+
+                                    <dl className="mt-4 space-y-2 text-sm text-foreground">
+                                        <div className="flex justify-between gap-3">
+                                            <dt className="text-muted">
+                                                Ingredienser
+                                            </dt>
+                                            <dd className="font-medium">
+                                                {template.ingredients.length}
+                                            </dd>
+                                        </div>
+
+                                        <div className="flex justify-between gap-3">
+                                            <dt className="text-muted">
+                                                Standardmängd
+                                            </dt>
+                                            <dd className="font-medium">
+                                                {template.reference_weight}{" "}
+                                                {template.amount_unit === "pct"
+                                                    ? "%"
+                                                    : "g"}
+                                            </dd>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1">
+                                            <dt className="text-muted">
+                                                Doftfördelning
+                                            </dt>
+                                            <dd className="font-medium">
+                                                {getTemplateFragranceText(
+                                                    template.fragrance_mode,
+                                                    template.fragrance_value,
+                                                )}
+                                            </dd>
+                                        </div>
+                                    </dl>
+
+                                    <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
+                                        Uppdaterad{" "}
+                                        {formatTemplateDate(
+                                            template.updated_at,
+                                        )}
+                                    </p>
+                                </article>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="rounded-2xl border border-border bg-surface px-5 py-12 text-center">
+                            <NotebookPen
+                                size={30}
+                                className="mx-auto text-accent"
+                                aria-hidden="true"
+                            />
+
+                            <h2 className="mt-3 text-lg font-semibold text-foreground">
+                                Inga mallar än
+                            </h2>
+
+                            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+                                Spara lager och dekorationer som mallar för att
+                                enkelt kunna återanvända dem i nya recept.
+                            </p>
+                        </div>
+                    )}
+                </>
             ) : (
                 <>
                     {showingArchived && (
@@ -386,32 +515,34 @@ function RecipesPage() {
                         </div>
                     )}
 
-                    {copiedRecipeId !== null && (
-                        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-success/30 bg-success-bg p-4 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="m-0 text-sm font-medium text-success">
-                                Receptkopian har skapats som ett utkast.
-                            </p>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <Button
-                                    variant="secondary"
-                                    onClick={() =>
-                                        navigate(`/recipes/${copiedRecipeId}`)
-                                    }
-                                >
-                                    Öppna kopian
-                                </Button>
-                                <button
-                                    type="button"
-                                    onClick={() => setCopiedRecipeId(null)}
-                                    className="min-h-11 px-2 text-sm font-semibold text-muted underline underline-offset-2 hover:text-foreground"
-                                >
-                                    Stäng
-                                </button>
-                            </div>
+                    {isLoading ? (
+                        <div
+                            role="status"
+                            className="rounded-2xl border border-border bg-surface px-5 py-12 text-center text-sm text-muted"
+                        >
+                            Hämtar recept...
                         </div>
-                    )}
-
-                    {hasVisibleRecipes ? (
+                    ) : isError ? (
+                        <div
+                            role="alert"
+                            className="rounded-2xl border border-danger/30 bg-surface px-5 py-12 text-center"
+                        >
+                            <h2 className="text-lg font-semibold text-foreground">
+                                Det gick inte att hämta recepten
+                            </h2>
+                            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+                                {getErrorMessage(error)}
+                            </p>
+                            <Button
+                                onClick={() => {
+                                    void refetch()
+                                }}
+                                className="mt-5"
+                            >
+                                Försök igen
+                            </Button>
+                        </div>
+                    ) : hasVisibleRecipes ? (
                         <div className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3 sm:gap-4">
                             {visibleRecipes.map((recipe) => (
                                 <RecipeCard
@@ -523,7 +654,10 @@ function RecipesPage() {
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={!copyName.trim()}
+                                    disabled={
+                                        !copyName.trim() ||
+                                        copyRecipe.isPending
+                                    }
                                 >
                                     Skapa kopia
                                 </Button>

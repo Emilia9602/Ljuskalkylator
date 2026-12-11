@@ -1,5 +1,12 @@
+
 type StatusBadgeProps = {
-    status: "utkast" | "ejTestat" | "godkant"
+    status:
+    | "utkast"
+    | "ejTestat"
+    | "godkant"
+    | "draft"
+    | "untested"
+    | "approved"
     size?: "sm" | "md"
 }
 
@@ -27,7 +34,17 @@ const SIZES = {
 }
 
 function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
-    const config = STATUS_STYLES[status]
+    const statusMap = {
+        draft: "utkast",
+        untested: "ejTestat",
+        approved: "godkant",
+        utkast: "utkast",
+        ejTestat: "ejTestat",
+        godkant: "godkant",
+    } as const
+
+    const normalizedStatus = statusMap[status] ?? "utkast"
+    const config = STATUS_STYLES[normalizedStatus]
 
     return (
         <span

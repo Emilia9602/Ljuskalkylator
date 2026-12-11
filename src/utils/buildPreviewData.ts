@@ -1,7 +1,11 @@
+
 import type { SizesRecipe } from "../types/recipe.types";
 import type { PreviewData } from "../types/preview";
 import type { CalculatedRecipeIngredients } from "./calculations/calculateRecipeIngredients";
-import { calculateSizeWeights } from "./calculations/calculateSizeWeights";
+import {
+    calculateSizeWeights,
+    type SizeWeightContainer,
+} from "./calculations/calculateSizeWeights";
 
 function formatAmount(value: number | null | undefined): string {
     if (
@@ -20,13 +24,17 @@ function formatAmount(value: number | null | undefined): string {
 export function buildPreviewData(
     recipe: SizesRecipe,
     calculatedRecipe: CalculatedRecipeIngredients | null,
+    containers: readonly SizeWeightContainer[],
 ): PreviewData {
     const totalCandles = recipe.sizes.reduce(
         (total, size) => total + (Number(size.quantity) || 0),
         0,
     );
 
-    const calculatedSizeWeights = calculateSizeWeights(recipe);
+    const calculatedSizeWeights = calculateSizeWeights(
+        recipe,
+        containers,
+    );
 
     const calculatedTotalWeight = calculatedSizeWeights
         ? calculatedSizeWeights.reduce(
@@ -74,7 +82,7 @@ export function buildPreviewData(
             {
                 label: "Materialmängder",
                 text: calculatedRecipe ? "Beräknade" : "Ej beräknade",
-                color: calculatedRecipe ? "#6B625A" : "#9B6257",
+                color: "#6B625A",
             },
             {
                 label: "Materialkostnader",

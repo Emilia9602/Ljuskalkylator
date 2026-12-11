@@ -1,3 +1,4 @@
+
 import { useState } from "react"
 import {
     ChevronDown,
@@ -8,7 +9,7 @@ import {
 import Button from "../ui/Button"
 import FormField from "../ui/FormField"
 import ModalAlert, { type ModalAlertData } from "../ui/ModalAlert"
-import { mockMaterials } from "../../data/mockMaterials"
+import useMaterials from "../../hooks/materials/useMaterials"
 import type {
     CandlePart,
     CandleSize,
@@ -18,17 +19,7 @@ import { calculateSuggestedCandleWeight } from "../../utils/calculations/calcula
 import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
 import { calculateSizeWeights } from "../../utils/calculations/calculateSizeWeights"
 import type { RecipeValidationError } from "../../utils/validation/validateRecipe"
-
-// Behållare hämtas från den gemensamma materiallistan
-// och mappas till det format som komponenten använder.
-const mockContainers = mockMaterials
-    .filter((material) => material.type === "container")
-    .map((material) => ({
-        id: material.id,
-        name: material.name,
-        volume: material.container_volume,
-        archived: material.is_archived,
-    }))
+import { Link } from "react-router-dom"
 
 interface SizesSectionProps {
     recipe: SizesRecipe
@@ -65,6 +56,17 @@ function SizesSection({
     validationErrors = [],
     onRecipeChange,
 }: SizesSectionProps) {
+    const { data: materials = [] } = useMaterials()
+
+    const containers = materials
+        .filter((material) => material.type === "container")
+        .map((material) => ({
+            id: material.id,
+            name: material.name,
+            volume: material.container_volume,
+            archived: material.is_archived,
+        }))
+
     const [openSizes, setOpenSizes] = useState<string[]>([
         recipe.sizes[0]?.id,
     ].filter(Boolean))
@@ -79,13 +81,13 @@ function SizesSection({
         )?.text
 
     // Aktiva behållare som kan väljas i receptet
-    const availableContainers = mockContainers.filter(
+    const availableContainers = containers.filter(
         (container) => !container.archived,
     )
 
     const calculatedSizeWeights =
         recipe.calculationMode === "totalMass"
-            ? calculateSizeWeights(recipe)
+            ? calculateSizeWeights(recipe, containers)
             : null
 
     const totalCalculatedWeight = calculatedSizeWeights?.reduce(
@@ -247,12 +249,11 @@ function SizesSection({
         })
     }
 
-    // Sök bland alla behållare så att arkiverade behållare
-    // fortfarande kan visas i redan sparade recept.
+    // Arkiverade behållare visas fortfarande i befintliga recept.
     const getContainer = (containerId: string | null) => {
         if (!containerId) return undefined
 
-        return mockContainers.find(
+        return containers.find(
             (container) => container.id === containerId,
         )
     }
@@ -357,7 +358,7 @@ function SizesSection({
                         aria-pressed={recipe.calculationMode === "perCandle"}
                         className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${recipe.calculationMode === "perCandle"
                             ? "border-accent-soft bg-accent-light"
-                            : "border-border bg-row-hover hover:border-accent-light hover:bg-[#F8F4EC]"
+                            : "border-border bg-row-hover hover:border-accent-light hover:bg-shortcut"
                             }`}
                     >
                         Antal ljus och vikt
@@ -371,7 +372,7 @@ function SizesSection({
                         aria-pressed={recipe.calculationMode === "totalMass"}
                         className={`min-h-11 flex-1 rounded-[9px] border px-5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-6 ${recipe.calculationMode === "totalMass"
                             ? "border-accent-soft bg-accent-light"
-                            : "border-border bg-row-hover hover:border-accent-light hover:bg-[#F8F4EC]"
+                            : "border-border bg-row-hover hover:border-accent-light hover:bg-shortcut"
                             }`}
                     >
                         Total mängd ljusmassa
@@ -508,6 +509,7 @@ function SizesSection({
             <div className="flex flex-col gap-4">
                 {recipe.sizes.map((size, sizeIndex) => {
                     const container = getContainer(size.containerId)
+                    const containerVolume = container?.volume ?? null
                     const isOpen = openSizes.includes(size.id)
                     const weight = getWeight(size)
 
@@ -528,7 +530,11 @@ function SizesSection({
 
                     const suggestedWeight =
                         recipe.calculationMode === "perCandle"
-                            ? calculateSuggestedCandleWeight(size, densities)
+                            ? calculateSuggestedCandleWeight(
+                                size,
+                                densities,
+                                containerVolume,
+                            )
                             : null
 
                     const suggestedWeightText =
@@ -549,6 +555,7 @@ function SizesSection({
                             fillPercentage: "100",
                         },
                         densities,
+                        containerVolume,
                     )
 
                     const actualFillPercentage =
@@ -793,12 +800,12 @@ function SizesSection({
                                                     <span className="text-sm text-danger">
                                                         Volym saknas
                                                     </span>
-                                                    <a
-                                                        href="/material"
+                                                    <Link
+                                                        to="/materials"
                                                         className="text-xs font-semibold text-accent underline underline-offset-2"
                                                     >
                                                         Till materialregistret
-                                                    </a>
+                                                    </Link>
                                                 </>
                                             ) : (
                                                 <span className="text-sm text-muted">
@@ -883,20 +890,6 @@ function SizesSection({
                                             <span>
                                                 Föreslagen vikt: {suggestedWeightText} g per ljus
                                             </span>
-
-                                            <Button
-                                                variant="secondary"
-                                                disabled={suggestedWeight === null}
-                                                onClick={() => {
-                                                    if (suggestedWeight === null) return
-
-                                                    updateSize(size.id, {
-                                                        weightPerCandle: String(suggestedWeight),
-                                                    })
-                                                }}
-                                            >
-                                                Använd förslaget
-                                            </Button>
                                         </div>
                                     ) : (
                                         <div className="flex flex-wrap items-center justify-between gap-2">

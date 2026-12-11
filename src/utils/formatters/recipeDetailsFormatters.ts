@@ -1,3 +1,4 @@
+
 export function formatNumber(value: number, decimals = 1): string {
     return new Intl.NumberFormat("sv-SE", {
         maximumFractionDigits: decimals,
@@ -12,12 +13,26 @@ export function formatMoney(value: number): string {
     }).format(value)} kr`
 }
 
-export function formatDate(value: string): string {
+export function formatDate(value: string | null | undefined): string {
+    if (!value) {
+        return "Datum saknas"
+    }
+
+    const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(value)
+        ? `${value}T12:00:00`
+        : value
+
+    const date = new Date(dateValue)
+
+    if (Number.isNaN(date.getTime())) {
+        return "Datum saknas"
+    }
+
     return new Intl.DateTimeFormat("sv-SE", {
         day: "numeric",
         month: "short",
         year: "numeric",
     })
-        .format(new Date(`${value}T12:00:00`))
+        .format(date)
         .replace(".", "")
 }

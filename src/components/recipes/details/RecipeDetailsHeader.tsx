@@ -1,3 +1,4 @@
+
 import {
     Archive,
     Check,
@@ -68,11 +69,19 @@ function RecipeDetailsHeader({
     onCopy,
     onArchive,
 }: RecipeDetailsHeaderProps) {
-    const formattedDate = new Intl.DateTimeFormat("sv-SE", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-    }).format(new Date(`${updatedAt}T12:00:00`))
+    const dateValue = /^\d{4}-\d{2}-\d{2}$/.test(updatedAt)
+        ? `${updatedAt}T12:00:00`
+        : updatedAt
+
+    const date = new Date(dateValue)
+
+    const formattedDate = Number.isNaN(date.getTime())
+        ? "Datum saknas"
+        : new Intl.DateTimeFormat("sv-SE", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+        }).format(date)
 
     const statusMessage = statusMessages[status]
 

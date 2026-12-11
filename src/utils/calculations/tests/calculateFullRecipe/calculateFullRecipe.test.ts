@@ -1,3 +1,4 @@
+
 import { describe, expect, it } from "vitest";
 import { calculateFullRecipe } from "../../calculateFullRecipe";
 import type {
@@ -5,6 +6,21 @@ import type {
     CandleSize,
     SizesRecipe,
 } from "../../../../types/recipe.types";
+import type { MaterialDensities } from "../../calculatePartWaxWeights";
+import type { SizeWeightContainer } from "../../calculateSizeWeights";
+
+const densities: MaterialDensities = {
+    fragrance: null,
+    dyes: {},
+    waxes: {},
+};
+
+const containers: SizeWeightContainer[] = [
+    {
+        id: "glasburk-120",
+        volume: 120,
+    },
+];
 
 function createPart(
     overrides: Partial<CandlePart> = {},
@@ -74,7 +90,7 @@ describe("grundberäkningar", () => {
     it("beräknar ett recept med en storlek", () => {
         const recipe = createRecipe();
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateFullRecipe(recipe, densities, containers);
 
         expect(result).not.toBeNull();
         expect(result?.sizes).toHaveLength(1);
@@ -99,7 +115,7 @@ describe("grundberäkningar", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateFullRecipe(recipe, densities, containers);
 
         expect(result?.sizes).toHaveLength(2);
         expect(result?.sizes[0].finishedWeightTotal).toBe(500);
@@ -117,7 +133,7 @@ describe("felhantering", () => {
             ],
         });
 
-        expect(calculateFullRecipe(recipe)).toBeNull();
+        expect(calculateFullRecipe(recipe, densities, containers)).toBeNull();
     });
 
     it("returnerar null när beräkningen av ingredienser misslyckas", () => {
@@ -129,7 +145,7 @@ describe("felhantering", () => {
             ],
         });
 
-        expect(calculateFullRecipe(recipe)).toBeNull();
+        expect(calculateFullRecipe(recipe, densities, containers)).toBeNull();
     });
 
     it("returnerar null när receptet saknar storlekar", () => {
@@ -137,7 +153,7 @@ describe("felhantering", () => {
             sizes: [],
         });
 
-        expect(calculateFullRecipe(recipe)).toBeNull();
+        expect(calculateFullRecipe(recipe, densities, containers)).toBeNull();
     });
 
     it("beräknar korrekt vaxmängd per ljus och totalt för olika antal", () => {
@@ -156,7 +172,7 @@ describe("felhantering", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateFullRecipe(recipe, densities, containers);
 
         expect(result).not.toBeNull();
 
