@@ -71,12 +71,11 @@ function PreviewPanel({
                 </span>
                 <span
                     className={`text-right text-sm font-bold tabular-nums ${preview.totalCostIncomplete
-                        ? "text-danger"
-                        : "text-foreground"
+                            ? "text-danger"
+                            : "text-foreground"
                         }`}
                 >
                     {preview.totalCost}
-                    {preview.totalCostIncomplete && " – ofullständig"}
                 </span>
             </div>
 
@@ -86,74 +85,87 @@ function PreviewPanel({
                     Per ljusstorlek
                 </h3>
 
-                {preview.sizes.map((size, index) => (
-                    <div
-                        key={`${size.name}-${index}`}
-                        className="flex flex-col gap-2 rounded-[14px] border border-border bg-background p-3.5"
-                    >
-                        <div>
-                            <p className="font-semibold text-foreground">
-                                {size.name}
-                            </p>
-                            <p className="text-xs text-muted">
-                                {size.meta}
-                            </p>
-                        </div>
+                {preview.sizes.map((size, index) => {
+                    const hasKnownCost =
+                        size.costPer !== "–"
 
-                        <div className="flex flex-col gap-2 text-sm">
-                            <div className="flex items-baseline justify-between gap-3">
-                                <span className="text-muted">
-                                    Kostnad per ljus
-                                </span>
-                                <span
-                                    className={`text-right font-medium tabular-nums ${size.incomplete
-                                        ? "text-danger"
-                                        : "text-foreground"
-                                        }`}
-                                >
-                                    {size.incomplete && "Minst "}
-                                    {size.costPer}
-                                </span>
+                    const hasKnownRemainingAmount =
+                        size.leftPer !== "–" &&
+                        size.leftPer !== "Kan inte beräknas än"
+
+                    return (
+                        <div
+                            key={`${size.name}-${index}`}
+                            className="flex flex-col gap-2 rounded-[14px] border border-border bg-background p-3.5"
+                        >
+                            <div>
+                                <p className="font-semibold text-foreground">
+                                    {size.name}
+                                </p>
+                                <p className="text-xs text-muted">
+                                    {size.meta}
+                                </p>
                             </div>
 
-                            <div className="flex items-baseline justify-between gap-3">
-                                <span className="text-muted">
-                                    Prisförslag
-                                </span>
-                                <span className="text-right font-medium tabular-nums text-foreground">
-                                    {size.suggestion}
-                                </span>
-                            </div>
-
-                            {size.custom && (
+                            <div className="flex flex-col gap-2 text-sm">
                                 <div className="flex items-baseline justify-between gap-3">
                                     <span className="text-muted">
-                                        Eget pris
+                                        Kostnad per ljus
                                     </span>
-                                    <span className="text-right font-semibold tabular-nums text-foreground">
-                                        {size.custom}
+                                    <span
+                                        className={`text-right font-medium tabular-nums ${size.incomplete
+                                                ? "text-danger"
+                                                : "text-foreground"
+                                            }`}
+                                    >
+                                        {size.incomplete &&
+                                            hasKnownCost &&
+                                            "Minst "}
+                                        {size.costPer}
                                     </span>
                                 </div>
-                            )}
 
-                            <div className="flex items-baseline justify-between gap-3">
-                                <span className="text-muted">
-                                    Belopp kvar per ljus
-                                </span>
-                                <span className="text-right font-semibold tabular-nums text-foreground">
-                                    {size.incomplete && "Högst "}
-                                    {size.leftPer}
-                                </span>
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-muted">
+                                        Prisförslag
+                                    </span>
+                                    <span className="text-right font-medium tabular-nums text-foreground">
+                                        {size.suggestion}
+                                    </span>
+                                </div>
+
+                                {size.custom && (
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <span className="text-muted">
+                                            Eget pris
+                                        </span>
+                                        <span className="text-right font-semibold tabular-nums text-foreground">
+                                            {size.custom}
+                                        </span>
+                                    </div>
+                                )}
+
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <span className="text-muted">
+                                        Belopp kvar per ljus
+                                    </span>
+                                    <span className="text-right font-semibold tabular-nums text-foreground">
+                                        {size.incomplete &&
+                                            hasKnownRemainingAmount &&
+                                            "Högst "}
+                                        {size.leftPer}
+                                    </span>
+                                </div>
                             </div>
-                        </div>
 
-                        {size.incomplete && (
-                            <p className="text-xs text-danger">
-                                Baserat på ofullständig materialkostnad.
-                            </p>
-                        )}
-                    </div>
-                ))}
+                            {size.incomplete && (
+                                <p className="text-xs text-danger">
+                                    Baserat på ofullständig materialkostnad.
+                                </p>
+                            )}
+                        </div>
+                    )
+                })}
             </div>
 
             {/* Status */}

@@ -99,7 +99,8 @@ function RecipePartsSection({
                                     </span>
 
                                     <span className="text-[13px] leading-snug text-muted">
-                                        {size.parts.length} delar ·{" "}
+                                        {size.parts.length}{" "}
+                                        {size.parts.length === 1 ? "del" : "delar"} ·{" "}
                                         {size.weightPerCandle === null
                                             ? "–"
                                             : formatNumber(size.weightPerCandle)}
@@ -133,8 +134,8 @@ function RecipePartsSection({
                                             <div className="flex flex-wrap items-center gap-2.5">
                                                 <span
                                                     className={`rounded-full px-[9px] py-[3px] text-xs font-semibold text-status-pending-text ${part.type === "Lager"
-                                                            ? "bg-icon-surface"
-                                                            : "bg-status-pending-bg"
+                                                        ? "bg-icon-surface"
+                                                        : "bg-status-pending-bg"
                                                         }`}
                                                 >
                                                     {part.type}
@@ -174,18 +175,28 @@ function RecipePartsSection({
                                                     Delens kostnad
                                                 </span>
 
-                                                <span className="whitespace-nowrap text-right tabular-nums text-foreground">
-                                                    {part.costPerCandle === null
-                                                        ? "Ej beräknad"
-                                                        : `${formatMoney(part.costPerCandle)} per ljus`}
-                                                    {" · "}
-                                                    <strong>
-                                                        {part.totalCost === null
-                                                            ? "Ej beräknad"
-                                                            : formatMoney(part.totalCost)}
-                                                    </strong>
-                                                    {part.totalCost !== null && " totalt"}
-                                                </span>
+                                                {part.costPerCandle === null ||
+                                                    part.totalCost === null ? (
+                                                    <span className="text-right tabular-nums text-muted">
+                                                        –
+                                                    </span>
+                                                ) : (
+                                                    <span
+                                                        className={`whitespace-nowrap text-right tabular-nums ${part.costIsComplete
+                                                            ? "text-foreground"
+                                                            : "text-[#9B6257]"
+                                                            }`}
+                                                    >
+                                                        {part.costIsComplete ? "" : "Minst "}
+                                                        {formatMoney(part.costPerCandle)} per ljus
+                                                        {" · "}
+                                                        <strong>
+                                                            {part.costIsComplete ? "" : "minst "}
+                                                            {formatMoney(part.totalCost)}
+                                                        </strong>
+                                                        {" totalt"}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     ))}

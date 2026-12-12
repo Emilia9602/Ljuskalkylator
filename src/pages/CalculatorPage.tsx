@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -13,18 +14,20 @@ import IngredientsSection from "../components/calculator/IngredientsSection";
 import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
 import type { CandlePart, SizesRecipe } from "../types/recipe.types";
+import type { Material } from "../types/material.types";
 import { buildPreviewData } from "../utils/buildPreviewData";
 import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe";
+import {
+    calculateCosts,
+    type MaterialCostSource,
+    type RecipeCost,
+} from "../utils/calculations/calculateCosts";
 import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights";
 import type { SizeWeightContainer } from "../utils/calculations/calculateSizeWeights";
 import useMaterials from "../hooks/materials/useMaterials";
 import { useSaveRecipe } from "../hooks/recipes/useRecipeMutations";
-import {
-    getRecipeWithDetails,
-} from "../services/recipe.service";
-import {
-    mapRecipeToSizesRecipe,
-} from "../utils/recipes/mapRecipeToSizesRecipe";
+import { getRecipeWithDetails } from "../services/recipe.service";
+import { mapRecipeToSizesRecipe } from "../utils/recipes/mapRecipeToSizesRecipe";
 import {
     validateRecipe,
     type RecipeValidationError,
@@ -270,28 +273,74 @@ function CalculatorPage() {
         [sizesRecipe, materialDensities, containers],
     );
 
+    // Använd sparade materialsnapshots vid redigering av befintliga recept.
+    // Nya recept använder i stället materialregistret.
+    const materialCostSources = useMemo<MaterialCostSource[]>(
+        () =>
+            isEditMode
+                ? recipeQuery.data?.recipe_material_snapshots ?? []
+                : materials.map((material) => ({
+                    material_id: material.id,
+                    name: material.name,
+                    type: material.type,
+                    price_per_unit: material.price_per_unit,
+                    purchase_price: material.purchase_price,
+                    purchase_quantity: material.purchase_quantity,
+                    purchase_unit: material.purchase_unit,
+                    density: material.density,
+                })),
+        [
+            isEditMode,
+            recipeQuery.data?.recipe_material_snapshots,
+            materials,
+        ],
+    );
+
+    // Gemensam kostnadsberäkning för ingredienser och pris.
+    const recipeCosts = useMemo<RecipeCost | null>(() => {
+        if (!calculatedRecipe) {
+            return null;
+        }
+
+        return calculateCosts(
+            sizesRecipe.sizes,
+            calculatedRecipe.sizes,
+            materialCostSources,
+            sizesRecipe.fragranceMaterialId,
+        );
+    }, [
+        sizesRecipe.sizes,
+        sizesRecipe.fragranceMaterialId,
+        calculatedRecipe,
+        materialCostSources,
+    ]);
+
     useEffect(() => {
         console.group("🕯️ LJUSRECEPT – BERÄKNINGSDEBUG");
 
         console.log("1. Receptets indata:", sizesRecipe);
         console.log("2. Materialens densiteter:", materialDensities);
         console.log("3. Beräkningsresultat:", calculatedRecipe);
+        console.log("4. Kostnadsresultat:", recipeCosts);
 
-        console.log("4. Beräkningsstatus:", {
+        console.log("5. Beräkningsstatus:", {
             antalStorlekar: sizesRecipe.sizes.length,
             harDoft: sizesRecipe.hasFragrance,
             valdDoft: sizesRecipe.fragranceMaterialId,
             lyckadBeräkning: calculatedRecipe !== null,
+            lyckadKostnadsberäkning: recipeCosts !== null,
         });
 
         console.log(
-            "5. Fullständig indata och beräkning:",
+            "6. Fullständig indata och beräkning:",
             JSON.stringify(
                 {
                     recipe: sizesRecipe,
                     densities: materialDensities,
                     containers,
+                    materials: materialCostSources,
                     result: calculatedRecipe,
+                    costs: recipeCosts,
                 },
                 null,
                 2,
@@ -304,6 +353,8 @@ function CalculatorPage() {
         materialDensities,
         containers,
         calculatedRecipe,
+        materialCostSources,
+        recipeCosts,
     ]);
 
     const [selectedSizeId, setSelectedSizeId] = useState(
@@ -402,6 +453,23 @@ function CalculatorPage() {
             validationMaterials,
         ],
     );
+
+    // Kontrollera om ingredienssektionen är komplett.
+    const ingredientValidationResult = useMemo(
+        () =>
+            validateRecipe(
+                recipeName,
+                sizesRecipe,
+                validationMaterials,
+            ),
+        [recipeName, sizesRecipe, validationMaterials],
+    );
+
+    const ingredientsComplete =
+        calculatedRecipe !== null &&
+        !ingredientValidationResult.errors.some(
+            (error) => error.section === 4,
+        );
 
     // Spara receptet som utkast utan fullständig validering.
     const handleSaveDraft = async () => {
@@ -550,6 +618,7 @@ function CalculatorPage() {
         sizesRecipe,
         calculatedRecipe,
         containers,
+        recipeCosts,
     );
 
     const sizesSummary = `${sizesRecipe.sizes.length
@@ -841,11 +910,17 @@ function CalculatorPage() {
                                                     total + size.parts.length,
                                                 0,
                                             )} delar`
-                                            : section.number === 5
-                                                ? wicksSummary
-                                                : section.number === 6
-                                                    ? "Material –"
+                                            : section.number === 4
+                                                ? ingredientsComplete
+                                                    ? "Ingredienser ifyllda"
                                                     : "Ej påbörjad"
+                                                : section.number === 5
+                                                    ? wicksSummary
+                                                    : section.number === 6
+                                                        ? recipeCosts?.costTotal != null
+                                                            ? `${recipeCosts.costTotal.toFixed(2)} kr i materialkostnad`
+                                                            : "Materialkostnad kan inte beräknas"
+                                                        : "Ej påbörjad"
                             }
                             status={
                                 section.number === 1
@@ -859,8 +934,7 @@ function CalculatorPage() {
                                         : section.number === 3
                                             ? sizesRecipe.sizes.every((size) =>
                                                 size.parts.every(
-                                                    (part) =>
-                                                        Number(part.amount) > 0,
+                                                    (part) => Number(part.amount) > 0,
                                                 ),
                                             ) &&
                                                 sizesRecipe.sizes.some(
@@ -868,15 +942,19 @@ function CalculatorPage() {
                                                 )
                                                 ? "done"
                                                 : "neutral"
-                                            : section.number === 5
-                                                ? wickStats.allComplete
+                                            : section.number === 4
+                                                ? ingredientsComplete
                                                     ? "done"
                                                     : "neutral"
-                                                : section.number === 6
-                                                    ? pricingComplete
+                                                : section.number === 5
+                                                    ? wickStats.allComplete
                                                         ? "done"
                                                         : "neutral"
-                                                    : "neutral"
+                                                    : section.number === 6
+                                                        ? pricingComplete
+                                                            ? "done"
+                                                            : "neutral"
+                                                        : "neutral"
                             }
                             errorCount={
                                 hasAttemptedSubmit
@@ -926,6 +1004,7 @@ function CalculatorPage() {
                                 <IngredientsSection
                                     recipe={sizesRecipe}
                                     calculatedRecipe={calculatedRecipe}
+                                    recipeCosts={recipeCosts}
                                     densities={materialDensities}
                                     containers={containers}
                                     onRecipeChange={handleSizesRecipeChange}
@@ -944,7 +1023,11 @@ function CalculatorPage() {
                                     recipe={sizesRecipe}
                                     onRecipeChange={handleSizesRecipeChange}
                                     calculatedRecipe={calculatedRecipe}
-                                    isEditMode={false}
+                                    materials={materials as Material[]}
+                                    materialSnapshots={
+                                        recipeQuery.data?.recipe_material_snapshots ?? []
+                                    }
+                                    isEditMode={isEditMode}
                                 />
                             )}
                         </SectionCard>

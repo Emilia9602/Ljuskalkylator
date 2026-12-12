@@ -1,9 +1,10 @@
+
 import RecipeDetailsSection from "./RecipeDetailsSection"
 import RecipeInfoItem from "./RecipeInfoItem"
 import RecipeInnerCard from "./RecipeInnerCard"
 import type {
     RecipeDetailsData,
-    RecipeSize,
+    RecipePartsSize,
     RecipeStatus,
 } from "../../../types/recipe-details.types"
 import {
@@ -13,7 +14,7 @@ import {
 
 type RecipeInformationSectionProps = {
     recipe: RecipeDetailsData
-    sizes: RecipeSize[]
+    sizes: RecipePartsSize[]
     status: RecipeStatus
     isOpen: boolean
     onToggle: () => void

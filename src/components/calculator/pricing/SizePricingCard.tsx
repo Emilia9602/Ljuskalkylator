@@ -1,28 +1,75 @@
+
 import type {
     CandlePricing,
     CandleSize,
     CustomPriceBasis,
     PricingMethod,
 } from "../../../types/recipe.types";
+import type { SizeCost } from "../../../utils/calculations/calculateCosts";
+import { calculatePricing } from "../../../utils/calculations/calculatePricing";
 import FormField from "../../ui/FormField";
 import SegmentedControl from "../../ui/SegmentedControl";
 
 interface SizePricingCardProps {
     size: CandleSize;
+    sizeCost?: SizeCost | null;
     onPricingChange: (pricing: CandlePricing) => void;
     showErrors?: boolean;
 }
 
 interface PricingDisplayResult {
     costPerText: string;
+    hasKnownCost: boolean;
     suggestionText: string;
     incomplete: boolean;
     leftPerText: string;
     leftTotalText: string;
+    customPriceText: string;
+    leftIsNegative: boolean;
+}
+
+function formatCurrency(value: number): string {
+    return new Intl.NumberFormat("sv-SE", {
+        style: "currency",
+        currency: "SEK",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value);
+}
+
+function formatPercentage(value: number): string {
+    return new Intl.NumberFormat("sv-SE", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    }).format(value);
+}
+
+function formatPricePair(
+    inclVat: number | null,
+    exclVat: number | null,
+): string {
+    if (inclVat !== null && exclVat !== null) {
+        return `${formatCurrency(inclVat)} inkl. · ${formatCurrency(exclVat)} exkl. moms`;
+    }
+
+    if (exclVat !== null) {
+        return `${formatCurrency(exclVat)} exkl. moms`;
+    }
+
+    if (inclVat !== null) {
+        return `${formatCurrency(inclVat)} inkl. moms`;
+    }
+
+    return "Kan inte beräknas än";
+}
+
+function parseInputNumber(value: string): number {
+    return Number(value.replace(",", "."));
 }
 
 function SizePricingCard({
     size,
+    sizeCost = null,
     onPricingChange,
     showErrors = false,
 }: SizePricingCardProps) {
@@ -53,20 +100,88 @@ function SizePricingCard({
 
     const isMarkup = pricing.method === "markup";
 
-    // Resultatvärden fylls med riktiga beräkningar senare.
+    const pricingResult = sizeCost
+        ? calculatePricing(pricing, sizeCost)
+        : null;
+
     const result: PricingDisplayResult = {
         costPerText: "–",
+        hasKnownCost: false,
         suggestionText: "Kan inte beräknas än",
         incomplete: false,
         leftPerText: "Kan inte beräknas än",
         leftTotalText: "–",
+        customPriceText: "Kan inte beräknas än",
+        leftIsNegative: false,
     };
 
+    if (sizeCost && pricingResult) {
+        const isComplete = pricingResult.status === "complete";
+
+        result.hasKnownCost =
+            isComplete ||
+            sizeCost.materials.some(
+                (material) => material.costPerCandle !== null,
+            );
+
+        result.incomplete = !isComplete && result.hasKnownCost;
+
+        if (isComplete) {
+            result.costPerText =
+                pricingResult.costPerCandle !== null
+                    ? formatCurrency(pricingResult.costPerCandle)
+                    : "–";
+        } else if (result.hasKnownCost) {
+            result.costPerText =
+                formatCurrency(sizeCost.knownCostPerCandle);
+        }
+
+        result.suggestionText = formatPricePair(
+            pricingResult.recommendedPriceInclVat,
+            pricingResult.recommendedPriceExclVat,
+        );
+
+        if (pricingResult.usesCustomPrice) {
+            result.customPriceText = formatPricePair(
+                pricingResult.sellingPriceInclVat,
+                pricingResult.sellingPriceExclVat,
+            );
+        }
+
+        if (pricingResult.remainingAmount !== null) {
+            const amount = pricingResult.remainingAmount;
+            const percentage = pricingResult.remainingPercentage;
+
+            result.leftPerText =
+                percentage !== null
+                    ? `${formatCurrency(amount)} (${formatPercentage(percentage)} %)`
+                    : formatCurrency(amount);
+
+            result.leftIsNegative = amount < 0;
+
+            result.leftTotalText =
+                `${formatCurrency(amount * sizeCost.quantity)} för ${sizeCost.quantity} ljus`;
+        } else if (pricingResult.knownRemainingAmount !== null) {
+            const amount = pricingResult.knownRemainingAmount;
+            const percentage = pricingResult.knownRemainingPercentage;
+
+            result.leftPerText =
+                percentage !== null
+                    ? `Högst ${formatCurrency(amount)} (högst ${formatPercentage(percentage)} %)`
+                    : `Högst ${formatCurrency(amount)}`;
+
+            result.leftIsNegative = amount < 0;
+
+            result.leftTotalText =
+                `Högst ${formatCurrency(amount * sizeCost.quantity)} för ${sizeCost.quantity} ljus`;
+        }
+    }
+
     const methodValue = isMarkup ? pricing.markup : pricing.margin;
-    const methodNumber = Number(methodValue);
-    const vatNumber = Number(pricing.vat);
+    const methodNumber = parseInputNumber(methodValue);
+    const vatNumber = parseInputNumber(pricing.vat);
     const customPrice = pricing.customPrice.trim();
-    const customPriceNumber = Number(customPrice);
+    const customPriceNumber = parseInputNumber(customPrice);
 
     const methodError =
         showErrors &&
@@ -95,7 +210,8 @@ function SizePricingCard({
     const customPriceError =
         showErrors &&
             customPrice !== "" &&
-            (!Number.isFinite(customPriceNumber) || customPriceNumber <= 0)
+            (!Number.isFinite(customPriceNumber) ||
+                customPriceNumber <= 0)
             ? "Ange ett pris större än 0, eller lämna fältet tomt."
             : "";
 
@@ -103,7 +219,7 @@ function SizePricingCard({
         "mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-accent";
 
     const fieldClassName =
-        "flex min-h-11 items-center overflow-hidden rounded-xl border bg-background focus-within:border-accent";
+        "flex min-h-11 items-center overflow-hidden rounded-xl border border-border bg-background focus-within:border-accent";
 
     const inputClassName =
         "w-full min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm text-foreground outline-none max-sm:text-[15px]";
@@ -112,18 +228,24 @@ function SizePricingCard({
         "whitespace-nowrap px-3 text-[13px] text-muted";
 
     const errorClassName =
-        "mt-1.5 text-xs font-semibold text-danger";
+        "mt-1.5 text-[13px] font-semibold text-danger";
+
+    const leftValueClassName =
+        `max-w-[45%] text-right text-sm font-semibold tabular-nums ${result.leftIsNegative ? "text-danger" : "text-foreground"
+        }`;
 
     return (
-        <div className="flex flex-col gap-2.5 rounded-[14px] border border-[#EADBC2] bg-surface p-3.5">
+        <div className="flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-[#EADBC2] bg-surface p-3.5">
             {/* Rubrik */}
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h3 className="text-sm font-semibold text-foreground">
                     {size.name}
                 </h3>
 
                 <span className="text-xs text-muted">
-                    Material {result.costPerText} per ljus
+                    Material{" "}
+                    {result.incomplete && "minst "}
+                    {result.costPerText} per ljus
                 </span>
             </div>
 
@@ -153,9 +275,7 @@ function SizePricingCard({
                     className="gap-0"
                 >
                     <div
-                        className={`${fieldClassName} ${methodError
-                                ? "border-danger"
-                                : "border-border"
+                        className={`${fieldClassName} ${methodError ? "border-danger" : ""
                             }`}
                     >
                         <input
@@ -193,9 +313,7 @@ function SizePricingCard({
                     className="gap-0"
                 >
                     <div
-                        className={`${fieldClassName} ${vatError
-                                ? "border-danger"
-                                : "border-border"
+                        className={`${fieldClassName} ${vatError ? "border-danger" : ""
                             }`}
                     >
                         <input
@@ -230,12 +348,10 @@ function SizePricingCard({
                 labelClassName={labelClassName}
                 className="gap-0"
             >
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="min-w-[140px] flex-[1_1_140px]">
                         <div
-                            className={`${fieldClassName} ${customPriceError
-                                    ? "border-danger"
-                                    : "border-border"
+                            className={`${fieldClassName} ${customPriceError ? "border-danger" : ""
                                 }`}
                         >
                             <input
@@ -256,15 +372,9 @@ function SizePricingCard({
 
                             <span className={unitClassName}>kr/st</span>
                         </div>
-
-                        {customPriceError && (
-                            <p className={errorClassName}>
-                                {customPriceError}
-                            </p>
-                        )}
                     </div>
 
-                    <div className="flex min-h-11 items-center sm:shrink-0">
+                    <div className="flex min-h-11 shrink-0 items-center">
                         <SegmentedControl
                             value={pricing.customBasis}
                             onChange={(value) =>
@@ -275,22 +385,28 @@ function SizePricingCard({
                         />
                     </div>
                 </div>
+
+                {customPriceError && (
+                    <p className={errorClassName}>
+                        {customPriceError}
+                    </p>
+                )}
             </FormField>
 
             {/* Prisresultat */}
             <div className="flex flex-col gap-2 border-t border-[#EADBC2] pt-2.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm text-foreground">
+                <div className="flex items-baseline justify-between gap-3">
+                    <span className="max-w-[55%] text-sm text-foreground">
                         Prisförslag
                     </span>
 
-                    <span className="text-sm font-semibold text-foreground">
+                    <span className="max-w-[45%] text-right text-sm font-semibold tabular-nums text-foreground">
                         {result.suggestionText}
                     </span>
                 </div>
 
-                {customPrice !== "" && (
-                    <div className="-mx-1 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px] bg-status-draft-bg px-2.5 py-2">
+                {pricingResult?.usesCustomPrice && (
+                    <div className="-mx-1 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px] bg-[#F1E8DA] px-2.5 py-2">
                         <span className="text-sm font-semibold text-foreground">
                             Eget pris{" "}
                             <span className="text-xs font-normal text-muted">
@@ -298,8 +414,8 @@ function SizePricingCard({
                             </span>
                         </span>
 
-                        <span className="text-sm font-semibold text-foreground">
-                            Kan inte beräknas än
+                        <span className="text-right text-sm font-semibold tabular-nums text-foreground">
+                            {result.customPriceText}
                         </span>
                     </div>
                 )}
@@ -311,21 +427,26 @@ function SizePricingCard({
                 )}
 
                 <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm text-foreground">
+                    <span className="max-w-[55%] text-sm font-bold text-foreground">
                         Belopp kvar efter materialkostnad, per ljus
                     </span>
 
-                    <span className="shrink-0 text-sm font-semibold text-foreground">
+                    <span className={leftValueClassName}>
                         {result.leftPerText}
                     </span>
                 </div>
 
                 <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm text-foreground">
+                    <span className="max-w-[55%] text-sm text-foreground">
                         För hela storleken
                     </span>
 
-                    <span className="shrink-0 text-sm font-semibold text-foreground">
+                    <span
+                        className={`max-w-[45%] text-right text-sm font-semibold tabular-nums ${result.leftIsNegative
+                            ? "text-danger"
+                            : "text-foreground"
+                            }`}
+                    >
                         {result.leftTotalText}
                     </span>
                 </div>

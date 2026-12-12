@@ -1,5 +1,8 @@
+
 import { Info } from "lucide-react"
-import type { RecipeSize } from "../../../types/recipe-details.types"
+import type { CandleSize } from "../../../types/recipe.types"
+import type { SizeCost } from "../../../utils/calculations/calculateCosts"
+import { calculatePricing } from "../../../utils/calculations/calculatePricing"
 import {
     formatMoney,
     formatNumber,
@@ -7,18 +10,20 @@ import {
 import RecipeDetailsSection from "./RecipeDetailsSection"
 
 type RecipePricingSectionProps = {
-    sizes: RecipeSize[]
+    sizes: CandleSize[]
+    sizeCosts: SizeCost[]
     isOpen: boolean
     onToggle: () => void
 }
 
 function RecipePricingSection({
     sizes,
+    sizeCosts,
     isOpen,
     onToggle,
 }: RecipePricingSectionProps) {
     const customPriceCount = sizes.filter(
-        (size) => size.pricing.customPrice !== null,
+        (size) => size.pricing.customPrice.trim() !== "",
     ).length
 
     const summary =
@@ -42,45 +47,65 @@ function RecipePricingSection({
                 receptet.
             </p>
 
-            {/* Ett kort per storlek */}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3.5">
                 {sizes.map((size) => {
-                    const { pricing } = size
-
-                    const totalMaterialCost = Object.values(size.costs).reduce(
-                        (total, cost) => total + cost,
-                        0,
+                    const sizeCost = sizeCosts.find(
+                        (item) => item.sizeId === size.id,
                     )
 
-                    const materialCostPerCandle =
-                        size.quantity > 0
-                            ? totalMaterialCost / size.quantity
-                            : 0
+                    if (!sizeCost) {
+                        return (
+                            <div
+                                key={size.id}
+                                className="flex flex-col gap-2 rounded-2xl border border-border-soft bg-background p-4"
+                            >
+                                <h3 className="m-0 text-base font-semibold text-foreground">
+                                    {size.name}
+                                </h3>
 
-                    const hasCustomPrice = pricing.customPrice !== null
+                                <p className="m-0 text-sm text-muted">
+                                    Kostnadsunderlaget kunde inte hämtas för
+                                    den här storleken.
+                                </p>
+                            </div>
+                        )
+                    }
 
-                    const sellingPriceIncVat = hasCustomPrice
-                        ? pricing.customPriceIncludesVat
-                            ? pricing.customPrice!
-                            : pricing.customPrice! * (1 + pricing.vat / 100)
-                        : pricing.suggestedPriceIncVat
+                    const calculation = calculatePricing(
+                        size.pricing,
+                        sizeCost,
+                    )
 
-                    const sellingPriceExVat = hasCustomPrice
-                        ? pricing.customPriceIncludesVat
-                            ? pricing.customPrice! / (1 + pricing.vat / 100)
-                            : pricing.customPrice!
-                        : pricing.suggestedPriceExVat
+                    const hasCustomPrice =
+                        size.pricing.customPrice.trim() !== ""
 
-                    const remainingPerCandle =
-                        sellingPriceExVat - materialCostPerCandle
+                    const hasCompleteCost = sizeCost.status === "complete"
 
-                    const remainingTotal =
-                        remainingPerCandle * size.quantity
+                    const materialCostPerCandle = hasCompleteCost
+                        ? sizeCost.costPerCandle
+                        : sizeCost.knownCostPerCandle
 
-                    const remainingPercentage =
-                        sellingPriceExVat > 0
-                            ? (remainingPerCandle / sellingPriceExVat) * 100
-                            : 0
+                    const hasSellingPrice =
+                        calculation.sellingPriceExclVat !== null &&
+                        calculation.sellingPriceInclVat !== null
+
+                    const hasRemainingAmount =
+                        calculation.remainingAmount !== null &&
+                        calculation.remainingPercentage !== null
+
+                    const hasKnownRemainingAmount =
+                        calculation.knownRemainingAmount !== null &&
+                        calculation.knownRemainingPercentage !== null
+
+                    const methodLabel =
+                        size.pricing.method === "markup"
+                            ? "Påslag"
+                            : "Marginal"
+
+                    const methodValue =
+                        size.pricing.method === "markup"
+                            ? size.pricing.markup
+                            : size.pricing.margin
 
                     return (
                         <div
@@ -94,9 +119,11 @@ function RecipePricingSection({
                                 </h3>
 
                                 <span className="text-[13px] text-muted">
-                                    {size.quantity} ljus ·{" "}
-                                    {formatMoney(materialCostPerCandle)}/ljus i
-                                    material
+                                    {formatNumber(Number(size.quantity), 0)}{" "}
+                                    ljus ·{" "}
+                                    {materialCostPerCandle === null
+                                        ? "Kostnad saknas"
+                                        : `${hasCompleteCost ? "" : "Minst "}${formatMoney(materialCostPerCandle)}/ljus i material`}
                                 </span>
                             </div>
 
@@ -104,16 +131,16 @@ function RecipePricingSection({
                             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-row-border pb-3">
                                 <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                                     <span className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
-                                        {pricing.method}
+                                        {methodLabel}
                                     </span>
 
                                     <span className="text-sm font-semibold tabular-nums text-foreground">
-                                        {formatNumber(pricing.markup)} %
+                                        {formatNumber(Number(methodValue))} %
                                     </span>
                                 </div>
 
                                 <span className="text-sm text-muted">
-                                    Moms {formatNumber(pricing.vat)} %
+                                    Moms {formatNumber(Number(size.pricing.vat))} %
                                 </span>
                             </div>
 
@@ -123,25 +150,39 @@ function RecipePricingSection({
                                     Rekommenderat pris
                                 </p>
 
-                                <div className="mt-3 flex items-baseline justify-between gap-3">
-                                    <span className="text-sm text-muted">
-                                        Exklusive moms
-                                    </span>
+                                {calculation.recommendedPriceExclVat !== null &&
+                                    calculation.recommendedPriceInclVat !== null ? (
+                                    <>
+                                        <div className="mt-3 flex items-baseline justify-between gap-3">
+                                            <span className="text-sm text-muted">
+                                                Exklusive moms
+                                            </span>
 
-                                    <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
-                                        {formatMoney(pricing.suggestedPriceExVat)}
-                                    </span>
-                                </div>
+                                            <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-foreground">
+                                                {formatMoney(
+                                                    calculation.recommendedPriceExclVat,
+                                                )}
+                                            </span>
+                                        </div>
 
-                                <div className="mt-2 flex items-baseline justify-between gap-3">
-                                    <span className="text-sm text-muted">
-                                        Inklusive moms
-                                    </span>
+                                        <div className="mt-2 flex items-baseline justify-between gap-3">
+                                            <span className="text-sm text-muted">
+                                                Inklusive moms
+                                            </span>
 
-                                    <span className="whitespace-nowrap text-lg font-bold tabular-nums text-accent">
-                                        {formatMoney(pricing.suggestedPriceIncVat)}
-                                    </span>
-                                </div>
+                                            <span className="whitespace-nowrap text-lg font-bold tabular-nums text-accent">
+                                                {formatMoney(
+                                                    calculation.recommendedPriceInclVat,
+                                                )}
+                                            </span>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <p className="mt-3 text-sm text-muted">
+                                        Prisförslaget kan inte beräknas med
+                                        nuvarande inställningar.
+                                    </p>
+                                )}
                             </div>
 
                             {/* Eget pris */}
@@ -152,20 +193,37 @@ function RecipePricingSection({
                                             Eget försäljningspris
                                         </p>
 
-                                        <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-status-pending-text">
-                                            Används
-                                        </span>
+                                        {calculation.usesCustomPrice && (
+                                            <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-status-pending-text">
+                                                Används
+                                            </span>
+                                        )}
                                     </div>
 
-                                    <p className="mt-1.5 text-lg font-bold tabular-nums text-foreground">
-                                        {formatMoney(pricing.customPrice!)}
-                                    </p>
+                                    {hasSellingPrice ? (
+                                        <>
+                                            <p className="mt-1.5 text-lg font-bold tabular-nums text-foreground">
+                                                {formatMoney(
+                                                    size.pricing.customBasis ===
+                                                        "inclVat"
+                                                        ? calculation.sellingPriceInclVat!
+                                                        : calculation.sellingPriceExclVat!,
+                                                )}
+                                            </p>
 
-                                    <p className="mt-0.5 text-xs text-muted">
-                                        {pricing.customPriceIncludesVat
-                                            ? `Inklusive moms (${formatMoney(sellingPriceExVat)} exklusive)`
-                                            : `Exklusive moms (${formatMoney(sellingPriceIncVat)} inklusive)`}
-                                    </p>
+                                            <p className="mt-0.5 text-xs text-muted">
+                                                {size.pricing.customBasis ===
+                                                    "inclVat"
+                                                    ? `Inklusive moms (${formatMoney(calculation.sellingPriceExclVat!)} exklusive)`
+                                                    : `Exklusive moms (${formatMoney(calculation.sellingPriceInclVat!)} inklusive)`}
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <p className="mt-1.5 text-sm text-danger">
+                                            Det egna priset är ogiltigt och
+                                            kan inte användas.
+                                        </p>
+                                    )}
                                 </div>
                             ) : (
                                 <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
@@ -185,36 +243,85 @@ function RecipePricingSection({
                                     Belopp kvar efter materialkostnad
                                 </p>
 
-                                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <span className="text-sm text-muted">
-                                        Per ljus
-                                    </span>
+                                {hasRemainingAmount ? (
+                                    <>
+                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                            <span className="text-sm text-muted">
+                                                Per ljus
+                                            </span>
 
-                                    <span
-                                        className={`text-right text-sm font-bold tabular-nums ${remainingPerCandle < 0
-                                            ? "text-danger"
-                                            : "text-foreground"
-                                            }`}
-                                    >
-                                        {formatMoney(remainingPerCandle)} (
-                                        {formatNumber(remainingPercentage)} %)
-                                    </span>
-                                </div>
+                                            <span
+                                                className={`text-right text-sm font-bold tabular-nums ${calculation.remainingAmount! < 0
+                                                        ? "text-danger"
+                                                        : "text-foreground"
+                                                    }`}
+                                            >
+                                                {formatMoney(
+                                                    calculation.remainingAmount!,
+                                                )}{" "}
+                                                (
+                                                {formatNumber(
+                                                    calculation.remainingPercentage!,
+                                                )}{" "}
+                                                %)
+                                            </span>
+                                        </div>
 
-                                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                    <span className="text-sm text-muted">
-                                        För hela storleken ({size.quantity} ljus)
-                                    </span>
+                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                            <span className="text-sm text-muted">
+                                                För hela storleken (
+                                                {formatNumber(
+                                                    Number(size.quantity),
+                                                    0,
+                                                )}{" "}
+                                                ljus)
+                                            </span>
 
-                                    <span
-                                        className={`whitespace-nowrap text-sm font-bold tabular-nums ${remainingTotal < 0
-                                            ? "text-danger"
-                                            : "text-foreground"
-                                            }`}
-                                    >
-                                        {formatMoney(remainingTotal)}
-                                    </span>
-                                </div>
+                                            <span
+                                                className={`whitespace-nowrap text-sm font-bold tabular-nums ${calculation.remainingAmount! < 0
+                                                        ? "text-danger"
+                                                        : "text-foreground"
+                                                    }`}
+                                            >
+                                                {formatMoney(
+                                                    calculation.remainingAmount! *
+                                                    sizeCost.quantity,
+                                                )}
+                                            </span>
+                                        </div>
+                                    </>
+                                ) : hasKnownRemainingAmount ? (
+                                    <>
+                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                            <span className="text-sm text-muted">
+                                                Per ljus
+                                            </span>
+
+                                            <span className="text-right text-sm font-bold tabular-nums text-foreground">
+                                                Högst{" "}
+                                                {formatMoney(
+                                                    calculation.knownRemainingAmount!,
+                                                )}{" "}
+                                                (
+                                                {formatNumber(
+                                                    calculation.knownRemainingPercentage!,
+                                                )}{" "}
+                                                %)
+                                            </span>
+                                        </div>
+
+                                        <p className="m-0 text-xs leading-relaxed text-muted">
+                                            Det verkliga beloppet kan vara
+                                            lägre eftersom vissa
+                                            materialkostnader saknas.
+                                        </p>
+                                    </>
+                                ) : (
+                                    <p className="m-0 text-sm text-muted">
+                                        Beloppet kan inte beräknas med
+                                        nuvarande pris- och kostnadsuppgifter.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     )
@@ -233,9 +340,10 @@ function RecipePricingSection({
                     <strong className="font-semibold">
                         Detta är inte nettovinst.
                     </strong>{" "}
-                    ”Belopp kvar efter materialkostnad” räknas på pris
-                    exklusive moms minus materialkostnad, och visas i kronor
-                    och procent. Arbetstid och andra omkostnader ingår inte.
+                    ”Belopp kvar efter materialkostnad” räknas på
+                    försäljningspriset exklusive moms minus materialkostnaden.
+                    Vid ofullständiga materialkostnader visas ett högsta
+                    möjligt belopp. Arbetstid och andra omkostnader ingår inte.
                 </p>
             </div>
         </RecipeDetailsSection>
