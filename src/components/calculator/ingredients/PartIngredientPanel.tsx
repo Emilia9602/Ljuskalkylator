@@ -1,12 +1,14 @@
 import { ChevronDown } from "lucide-react";
 import type { CandlePart, FragranceMode } from "../../../types/recipe.types";
 import type { CalculatedPartWeight } from "../../../utils/calculations/calculatePartWaxWeights";
+import type { PartCost } from "../../../utils/calculations/calculateCosts";
 import WaxRows from "./WaxRows";
 import DyeRows from "./DyeRows";
 
 interface PartIngredientPanelProps {
     part: CandlePart;
     calculatedPart: CalculatedPartWeight | null;
+    partCost: PartCost | null;
     hasFragrance: boolean;
     isOpen: boolean;
     onToggle: (isOpen: boolean) => void;
@@ -27,9 +29,42 @@ function formatAmount(value: number | null | undefined): string {
     });
 }
 
+function formatCost(value: number): string {
+    return new Intl.NumberFormat("sv-SE", {
+        style: "currency",
+        currency: "SEK",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value);
+}
+
+function getPartCostDisplay(partCost: PartCost | null): string {
+    if (!partCost) return "–";
+
+    if (
+        partCost.status === "complete" &&
+        partCost.costPerCandle !== null
+    ) {
+        return formatCost(partCost.costPerCandle);
+    }
+
+    const knownCost = partCost.materials.reduce(
+        (total, material) =>
+            total + (material.costPerCandle ?? 0),
+        0,
+    );
+
+    if (knownCost > 0) {
+        return `Minst ${formatCost(knownCost)}`;
+    }
+
+    return "Ofullständig";
+}
+
 function PartIngredientPanel({
     part,
     calculatedPart,
+    partCost,
     hasFragrance,
     isOpen,
     onToggle,
@@ -206,7 +241,9 @@ function PartIngredientPanel({
 
                             <div className="flex justify-between gap-3 border-t border-border pt-2 font-semibold text-foreground">
                                 <span>Materialkostnad</span>
-                                <span className="text-accent">– kr</span>
+                                <span className="text-accent">
+                                    {getPartCostDisplay(partCost)}
+                                </span>
                             </div>
                         </div>
                     </section>

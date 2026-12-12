@@ -1,7 +1,7 @@
-
 import FragranceBlock from "./ingredients/FragranceBlock"
 import PartIngredientPanel from "./ingredients/PartIngredientPanel"
 import CandleSizeSelector from "./shared/CandleSizeSelector"
+import SizeIngredientSummary from "./pricing/SizeIngredientSummary"
 import Button from "../ui/Button"
 import type {
     CandlePart,
@@ -11,11 +11,13 @@ import type {
 import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
 import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
 import type { SizeWeightContainer } from "../../utils/calculations/calculateSizeWeights"
+import type { RecipeCost } from "../../utils/calculations/calculateCosts"
 import { calculateSuggestedCandleWeight } from "../../utils/calculations/calculateSuggestedCandleWeight"
 
 interface IngredientsSectionProps {
     recipe: SizesRecipe
     calculatedRecipe: CalculatedRecipeIngredients | null
+    recipeCosts: RecipeCost | null
     densities: MaterialDensities
     containers: readonly SizeWeightContainer[]
     onRecipeChange: (recipe: SizesRecipe) => void
@@ -30,6 +32,7 @@ interface IngredientsSectionProps {
 function IngredientsSection({
     recipe,
     calculatedRecipe,
+    recipeCosts,
     densities,
     containers,
     onRecipeChange,
@@ -43,6 +46,10 @@ function IngredientsSection({
     )
 
     const calculatedSize = calculatedRecipe?.sizes.find(
+        (size) => size.sizeId === selectedSizeId,
+    )
+
+    const selectedSizeCosts = recipeCosts?.sizes.find(
         (size) => size.sizeId === selectedSizeId,
     )
 
@@ -102,17 +109,6 @@ function IngredientsSection({
             </p>
         )
     }
-
-    const totalParts = recipe.sizes.reduce(
-        (total, size) => total + size.parts.length,
-        0,
-    )
-
-    const fragranceName = recipe.hasFragrance
-        ? recipe.fragranceMaterialId
-            ? "Doftolja vald"
-            : "Ingen doftolja vald"
-        : "Doftfritt"
 
     const selectedContainer = containers.find(
         (container) => container.id === selectedSize.containerId,
@@ -227,11 +223,17 @@ function IngredientsSection({
                                     (result) => result.partId === part.id,
                                 ) ?? null
 
+                            const partCost =
+                                selectedSizeCosts?.parts.find(
+                                    (result) => result.partId === part.id,
+                                ) ?? null
+
                             return (
                                 <PartIngredientPanel
                                     key={part.id}
                                     part={part}
                                     calculatedPart={calculatedPart}
+                                    partCost={partCost}
                                     hasFragrance={recipe.hasFragrance}
                                     isOpen={isOpen}
                                     onToggle={(nextOpen) =>
@@ -260,59 +262,15 @@ function IngredientsSection({
                         </p>
                     </div>
                 )}
+
+                {/* Sammanfattning för vald storlek */}
+                <SizeIngredientSummary
+                    size={selectedSize}
+                    calculatedSize={calculatedSize ?? null}
+                    sizeCost={selectedSizeCosts ?? null}
+                    hasFragrance={recipe.hasFragrance}
+                />
             </section>
-
-            {/* Sammanfattning */}
-            <div className="rounded-xl border border-border bg-background p-4">
-                <h3 className="text-sm font-semibold text-foreground">
-                    Sammanfattning
-                </h3>
-
-                <div className="mt-3 flex flex-col gap-2 text-sm">
-                    <div className="flex justify-between gap-3">
-                        <span className="text-muted">
-                            Doftinställning
-                        </span>
-                        <span className="text-right font-semibold text-foreground">
-                            {fragranceName}
-                        </span>
-                    </div>
-
-                    <div className="flex justify-between gap-3">
-                        <span className="text-muted">
-                            Antal delar i receptet
-                        </span>
-                        <span className="font-semibold text-foreground">
-                            {totalParts}
-                        </span>
-                    </div>
-
-                    <div className="flex justify-between gap-3">
-                        <span className="text-muted">
-                            Vald storlek
-                        </span>
-                        <span className="font-semibold text-foreground">
-                            {selectedSize.name}
-                        </span>
-                    </div>
-
-                    <div className="mt-2 border-t border-border pt-3">
-                        <div className="flex justify-between gap-3">
-                            <span className="font-semibold text-foreground">
-                                Beräknad total mängd
-                            </span>
-                            <span className="font-semibold text-accent">
-                                –
-                            </span>
-                        </div>
-                    </div>
-                </div>
-
-                <p className="mt-3 text-xs leading-relaxed text-muted">
-                    Beräknade mängder och materialkostnader visas när
-                    beräkningsfunktionerna byggs i kommande moment.
-                </p>
-            </div>
         </div>
     )
 }

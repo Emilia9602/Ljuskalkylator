@@ -1,4 +1,3 @@
-
 import type { SizesRecipe } from "../../types/recipe.types";
 
 export interface CalculatedSizeWeight {

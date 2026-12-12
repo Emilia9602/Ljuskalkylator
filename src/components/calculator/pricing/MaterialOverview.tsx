@@ -10,10 +10,16 @@ import type {
     CalculatedIngredientSummary,
 } from "../../../utils/calculations/calculateCandleSizeIngredients";
 import type { MaterialGroupKey } from "../../../utils/collectMaterials";
+import type {
+    MaterialCostSource,
+    RecipeCost,
+} from "../../../utils/calculations/calculateCosts";
 
 interface MaterialOverviewProps {
     recipe: SizesRecipe;
     calculatedRecipe: CalculatedRecipeIngredients | null;
+    materials: MaterialCostSource[];
+    recipeCosts: RecipeCost | null;
 }
 
 interface DisplayAmount {
@@ -35,6 +41,45 @@ function formatAmount(value: number | null | undefined): string {
     return value.toLocaleString("sv-SE", {
         maximumFractionDigits: 2,
     });
+}
+
+function formatCurrency(value: number): string {
+    return `${new Intl.NumberFormat("sv-SE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value)}\u00A0kr`;
+}
+
+function getMaterialCostDisplay(
+    recipeCosts: RecipeCost | null,
+    materialId: string,
+): string {
+    if (!recipeCosts) return "–";
+
+    const materialCosts = recipeCosts.sizes.flatMap((size) =>
+        size.materials.filter(
+            (material) => material.materialId === materialId,
+        ),
+    );
+
+    if (materialCosts.length === 0) return "–";
+
+    const knownCost = materialCosts.reduce(
+        (total, material) => total + (material.costTotal ?? 0),
+        0,
+    );
+
+    const isComplete = materialCosts.every(
+        (material) => material.status === "complete",
+    );
+
+    if (isComplete) {
+        return formatCurrency(knownCost);
+    }
+
+    return knownCost > 0
+        ? `Minst ${formatCurrency(knownCost)}`
+        : "Ofullständig";
 }
 
 function isMaterialUsedInSize(
@@ -280,10 +325,12 @@ function AmountValue({ amount }: { amount: DisplayAmount }) {
 function MaterialOverview({
     recipe,
     calculatedRecipe,
+    materials,
+    recipeCosts,
 }: MaterialOverviewProps) {
     const materialGroups = useMemo(
-        () => collectMaterials(recipe),
-        [recipe],
+        () => collectMaterials(recipe, materials),
+        [recipe, materials],
     );
 
     const hasMaterials = materialGroups.some(
@@ -333,6 +380,12 @@ function MaterialOverview({
                                 </div>
 
                                 {group.materials.map((material) => {
+                                    const materialCostDisplay =
+                                        getMaterialCostDisplay(
+                                            recipeCosts,
+                                            material.materialId,
+                                        );
+
                                     const sizeRows: SizeRow[] = recipe.sizes
                                         .filter((size) =>
                                             isMaterialUsedInSize(
@@ -486,7 +539,7 @@ function MaterialOverview({
                                                     </span>
 
                                                     <span className="text-right text-[13px] font-semibold leading-5 text-foreground tabular-nums">
-                                                        –
+                                                        {materialCostDisplay}
                                                     </span>
                                                 </div>
                                             </div>
@@ -495,7 +548,10 @@ function MaterialOverview({
                                             <div className="hidden min-w-0 md:block">
                                                 <p
                                                     className="text-sm font-semibold leading-5 text-foreground"
-                                                    style={{ gridColumn: 1, gridRow: 1 }}
+                                                    style={{
+                                                        gridColumn: 1,
+                                                        gridRow: 1,
+                                                    }}
                                                 >
                                                     {material.name}
                                                 </p>
@@ -505,7 +561,10 @@ function MaterialOverview({
                                             <div className="hidden md:contents">
                                                 <span
                                                     className="text-xs leading-5 text-muted"
-                                                    style={{ gridColumn: 1, gridRow: 2 }}
+                                                    style={{
+                                                        gridColumn: 1,
+                                                        gridRow: 2,
+                                                    }}
                                                 >
                                                     Används i
                                                 </span>
@@ -563,7 +622,7 @@ function MaterialOverview({
                                                                                 gridRow,
                                                                             }}
                                                                         >
-                                                                            –
+                                                                            {materialCostDisplay}
                                                                         </span>
                                                                     </>
                                                                 )}
@@ -610,7 +669,7 @@ function MaterialOverview({
                                                                 gridRow: 3,
                                                             }}
                                                         >
-                                                            –
+                                                            {materialCostDisplay}
                                                         </span>
                                                     </>
                                                 )}

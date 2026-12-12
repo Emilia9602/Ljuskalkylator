@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 import type { Material } from "../../types/material.types";
 import { calculatePartFinishedWeights } from "../calculations/calculatePartFinishedWeights";

@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -13,19 +12,15 @@ import RecipePricingSection from "../components/recipes/details/RecipePricingSec
 import RecipeDetailsModals from "../components/recipes/details/RecipeDetailsModals"
 import RecipeDetailsBanner from "../components/recipes/details/RecipeDetailsBanner"
 import StatBox from "../components/recipes/details/StatBox"
-import { mockRecipeSizes, COST_CATEGORIES } from "../data/mockRecipeDetails"
 import type {
     ModalType,
     RecipeDetailsData,
     RecipePartsIngredient,
     RecipePartsSize,
+    RecipeSize,
     RecipeSizeSummary,
     RecipeStatus,
 } from "../types/recipe-details.types"
-import type {
-    PriceChange,
-    SuggestedPriceChange,
-} from "../components/recipes/details/RecipeDetailsModals"
 import type {
     CandlePart,
     CandleSize,
@@ -37,7 +32,16 @@ import {
 } from "../utils/formatters/recipeDetailsFormatters"
 import { getRecipeWithDetails } from "../services/recipe.service"
 import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe"
-import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights"
+import {
+    calculateCosts,
+} from "../utils/calculations/calculateCosts"
+import type {
+    MaterialCostSource,
+} from "../utils/calculations/calculateCosts"
+import type {
+    MaterialDensities,
+} from "../utils/calculations/calculatePartWaxWeights"
+import useMaterials from "../hooks/materials/useMaterials"
 import {
     useArchiveRecipe,
     useCopyRecipe,
@@ -60,10 +64,16 @@ const statusMap: Record<string, RecipeStatus> = {
     approved: "godkant",
 }
 
-function toNumberString(value: number | null | undefined): string {
-    return typeof value === "number" && Number.isFinite(value)
-        ? String(value)
-        : ""
+function toNumberString(
+    value: number | string | null | undefined,
+): string {
+    if (value === null || value === undefined || value === "") {
+        return ""
+    }
+
+    const number = Number(value)
+
+    return Number.isFinite(number) ? String(number) : ""
 }
 
 function getDensity(
@@ -86,7 +96,7 @@ function getDensity(
 }
 
 function mapRecipeToCalculationInput(
-    data: NonNullable<Awaited<ReturnType<typeof getRecipeWithDetails>>>
+    data: NonNullable<Awaited<ReturnType<typeof getRecipeWithDetails>>>,
 ): SizesRecipe {
     const sizes: CandleSize[] = data.recipe_sizes.map((size) => {
         const parts: CandlePart[] = size.recipe_parts.map((part) => ({
@@ -94,9 +104,10 @@ function mapRecipeToCalculationInput(
             name: part.name,
             type: part.type === "decoration" ? "decoration" : "layer",
             amount: toNumberString(part.amount),
-            unit: part.amount_unit === "pct" || part.amount_unit === "g"
-                ? part.amount_unit
-                : "g",
+            unit:
+                part.amount_unit === "pct" || part.amount_unit === "g"
+                    ? part.amount_unit
+                    : "g",
             sourceTemplateId: part.template_id,
             sourceTemplateName: part.template_name,
             fragranceValue: toNumberString(part.fragrance_value),
@@ -125,6 +136,14 @@ function mapRecipeToCalculationInput(
             })),
         }))
 
+        const wicks = size.recipe_size_materials
+            .filter((item) => item.material?.type === "wick")
+            .map((item) => ({
+                id: item.id,
+                materialId: item.material_id,
+                quantity: toNumberString(item.quantity),
+            }))
+
         return {
             id: size.id,
             name: size.name,
@@ -138,14 +157,20 @@ function mapRecipeToCalculationInput(
                     : String(size.manual_weight_total_mode),
             fragrancePercentage: toNumberString(size.fragrance_percentage),
             parts,
-            wicks: [],
+            wicks,
             pricing: {
-                method: "markup",
-                markup: "50",
-                margin: "30",
-                vat: "25",
-                customPrice: "",
-                customBasis: "inclVat",
+                method:
+                    size.pricing_method === "margin"
+                        ? "margin"
+                        : "markup",
+                markup: toNumberString(size.markup),
+                margin: toNumberString(size.margin),
+                vat: toNumberString(size.vat),
+                customPrice: toNumberString(size.custom_price),
+                customBasis:
+                    size.custom_basis === "exclVat"
+                        ? "exclVat"
+                        : "inclVat",
             },
         }
     })
@@ -165,6 +190,7 @@ function mapRecipeToCalculationInput(
 function RecipeDetailsPage() {
     const navigate = useNavigate()
     const { id } = useParams()
+
     const copyRecipe = useCopyRecipe()
     const updateRecipe = useUpdateRecipe()
     const archiveRecipe = useArchiveRecipe()
@@ -184,6 +210,27 @@ function RecipeDetailsPage() {
         enabled: hasValidRecipeId,
     })
 
+    // Hämta materialregistret för aktuella priser och densiteter.
+    const {
+        data: currentMaterials = [],
+        isLoading: isLoadingMaterials,
+    } = useMaterials()
+
+    // Utkast använder aktuella materialpriser. Ej testat och Godkänt
+    // använder priserna som sparades med receptet.
+    const isDraft = recipeQuery.data?.status === "draft"
+
+    const currentMaterialsById = useMemo(
+        () =>
+            new Map(
+                currentMaterials.map((material) => [
+                    String(material.id),
+                    material,
+                ]),
+            ),
+        [currentMaterials],
+    )
+
     // Omvandla receptets grunduppgifter till detaljsidans format.
     const recipe = useMemo<RecipeDetailsData | null>(() => {
         const data = recipeQuery.data
@@ -195,10 +242,13 @@ function RecipeDetailsPage() {
                 snapshot.material_id === data.fragrance_material_id,
         )
 
-        const latestSnapshot = [...data.recipe_material_snapshots]
-            .sort((a, b) =>
-                b.created_at.localeCompare(a.created_at),
-            )[0]
+        const currentFragrance = data.fragrance_material_id
+            ? currentMaterialsById.get(data.fragrance_material_id)
+            : undefined
+
+        const latestSnapshot = [...data.recipe_material_snapshots].sort(
+            (a, b) => b.created_at.localeCompare(a.created_at),
+        )[0]
 
         const candleCount = data.recipe_sizes.reduce(
             (total, size) => total + (size.quantity ?? 0),
@@ -212,16 +262,16 @@ function RecipeDetailsPage() {
             updatedAt: data.updated_at,
             candleCount,
             fragranceName: data.has_fragrance
-                ? fragranceSnapshot?.name ?? ""
+                ? fragranceSnapshot?.name ?? currentFragrance?.name ?? ""
                 : "",
             fragranceAmount: 0,
             notes: data.notes ?? "",
             materialPricesSavedAt:
                 latestSnapshot?.created_at ?? data.updated_at,
         }
-    }, [recipeQuery.data])
+    }, [recipeQuery.data, currentMaterialsById])
 
-    // Förbered receptet för de befintliga beräkningsfunktionerna.
+    // Förbered receptet för beräkningsfunktionerna.
     const calculationInput = useMemo(() => {
         const data = recipeQuery.data
 
@@ -242,8 +292,8 @@ function RecipeDetailsPage() {
             }
         }
 
-        const snapshots = data.recipe_material_snapshots
-
+        // Utkast använder aktuella densiteter från materialregistret.
+        const snapshots = isDraft ? [] : data.recipe_material_snapshots
         const waxes: Record<string, number | null> = {}
         const dyes: Record<string, number | null> = {}
 
@@ -272,12 +322,18 @@ function RecipeDetailsPage() {
                 snapshot.material_id === data.fragrance_material_id,
         )
 
+        const currentFragrance = data.fragrance_material_id
+            ? currentMaterialsById.get(data.fragrance_material_id)
+            : undefined
+
         return {
-            fragrance: fragranceSnapshot?.density ?? null,
+            fragrance: fragranceSnapshot
+                ? fragranceSnapshot.density
+                : currentFragrance?.density ?? null,
             dyes,
             waxes,
         }
-    }, [recipeQuery.data])
+    }, [recipeQuery.data, isDraft, currentMaterialsById])
 
     // Hämta riktiga behållarvolymer till viktberäkningen.
     const containers = useMemo(() => {
@@ -297,7 +353,7 @@ function RecipeDetailsPage() {
             )
     }, [recipeQuery.data])
 
-    // Beräkna hela receptet med befintliga beräkningsfunktioner.
+    // Beräkna hela receptets ingrediensmängder.
     const calculatedRecipe = useMemo(() => {
         if (!calculationInput) return null
 
@@ -308,15 +364,66 @@ function RecipeDetailsPage() {
         )
     }, [calculationInput, materialDensities, containers])
 
-    // Omvandla riktiga storlekar från Supabase till detaljsidans format.
+    // Samla materialpriserna. Aktuella priser från materialregistret
+    // används som grund. För Ej testat och Godkänt ersätts de av
+    // priserna som sparades med receptet.
+    const materialSources = useMemo<MaterialCostSource[]>(() => {
+        const data = recipeQuery.data
+
+        if (!data) return []
+
+        const sources = new Map<string, MaterialCostSource>()
+
+        for (const material of currentMaterials) {
+            sources.set(String(material.id), {
+                material_id: String(material.id),
+                name: material.name,
+                type: material.type,
+                price_per_unit: null,
+                purchase_price: material.purchase_price,
+                purchase_quantity: material.purchase_quantity,
+                purchase_unit: material.purchase_unit,
+                density: material.density,
+            })
+        }
+
+        if (!isDraft) {
+            for (const snapshot of data.recipe_material_snapshots) {
+                sources.set(snapshot.material_id, {
+                    material_id: snapshot.material_id,
+                    name: snapshot.name,
+                    type: snapshot.type,
+                    price_per_unit: snapshot.price_per_unit,
+                    purchase_price: snapshot.purchase_price,
+                    purchase_quantity: snapshot.purchase_quantity,
+                    purchase_unit: snapshot.purchase_unit,
+                    density: snapshot.density,
+                })
+            }
+        }
+
+        return Array.from(sources.values())
+    }, [recipeQuery.data, currentMaterials, isDraft])
+
+    // Beräkna materialkostnaderna utifrån receptets sparade priser.
+    const calculatedCosts = useMemo(() => {
+        if (!calculationInput || !calculatedRecipe) return null
+
+        return calculateCosts(
+            calculationInput.sizes,
+            calculatedRecipe.sizes,
+            materialSources,
+            calculationInput.fragranceMaterialId,
+        )
+    }, [calculationInput, calculatedRecipe, materialSources])
+
+    // Omvandla riktiga storlekar från Supabase till detaljvyns format.
     const recipeSizes = useMemo<RecipeSizeSummary[]>(() => {
         const databaseSizes = recipeQuery.data?.recipe_sizes ?? []
 
         return databaseSizes.map((size) => {
             const wicks = size.recipe_size_materials
-                .filter(
-                    (item) => item.material?.type === "wick",
-                )
+                .filter((item) => item.material?.type === "wick")
                 .filter(
                     (item) =>
                         typeof item.quantity === "number" &&
@@ -342,9 +449,7 @@ function RecipeDetailsPage() {
                 fillPercentage: size.fill_percentage,
                 fragrancePercentage: size.fragrance_percentage,
                 weightPerCandle: size.weight_per_candle,
-                wicks: wicks.length > 0
-                    ? wicks.join(", ")
-                    : "Ej angiven",
+                wicks: wicks.length > 0 ? wicks.join(", ") : "Ej angiven",
             }
         })
     }, [recipeQuery.data])
@@ -360,10 +465,36 @@ function RecipeDetailsPage() {
                 (item) => item.sizeId === size.id,
             )
 
+            // Storlekens beräknade kostnader.
+            const sizeCost = calculatedCosts?.sizes.find(
+                (item) => item.sizeId === size.id,
+            )
+
             const parts = size.recipe_parts.map((part) => {
                 const calculatedPart = calculatedSize?.parts.find(
                     (item) => item.partId === part.id,
                 )
+
+                // Delens beräknade kostnader.
+                const partCost = sizeCost?.parts.find(
+                    (item) => item.partId === part.id,
+                )
+
+                // Hämta en ingrediens kostnad från delens kostnader.
+                const getIngredientCost = (materialId: string | null) => {
+                    const materialCost = materialId
+                        ? partCost?.materials.find(
+                            (item) => item.materialId === materialId,
+                        )
+                        : undefined
+
+                    return {
+                        cost: materialCost?.costTotal ?? null,
+                        costMissingReason: materialCost
+                            ? materialCost.missingReason
+                            : "Kostnaden kan inte beräknas.",
+                    }
+                }
 
                 const ingredients: RecipePartsIngredient[] = []
 
@@ -374,27 +505,21 @@ function RecipeDetailsPage() {
                     )
 
                     const amount = calculatedWax?.amount ?? null
-                    const density = materialDensities.waxes?.[
-                        wax.wax_material_id
-                    ] ?? null
 
                     ingredients.push({
                         id: wax.id,
                         name: wax.material?.name ?? "Okänt vax",
                         comment: "",
+                        kind: "wax",
                         amountPerCandle: amount,
                         totalAmount:
                             amount !== null
                                 ? amount * (size.quantity ?? 0)
                                 : null,
-                        totalMl:
-                            amount !== null &&
-                                density !== null &&
-                                density > 0
-                                ? (amount / density) *
-                                (size.quantity ?? 0)
-                                : null,
-                        cost: null,
+                        // Vax visas bara i gram.
+                        mlPerCandle: null,
+                        totalMl: null,
+                        ...getIngredientCost(wax.wax_material_id),
                     })
                 }
 
@@ -405,27 +530,32 @@ function RecipeDetailsPage() {
                     )
 
                     const amount = calculatedDye?.weight ?? null
-                    const density = materialDensities.dyes[
-                        dye.dye_material_id
-                    ] ?? null
+                    const density =
+                        materialDensities.dyes[dye.dye_material_id] ?? null
+
+                    // Volym per ljus: beräknad volym, annars vikt / densitet.
+                    const dyeMlPerCandle =
+                        calculatedDye?.volume ??
+                        (amount !== null && density !== null && density > 0
+                            ? amount / density
+                            : null)
 
                     ingredients.push({
                         id: dye.id,
                         name: dye.material?.name ?? "Okänt färgämne",
                         comment: "",
+                        kind: "dye",
                         amountPerCandle: amount,
                         totalAmount:
                             amount !== null
                                 ? amount * (size.quantity ?? 0)
                                 : null,
+                        mlPerCandle: dyeMlPerCandle,
                         totalMl:
-                            amount !== null &&
-                                density !== null &&
-                                density > 0
-                                ? (amount / density) *
-                                (size.quantity ?? 0)
+                            dyeMlPerCandle !== null
+                                ? dyeMlPerCandle * (size.quantity ?? 0)
                                 : null,
-                        cost: null,
+                        ...getIngredientCost(dye.dye_material_id),
                     })
                 }
 
@@ -435,15 +565,20 @@ function RecipeDetailsPage() {
                     data.fragrance_material_id &&
                     calculatedPart
                 ) {
-                    const fragranceWeight =
-                        calculatedPart.fragranceWeight
+                    const fragranceWeight = calculatedPart.fragranceWeight
 
                     if (
                         typeof fragranceWeight === "number" &&
                         fragranceWeight > 0
                     ) {
-                        const fragranceDensity =
-                            materialDensities.fragrance
+                        const fragranceDensity = materialDensities.fragrance
+
+                        // Volym per ljus: beräknad volym, annars vikt / densitet.
+                        const fragranceMlPerCandle =
+                            calculatedPart.fragranceVolume ??
+                            (fragranceDensity !== null && fragranceDensity > 0
+                                ? fragranceWeight / fragranceDensity
+                                : null)
 
                         ingredients.push({
                             id: `fragrance-${part.id}`,
@@ -452,21 +587,22 @@ function RecipeDetailsPage() {
                                     (snapshot) =>
                                         snapshot.material_id ===
                                         data.fragrance_material_id,
-                                )?.name ?? "Doftolja",
+                                )?.name ??
+                                currentMaterialsById.get(
+                                    data.fragrance_material_id,
+                                )?.name ??
+                                "Doftolja",
                             comment: "",
+                            kind: "fragrance",
                             amountPerCandle: fragranceWeight,
                             totalAmount:
                                 fragranceWeight * (size.quantity ?? 0),
+                            mlPerCandle: fragranceMlPerCandle,
                             totalMl:
-                                calculatedPart.fragranceVolume !== null
-                                    ? calculatedPart.fragranceVolume *
-                                    (size.quantity ?? 0)
-                                    : fragranceDensity !== null &&
-                                        fragranceDensity > 0
-                                        ? (fragranceWeight / fragranceDensity) *
-                                        (size.quantity ?? 0)
-                                        : null,
-                            cost: null,
+                                fragranceMlPerCandle !== null
+                                    ? fragranceMlPerCandle * (size.quantity ?? 0)
+                                    : null,
+                            ...getIngredientCost(data.fragrance_material_id),
                         })
                     }
                 }
@@ -476,8 +612,8 @@ function RecipeDetailsPage() {
                     name: part.name,
                     type:
                         part.type === "decoration"
-                            ? "Dekoration" as const
-                            : "Lager" as const,
+                            ? ("Dekoration" as const)
+                            : ("Lager" as const),
                     weightPerCandle:
                         calculatedPart?.finishedWeight ?? null,
                     percentageOfCandle:
@@ -489,8 +625,19 @@ function RecipeDetailsPage() {
                             100
                             : null,
                     sourceTemplateName: part.template_name,
-                    costPerCandle: null,
-                    totalCost: null,
+                    costPerCandle: partCost
+                        ? partCost.materials.reduce(
+                            (total, item) => total + (item.costPerCandle ?? 0),
+                            0,
+                        )
+                        : null,
+                    totalCost: partCost
+                        ? partCost.materials.reduce(
+                            (total, item) => total + (item.costTotal ?? 0),
+                            0,
+                        )
+                        : null,
+                    costIsComplete: partCost?.status === "complete",
                     ingredients,
                 }
             })
@@ -508,26 +655,125 @@ function RecipeDetailsPage() {
                 fragrancePercentage: size.fragrance_percentage,
                 weightPerCandle:
                     calculatedSize?.finishedWeightPerCandle ?? null,
-                wicks: recipeSizes.find(
-                    (item) => item.id === size.id,
-                )?.wicks ?? "Ej angiven",
+                wicks:
+                    recipeSizes.find((item) => item.id === size.id)?.wicks ??
+                    "Ej angiven",
                 parts,
             }
         })
     }, [
         recipeQuery.data,
         calculatedRecipe,
+        calculatedCosts,
         materialDensities,
         recipeSizes,
+        currentMaterialsById,
     ])
 
-    // Mockdata används fortfarande för kostnader och prissättning.
-    const sizes = mockRecipeSizes
+    // Skapa kostnadssektionens storlekar med verkliga kostnader.
+    const costSizes = useMemo<RecipeSize[]>(() => {
+        const data = recipeQuery.data
+
+        if (!data || !calculatedCosts || !calculationInput) return []
+
+        return calculatedCosts.sizes.flatMap((sizeCost) => {
+            const databaseSize = data.recipe_sizes.find(
+                (size) => size.id === sizeCost.sizeId,
+            )
+
+            const calculationSize = calculationInput.sizes.find(
+                (size) => size.id === sizeCost.sizeId,
+            )
+
+            if (!databaseSize || !calculationSize) return []
+
+            // Summera den kända kostnaden för en materialkategori och
+            // markera om något material i kategorin saknar kostnad.
+            const getCategoryCost = (types: string[]) => {
+                const matchingMaterials = sizeCost.materials.filter(
+                    (material) => types.includes(material.materialType),
+                )
+
+                return {
+                    amount: matchingMaterials.reduce(
+                        (total, material) => total + (material.costTotal ?? 0),
+                        0,
+                    ),
+                    isIncomplete: matchingMaterials.some(
+                        (material) =>
+                            material.status === "incomplete" ||
+                            material.costTotal === null,
+                    ),
+                }
+            }
+
+            const waxCost = getCategoryCost(["wax"])
+            const fragranceCost = getCategoryCost(["fragrance"])
+            const dyeCost = getCategoryCost(["dye"])
+            const wickCost = getCategoryCost(["wick"])
+            const containerCost = getCategoryCost(["container"])
+
+            const pricing = calculationSize.pricing
+
+            return [
+                {
+                    id: databaseSize.id,
+                    name: databaseSize.name,
+                    quantity: databaseSize.quantity ?? 0,
+                    container: databaseSize.container?.name ?? "Ej angiven",
+                    volume:
+                        typeof databaseSize.container?.container_volume ===
+                            "number"
+                            ? `${formatNumber(databaseSize.container.container_volume, 0)} ml`
+                            : "Volym saknas",
+                    fillPercentage: databaseSize.fill_percentage ?? 0,
+                    fragrancePercentage:
+                        databaseSize.fragrance_percentage ?? 0,
+                    weightPerCandle: databaseSize.weight_per_candle ?? 0,
+                    wicks:
+                        recipeSizes.find(
+                            (item) => item.id === databaseSize.id,
+                        )?.wicks ?? "Ej angiven",
+                    parts: [],
+                    costs: {
+                        wax: waxCost.amount,
+                        fragrance: fragranceCost.amount,
+                        dyes: dyeCost.amount,
+                        wicks: wickCost.amount,
+                        containers: containerCost.amount,
+                    },
+                    costsIncomplete: {
+                        wax: waxCost.isIncomplete,
+                        fragrance: fragranceCost.isIncomplete,
+                        dyes: dyeCost.isIncomplete,
+                        wicks: wickCost.isIncomplete,
+                        containers: containerCost.isIncomplete,
+                    },
+                    pricing: {
+                        method:
+                            pricing.method === "margin"
+                                ? ("Marginal" as const)
+                                : ("Påslag" as const),
+                        markup: Number(pricing.markup),
+                        vat: Number(pricing.vat),
+                        suggestedPriceExVat: Number.NaN,
+                        suggestedPriceIncVat: Number.NaN,
+                        customPrice:
+                            pricing.customPrice.trim() === ""
+                                ? null
+                                : Number(pricing.customPrice),
+                        customPriceIncludesVat:
+                            pricing.customBasis === "inclVat",
+                    },
+                },
+            ]
+        })
+    }, [recipeQuery.data, calculatedCosts, calculationInput, recipeSizes])
 
     // Sidans tillstånd.
     const [status, setStatus] = useState<RecipeStatus>("utkast")
     const [isArchived, setIsArchived] = useState(false)
-    const [isCopy, setIsCopy] = useState(false)
+    const [isCopy] = useState(false)
 
     // Sektioner.
     const [openSections, setOpenSections] = useState<string[]>([])
@@ -551,9 +797,7 @@ function RecipeDetailsPage() {
 
         const updateSections = () => {
             setOpenSections(
-                mediaQuery.matches
-                    ? SECTION_IDS
-                    : ["recipe-info"],
+                mediaQuery.matches ? SECTION_IDS : ["recipe-info"],
             )
         }
 
@@ -577,33 +821,17 @@ function RecipeDetailsPage() {
                 Number.isFinite(size.quantity),
         )
 
-    const hasMockSizes = sizes.length > 0
-
-    const hasCompleteCosts = sizes.every((size) =>
-        Object.values(size.costs).every(
-            (cost) => Number.isFinite(cost),
-        ),
-    )
+    const hasCostSizes = costSizes.length > 0
+    const hasCompleteCosts = calculatedCosts?.status === "complete"
+    const totalMaterialCost = calculatedCosts?.knownCostTotal ?? null
 
     const totalWeight = hasValidWeight
         ? recipeSizes.reduce(
             (total, size) =>
-                total +
-                (size.weightPerCandle ?? 0) * size.quantity,
+                total + (size.weightPerCandle ?? 0) * size.quantity,
             0,
         )
         : null
-
-    const totalMaterialCost = sizes.reduce(
-        (total, size) =>
-            total +
-            Object.values(size.costs).reduce(
-                (sizeTotal, cost) =>
-                    sizeTotal + (Number.isFinite(cost) ? cost : 0),
-                0,
-            ),
-        0,
-    )
 
     const allOpen = SECTION_IDS.every((section) =>
         openSections.includes(section),
@@ -715,46 +943,19 @@ function RecipeDetailsPage() {
         closeModal()
     }
 
-    // Prisförändringar för prototypens uppdateringsmodal.
-    const priceChanges: PriceChange[] = COST_CATEGORIES.map((category) => {
-        const oldPrice = sizes.reduce(
-            (total, size) => total + size.costs[category.key],
-            0,
-        )
-
-        return {
-            key: category.key,
-            label: category.label,
-            oldPrice,
-            newPrice: oldPrice * 1.05,
-        }
-    })
-
-    const suggestedPriceChanges: SuggestedPriceChange[] = sizes.map(
-        (size) => ({
-            sizeName: size.name,
-            oldPrice: size.pricing.suggestedPriceIncVat,
-            newPrice: size.pricing.suggestedPriceIncVat * 1.05,
-        }),
-    )
-
     // Visa laddnings- och felmeddelanden.
     if (!hasValidRecipeId) {
         return (
             <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-8">
-                <p className="text-sm text-muted">
-                    Ogiltigt recept-ID.
-                </p>
+                <p className="text-sm text-muted">Ogiltigt recept-ID.</p>
             </main>
         )
     }
 
-    if (recipeQuery.isLoading) {
+    if (recipeQuery.isLoading || isLoadingMaterials) {
         return (
             <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-8">
-                <p className="text-sm text-muted">
-                    Hämtar recept...
-                </p>
+                <p className="text-sm text-muted">Hämtar recept...</p>
             </main>
         )
     }
@@ -763,8 +964,8 @@ function RecipeDetailsPage() {
         return (
             <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-8">
                 <p className="text-sm text-muted">
-                    Det gick inte att hämta receptet. Kontrollera att
-                    receptet finns och försök igen.
+                    Det gick inte att hämta receptet. Kontrollera att receptet
+                    finns och försök igen.
                 </p>
 
                 <button
@@ -838,7 +1039,11 @@ function RecipeDetailsPage() {
 
                     <StatBox
                         label="Ljusstorlekar"
-                        value={hasSizes ? formatNumber(recipeSizes.length, 0) : "–"}
+                        value={
+                            hasSizes
+                                ? formatNumber(recipeSizes.length, 0)
+                                : "–"
+                        }
                         tone={hasSizes ? "default" : "muted"}
                     />
 
@@ -855,12 +1060,12 @@ function RecipeDetailsPage() {
                     <StatBox
                         label="Materialkostnad"
                         value={
-                            !hasMockSizes
+                            !hasCostSizes || totalMaterialCost === null
                                 ? "–"
                                 : `${hasCompleteCosts ? "" : "Minst "}${formatMoney(totalMaterialCost)}`
                         }
                         tone={
-                            !hasMockSizes
+                            !hasCostSizes
                                 ? "muted"
                                 : hasCompleteCosts
                                     ? "default"
@@ -882,7 +1087,7 @@ function RecipeDetailsPage() {
             <div className="flex flex-col gap-5">
                 <RecipeInformationSection
                     recipe={recipe}
-                    sizes={sizes}
+                    sizes={recipePartSizes}
                     status={status}
                     isOpen={openSections.includes("recipe-info")}
                     onToggle={() => toggleSection("recipe-info")}
@@ -901,17 +1106,17 @@ function RecipeDetailsPage() {
                 />
 
                 <RecipeCostsSection
-                    sizes={sizes}
+                    sizes={costSizes}
                     materialPricesSavedAt={recipe.materialPricesSavedAt}
-                    isArchived={isArchived}
+                    usesCurrentPrices={isDraft}
                     isCopy={isCopy}
                     isOpen={openSections.includes("recipe-costs")}
                     onToggle={() => toggleSection("recipe-costs")}
-                    onUpdatePrices={() => setModalType("prices")}
                 />
 
                 <RecipePricingSection
-                    sizes={sizes}
+                    sizes={calculationInput?.sizes ?? []}
+                    sizeCosts={calculatedCosts?.sizes ?? []}
                     isOpen={openSections.includes("recipe-pricing")}
                     onToggle={() => toggleSection("recipe-pricing")}
                 />
@@ -923,15 +1128,12 @@ function RecipeDetailsPage() {
                 recipeName={recipe.name}
                 copyName={copyName}
                 onCopyNameChange={setCopyName}
-                priceChanges={priceChanges}
-                suggestedPriceChanges={suggestedPriceChanges}
                 onClose={closeModal}
                 onApprove={handleApprove}
                 onArchive={handleArchive}
                 onRestore={handleRestore}
                 onDelete={handleDelete}
                 onCopy={handleCopy}
-                onUpdatePrices={handleUpdatePrices}
             />
         </main>
     )

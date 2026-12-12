@@ -1,5 +1,5 @@
 import type { SizesRecipe } from "../types/recipe.types";
-import { mockMaterials } from "../data/mockMaterials";
+import type { MaterialCostSource } from "./calculations/calculateCosts";
 
 export type MaterialGroupKey =
     | "wax"
@@ -22,6 +22,7 @@ export interface CollectedMaterialGroup {
 
 export function collectMaterials(
     recipe: SizesRecipe,
+    materials: MaterialCostSource[],
 ): CollectedMaterialGroup[] {
     const groups: CollectedMaterialGroup[] = [
         { key: "wax", title: "Vax", materials: [] },
@@ -37,9 +38,9 @@ export function collectMaterials(
     ) {
         if (!materialId) return undefined;
 
-        return mockMaterials.find(
+        return materials.find(
             (material) =>
-                material.id === materialId &&
+                material.material_id === materialId &&
                 material.type === type,
         );
     }

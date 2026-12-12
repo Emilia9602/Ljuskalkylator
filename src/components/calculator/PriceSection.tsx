@@ -1,3 +1,5 @@
+
+import { useEffect, useMemo } from "react";
 import MaterialOverview from "./pricing/MaterialOverview";
 import SizeCostCards from "./pricing/SizeCostCards";
 import SizePricingCard from "./pricing/SizePricingCard";
@@ -5,12 +7,19 @@ import type {
     CandlePricing,
     SizesRecipe,
 } from "../../types/recipe.types";
+import type { Material } from "../../types/material.types";
 import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients";
+import {
+    calculateCosts,
+    type MaterialCostSource,
+} from "../../utils/calculations/calculateCosts";
 
 interface PriceSectionProps {
     recipe: SizesRecipe;
     onRecipeChange: (recipe: SizesRecipe) => void;
     calculatedRecipe: CalculatedRecipeIngredients | null;
+    materials: Material[];
+    materialSnapshots?: MaterialCostSource[];
     isEditMode?: boolean;
 }
 
@@ -18,6 +27,8 @@ function PriceSection({
     recipe,
     onRecipeChange,
     calculatedRecipe,
+    materials,
+    materialSnapshots = [],
     isEditMode = false,
 }: PriceSectionProps) {
     const updateSizePricing = (
@@ -33,6 +44,159 @@ function PriceSection({
             ),
         });
     };
+
+    const materialCostSources = useMemo<MaterialCostSource[]>(
+        () => {
+            if (!isEditMode) {
+                return materials.map((material) => ({
+                    material_id: material.id,
+                    name: material.name,
+                    type: material.type,
+                    price_per_unit: material.price_per_unit,
+                    purchase_price: material.purchase_price,
+                    purchase_quantity: material.purchase_quantity,
+                    purchase_unit: material.purchase_unit,
+                    density: material.density,
+                }));
+            }
+
+            const snapshotIds = new Set(
+                materialSnapshots.map(
+                    (material) => material.material_id,
+                ),
+            );
+
+            const missingMaterials = materials
+                .filter(
+                    (material) => !snapshotIds.has(material.id),
+                )
+                .map((material) => ({
+                    material_id: material.id,
+                    name: material.name,
+                    type: material.type,
+                    price_per_unit: material.price_per_unit,
+                    purchase_price: material.purchase_price,
+                    purchase_quantity: material.purchase_quantity,
+                    purchase_unit: material.purchase_unit,
+                    density: material.density,
+                }));
+
+            return [
+                ...materialSnapshots,
+                ...missingMaterials,
+            ];
+        },
+        [isEditMode, materialSnapshots, materials],
+    );
+
+    const recipeCosts = useMemo(() => {
+        if (!calculatedRecipe) return null;
+
+        return calculateCosts(
+            recipe.sizes,
+            calculatedRecipe.sizes,
+            materialCostSources,
+            recipe.fragranceMaterialId,
+        );
+    }, [
+        recipe.sizes,
+        recipe.fragranceMaterialId,
+        calculatedRecipe,
+        materialCostSources,
+    ]);
+
+    // Tillfällig felsökning av materialkostnader.
+    useEffect(() => {
+        console.group("Felsökning – materialkostnader");
+
+        console.log("1. Materialuppgifter");
+
+        console.table(
+            materialCostSources.map((material) => ({
+                id: material.material_id,
+                namn: material.name,
+                typ: material.type,
+                inköpsenhet: material.purchase_unit,
+                inköpspris: material.purchase_price,
+                inköpsmängd: material.purchase_quantity,
+                prisPerEnhet: material.price_per_unit,
+                densitet: material.density,
+            })),
+        );
+
+        console.log("2. Beräknade ingrediensmängder");
+
+        if (calculatedRecipe) {
+            const ingredientRows = calculatedRecipe.sizes.flatMap(
+                (size) => [
+                    ...size.wax.map((item) => ({
+                        storlek: size.sizeId,
+                        typ: "Vax",
+                        materialId: item.materialId,
+                        gramPerLjus: item.amountPerCandle,
+                        mlPerLjus: item.volumePerCandle,
+                    })),
+                    ...(size.fragrance
+                        ? [{
+                            storlek: size.sizeId,
+                            typ: "Doftolja",
+                            materialId: size.fragrance.materialId,
+                            gramPerLjus: size.fragrance.amountPerCandle,
+                            mlPerLjus: size.fragrance.volumePerCandle,
+                        }]
+                        : []),
+                    ...size.dyes.map((item) => ({
+                        storlek: size.sizeId,
+                        typ: "Färgämne",
+                        materialId: item.materialId,
+                        gramPerLjus: item.amountPerCandle,
+                        mlPerLjus: item.volumePerCandle,
+                    })),
+                ],
+            );
+
+            console.table(ingredientRows);
+        } else {
+            console.warn("Receptets ingrediensberäkning saknas.");
+        }
+
+        console.log("3. Kostnadsberäkning");
+
+        if (recipeCosts) {
+            console.log("Hela kostnadsresultatet:", recipeCosts);
+
+            const costRows = recipeCosts.sizes.flatMap((size) => [
+                ...size.materials.map((material) => ({
+                    storlek: size.sizeId,
+                    material: material.materialName,
+                    typ: material.materialType,
+                    mängd: material.amountPerCandle,
+                    enhet: material.unit,
+                    kostnad: material.costPerCandle,
+                    status: material.status,
+                    orsak: material.missingReason,
+                })),
+                ...size.parts.flatMap((part) =>
+                    part.materials.map((material) => ({
+                        storlek: size.sizeId,
+                        material: material.materialName,
+                        typ: material.materialType,
+                        mängd: material.amountPerCandle,
+                        enhet: material.unit,
+                        kostnad: material.costPerCandle,
+                        status: material.status,
+                        orsak: material.missingReason,
+                    })),
+                ),
+            ]);
+
+            console.table(costRows);
+        } else {
+            console.warn("Kostnadsberäkningen saknas.");
+        }
+
+        console.groupEnd();
+    }, [materialCostSources, calculatedRecipe, recipeCosts]);
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -59,12 +223,17 @@ function PriceSection({
                 <MaterialOverview
                     recipe={recipe}
                     calculatedRecipe={calculatedRecipe}
+                    materials={materialCostSources}
+                    recipeCosts={recipeCosts}
                 />
             </section>
 
             {/* Kostnader per ljusstorlek */}
             <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#EADBC2] bg-background p-4">
-                <SizeCostCards recipe={recipe} />
+                <SizeCostCards
+                    recipe={recipe}
+                    recipeCosts={recipeCosts}
+                />
             </section>
 
             {/* Prissättning per ljusstorlek */}
@@ -83,11 +252,16 @@ function PriceSection({
                 </div>
 
                 {recipe.sizes.length > 0 ? (
-                    <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(300px,1fr))]">
+                    <div className="grid min-w-0 grid-cols-1 gap-3">
                         {recipe.sizes.map((size) => (
                             <SizePricingCard
                                 key={size.id}
                                 size={size}
+                                sizeCost={
+                                    recipeCosts?.sizes.find(
+                                        (cost) => cost.sizeId === size.id,
+                                    ) ?? null
+                                }
                                 onPricingChange={(pricing) =>
                                     updateSizePricing(size.id, pricing)
                                 }

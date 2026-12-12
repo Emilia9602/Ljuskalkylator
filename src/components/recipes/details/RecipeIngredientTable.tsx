@@ -1,4 +1,3 @@
-
 import type { RecipePartsIngredient } from "../../../types/recipe-details.types"
 import {
     formatMoney,
@@ -7,6 +6,39 @@ import {
 
 type RecipeIngredientTableProps = {
     ingredients: RecipePartsIngredient[]
+}
+
+// Visa en mängd: vax i gram, doftolja och färg med ml överst och gram under.
+function IngredientAmount({
+    kind,
+    grams,
+    ml,
+}: {
+    kind: RecipePartsIngredient["kind"]
+    grams: number | null
+    ml: number | null
+}) {
+    if (grams === null) return <>–</>
+
+    if (kind === "wax") {
+        return <>{formatNumber(grams)} g</>
+    }
+
+    return (
+        <>
+            {ml !== null ? (
+                <span className="block">{formatNumber(ml)} ml</span>
+            ) : (
+                <span className="block text-xs text-muted">
+                    ml ej tillgänglig
+                </span>
+            )}
+
+            <small className="mt-0.5 block text-xs text-muted">
+                {formatNumber(grams)} g
+            </small>
+        </>
+    )
 }
 
 function RecipeIngredientTable({
@@ -76,29 +108,39 @@ function RecipeIngredientTable({
 
                             {/* Mängd per ljus */}
                             <td className="whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-foreground">
-                                {ingredient.amountPerCandle === null
-                                    ? "–"
-                                    : `${formatNumber(ingredient.amountPerCandle)} g`}
+                                <IngredientAmount
+                                    kind={ingredient.kind}
+                                    grams={ingredient.amountPerCandle}
+                                    ml={ingredient.mlPerCandle}
+                                />
                             </td>
 
                             {/* Total mängd – dold på mobil */}
                             <td className="hidden whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums text-foreground sm:table-cell">
-                                {ingredient.totalAmount === null
-                                    ? "–"
-                                    : `${formatNumber(ingredient.totalAmount)} g`}
-
-                                {ingredient.totalMl !== null && (
-                                    <small className="mt-0.5 block text-xs text-muted">
-                                        {formatNumber(ingredient.totalMl)} ml
-                                    </small>
-                                )}
+                                <IngredientAmount
+                                    kind={ingredient.kind}
+                                    grams={ingredient.totalAmount}
+                                    ml={ingredient.totalMl}
+                                />
                             </td>
 
                             {/* Kostnad */}
-                            <td className="whitespace-nowrap px-3 py-2.5 text-right align-top font-medium tabular-nums text-foreground">
-                                {ingredient.cost === null
-                                    ? "Ej beräknad"
-                                    : formatMoney(ingredient.cost)}
+                            <td
+                                className={`whitespace-nowrap px-3 py-2.5 text-right align-top font-medium tabular-nums ${ingredient.cost === null
+                                    ? "text-[#9B6257]"
+                                    : "text-foreground"
+                                    }`}
+                                title={
+                                    ingredient.cost === null
+                                        ? ingredient.costMissingReason ?? undefined
+                                        : undefined
+                                }
+                            >
+                                {ingredient.cost !== null
+                                    ? formatMoney(ingredient.cost)
+                                    : ingredient.costMissingReason === "Inköpspris saknas."
+                                        ? "Pris saknas"
+                                        : "Ofullständig"}
                             </td>
                         </tr>
                     ))}

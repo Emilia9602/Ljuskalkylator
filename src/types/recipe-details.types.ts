@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react"
 
 export type RecipeStatus = "utkast" | "ejTestat" | "godkant"
@@ -51,6 +50,15 @@ export type RecipeSize = {
         dyes: number
         wicks: number
         containers: number
+    }
+    // Vilka kategorier som saknar pris eller mängd för något material.
+    // costs innehåller då den kända delen av kostnaden.
+    costsIncomplete?: {
+        wax: boolean
+        fragrance: boolean
+        dyes: boolean
+        wicks: boolean
+        containers: boolean
     }
     pricing: {
         method: "Påslag" | "Marginal"
@@ -111,10 +119,16 @@ export type RecipePartsIngredient = {
     id: string
     name: string
     comment: string
+    // Vilken sorts ingrediens det är. Styr om ml visas.
+    kind: "wax" | "dye" | "fragrance"
     amountPerCandle: number | null
     totalAmount: number | null
+    mlPerCandle: number | null
     totalMl: number | null
+    // Total kostnad för ingrediensen i hela storleken. null om den inte kan beräknas.
     cost: number | null
+    // Varför kostnaden saknas eller är ofullständig, t.ex. "Inköpspris saknas.".
+    costMissingReason: string | null
 }
 
 export type RecipePartsPart = {
@@ -124,8 +138,10 @@ export type RecipePartsPart = {
     weightPerCandle: number | null
     percentageOfCandle: number | null
     sourceTemplateName: string | null
+    // Känd kostnad. Visas med "Minst" när costIsComplete är false.
     costPerCandle: number | null
     totalCost: number | null
+    costIsComplete: boolean
     ingredients: RecipePartsIngredient[]
 }
 

@@ -1,10 +1,65 @@
 import type { SizesRecipe } from "../../../types/recipe.types";
+import type {
+    CostStatus,
+    MaterialCost,
+    RecipeCost,
+} from "../../../utils/calculations/calculateCosts";
 
 interface SizeCostCardsProps {
     recipe: SizesRecipe;
+    recipeCosts: RecipeCost | null;
 }
 
-function SizeCostCards({ recipe }: SizeCostCardsProps) {
+function formatCurrency(value: number): string {
+    return `${new Intl.NumberFormat("sv-SE", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value)}\u00A0kr`;
+}
+
+function formatCost(
+    value: number | null,
+    status: CostStatus,
+    knownCost: number,
+): string {
+    if (status === "complete" && value !== null) {
+        return formatCurrency(value);
+    }
+
+    if (knownCost > 0) {
+        return `Minst ${formatCurrency(knownCost)}`;
+    }
+
+    return "Ofullständig";
+}
+
+function getMaterialGroupCost(materials: MaterialCost[]): {
+    value: number | null;
+    knownCost: number;
+    status: CostStatus;
+} {
+    const status: CostStatus = materials.every(
+        (material) => material.status === "complete",
+    )
+        ? "complete"
+        : "incomplete";
+
+    const knownCost = materials.reduce(
+        (total, material) => total + (material.costPerCandle ?? 0),
+        0,
+    );
+
+    return {
+        value: status === "complete" ? knownCost : null,
+        knownCost,
+        status,
+    };
+}
+
+function SizeCostCards({
+    recipe,
+    recipeCosts,
+}: SizeCostCardsProps) {
     return (
         <div className="flex flex-col gap-3">
             <h3 className="text-base font-semibold text-foreground">
@@ -25,6 +80,30 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                             );
 
                             const hasContainer = Boolean(size.containerId);
+
+                            const sizeCost = recipeCosts?.sizes.find(
+                                (cost) => cost.sizeId === size.id,
+                            );
+
+                            const partCosts = sizeCost?.parts ?? [];
+
+                            const wickMaterials =
+                                sizeCost?.materials.filter(
+                                    (material) =>
+                                        material.materialType === "wick",
+                                ) ?? [];
+
+                            const containerMaterials =
+                                sizeCost?.materials.filter(
+                                    (material) =>
+                                        material.materialType === "container",
+                                ) ?? [];
+
+                            const wickCost =
+                                getMaterialGroupCost(wickMaterials);
+
+                            const containerCost =
+                                getMaterialGroupCost(containerMaterials);
 
                             return (
                                 <div
@@ -48,30 +127,60 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                                     {/* Delar, vekar och behållare */}
                                     <div className="mt-2 flex flex-col gap-1.5">
                                         {/* Kostnader för receptets delar */}
-                                        {size.parts.map((part) => (
-                                            <div
-                                                key={part.id}
-                                                className="flex items-center justify-between gap-3 text-sm text-muted"
-                                            >
-                                                <span
-                                                    title={part.name}
-                                                    className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
-                                                >
-                                                    {part.name}
-                                                </span>
+                                        {size.parts.map((part) => {
+                                            const partCost = partCosts.find(
+                                                (cost) =>
+                                                    cost.partId === part.id,
+                                            );
 
-                                                <span className="shrink-0 whitespace-nowrap">
-                                                    –
-                                                </span>
-                                            </div>
-                                        ))}
+                                            const knownCost =
+                                                partCost?.materials.reduce(
+                                                    (total, material) =>
+                                                        total +
+                                                        (material.costPerCandle ??
+                                                            0),
+                                                    0,
+                                                ) ?? 0;
+
+                                            return (
+                                                <div
+                                                    key={part.id}
+                                                    className="flex items-center justify-between gap-3 text-sm text-muted"
+                                                >
+                                                    <span
+                                                        title={part.name}
+                                                        className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
+                                                    >
+                                                        {part.name}
+                                                    </span>
+
+                                                    <span className="shrink-0 whitespace-nowrap">
+                                                        {partCost
+                                                            ? formatCost(
+                                                                partCost.costPerCandle,
+                                                                partCost.status,
+                                                                knownCost,
+                                                            )
+                                                            : "–"}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
 
                                         {/* Vekar */}
                                         <div className="flex items-center justify-between gap-3 text-sm text-muted">
                                             <span>Vekar</span>
 
                                             <span className="shrink-0 whitespace-nowrap">
-                                                {hasWicks ? "–" : "Ej angivet"}
+                                                {!hasWicks
+                                                    ? "Ej angivet"
+                                                    : sizeCost
+                                                        ? formatCost(
+                                                            wickCost.value,
+                                                            wickCost.status,
+                                                            wickCost.knownCost,
+                                                        )
+                                                        : "–"}
                                             </span>
                                         </div>
 
@@ -88,9 +197,15 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                                                         : "shrink-0 whitespace-nowrap font-medium text-danger"
                                                 }
                                             >
-                                                {hasContainer
-                                                    ? "–"
-                                                    : "Ej angivet"}
+                                                {!hasContainer
+                                                    ? "Ej angivet"
+                                                    : sizeCost
+                                                        ? formatCost(
+                                                            containerCost.value,
+                                                            containerCost.status,
+                                                            containerCost.knownCost,
+                                                        )
+                                                        : "–"}
                                             </span>
                                         </div>
                                     </div>
@@ -103,7 +218,13 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                                             </span>
 
                                             <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">
-                                                –
+                                                {sizeCost
+                                                    ? formatCost(
+                                                        sizeCost.costPerCandle,
+                                                        sizeCost.status,
+                                                        sizeCost.knownCostPerCandle,
+                                                    )
+                                                    : "–"}
                                             </span>
                                         </div>
 
@@ -113,7 +234,13 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                                             </span>
 
                                             <span className="shrink-0 whitespace-nowrap">
-                                                –
+                                                {sizeCost
+                                                    ? formatCost(
+                                                        sizeCost.costTotal,
+                                                        sizeCost.status,
+                                                        sizeCost.knownCostTotal,
+                                                    )
+                                                    : "–"}
                                             </span>
                                         </div>
                                     </div>
@@ -129,7 +256,13 @@ function SizeCostCards({ recipe }: SizeCostCardsProps) {
                         </span>
 
                         <span className="text-sm font-semibold text-foreground">
-                            –
+                            {recipeCosts
+                                ? formatCost(
+                                    recipeCosts.costTotal,
+                                    recipeCosts.status,
+                                    recipeCosts.knownCostTotal,
+                                )
+                                : "–"}
                         </span>
                     </div>
                 </>

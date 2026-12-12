@@ -1,39 +1,9 @@
+
 import { AlertTriangle, X } from "lucide-react"
 import Button from "../../ui/Button"
-import type {
-    CostCategory,
-    ModalType,
-} from "../../../types/recipe-details.types"
-import { formatMoney } from "../../../utils/formatters/recipeDetailsFormatters"
+import type { ModalType } from "../../../types/recipe-details.types"
 
-export type PriceChange = {
-    key: CostCategory["key"]
-    label: string
-    oldPrice: number
-    newPrice: number
-}
-
-export type SuggestedPriceChange = {
-    sizeName: string
-    oldPrice: number
-    newPrice: number
-}
-
-type RecipeDetailsModalsProps = {
-    modalType: ModalType
-    recipeName: string
-    copyName: string
-    onCopyNameChange: (value: string) => void
-    priceChanges: PriceChange[]
-    suggestedPriceChanges: SuggestedPriceChange[]
-    onClose: () => void
-    onApprove: () => void
-    onArchive: () => void
-    onRestore: () => void
-    onDelete: () => void
-    onCopy: () => void
-    onUpdatePrices: () => void
-}
+type ActionModalType = Exclude<ModalType, null | "prices">
 
 type ModalContent = {
     title: string
@@ -42,10 +12,20 @@ type ModalContent = {
     variant: "primary" | "destructive"
 }
 
-const modalContent: Record<
-    Exclude<ModalType, null>,
-    ModalContent
-> = {
+type RecipeDetailsModalsProps = {
+    modalType: ModalType
+    recipeName: string
+    copyName: string
+    onCopyNameChange: (value: string) => void
+    onClose: () => void
+    onApprove: () => void
+    onArchive: () => void
+    onRestore: () => void
+    onDelete: () => void
+    onCopy: () => void
+}
+
+const modalContent: Record<ActionModalType, ModalContent> = {
     approve: {
         title: "Godkänn receptet?",
         description:
@@ -81,13 +61,6 @@ const modalContent: Record<
         confirmLabel: "Skapa kopia",
         variant: "primary",
     },
-    prices: {
-        title: "Uppdatera materialpriser",
-        description:
-            "Jämför de sparade materialpriserna med de aktuella priserna innan du uppdaterar receptet.",
-        confirmLabel: "Uppdatera priser",
-        variant: "primary",
-    },
 }
 
 function RecipeDetailsModals({
@@ -95,31 +68,26 @@ function RecipeDetailsModals({
     recipeName,
     copyName,
     onCopyNameChange,
-    priceChanges,
-    suggestedPriceChanges,
     onClose,
     onApprove,
     onArchive,
     onRestore,
     onDelete,
     onCopy,
-    onUpdatePrices,
 }: RecipeDetailsModalsProps) {
-    if (!modalType) return null
+    // Prisuppdateringsmodalen är borttagen tills den kan
+    // jämföra och spara verkliga materialpriser.
+    if (!modalType || modalType === "prices") return null
 
     const content = modalContent[modalType]
 
-    const actions: Record<Exclude<ModalType, null>, () => void> = {
+    const actions: Record<ActionModalType, () => void> = {
         approve: onApprove,
         archive: onArchive,
         restore: onRestore,
         delete: onDelete,
         copy: onCopy,
-        prices: onUpdatePrices,
     }
-
-    const hasPriceChanges = priceChanges.length > 0
-    const wideModal = modalType === "copy" || modalType === "prices"
 
     return (
         <div
@@ -132,8 +100,7 @@ function RecipeDetailsModals({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="recipe-modal-title"
-                className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-xl ${wideModal ? "max-w-[600px]" : "max-w-[460px]"
-                    }`}
+                className="max-h-[90vh] w-full max-w-[460px] overflow-y-auto rounded-2xl border border-border bg-surface p-6 shadow-xl"
             >
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -199,128 +166,6 @@ function RecipeDetailsModals({
                             className="mt-1.5 min-h-[46px] w-full rounded-xl border border-border bg-background px-3.5 py-2 text-[15px] text-foreground outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20"
                             placeholder="Ange namn på kopian"
                         />
-                    </div>
-                )}
-
-                {modalType === "prices" && (
-                    <div className="mt-4 flex flex-col gap-5">
-                        <div>
-                            <h3 className="mb-3 text-sm font-semibold text-foreground">
-                                Ändrade materialpriser
-                            </h3>
-
-                            {hasPriceChanges ? (
-                                <div className="overflow-x-auto rounded-2xl border border-border">
-                                    <table className="w-full min-w-[400px] border-collapse text-sm">
-                                        <thead className="bg-row-hover text-left">
-                                            <tr>
-                                                <th className="border-b border-border px-3 py-2.5 text-xs font-semibold uppercase tracking-[0.06em] text-accent">
-                                                    Material
-                                                </th>
-                                                <th className="border-b border-border px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.06em] text-accent">
-                                                    Tidigare
-                                                </th>
-                                                <th className="border-b border-border px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.06em] text-accent">
-                                                    Nu
-                                                </th>
-                                            </tr>
-                                        </thead>
-
-                                        <tbody>
-                                            {priceChanges.map((change) => {
-                                                const increased =
-                                                    change.newPrice > change.oldPrice
-
-                                                const decreased =
-                                                    change.newPrice < change.oldPrice
-
-                                                return (
-                                                    <tr
-                                                        key={change.key}
-                                                        className="border-b border-row-border last:border-b-0"
-                                                    >
-                                                        <td className="px-3 py-2.5 text-foreground">
-                                                            {change.label}
-                                                        </td>
-
-                                                        <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-muted">
-                                                            {formatMoney(change.oldPrice)}
-                                                        </td>
-
-                                                        <td
-                                                            className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${increased
-                                                                    ? "text-danger"
-                                                                    : decreased
-                                                                        ? "text-success"
-                                                                        : "text-foreground"
-                                                                }`}
-                                                        >
-                                                            {formatMoney(change.newPrice)}
-                                                        </td>
-                                                    </tr>
-                                                )
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            ) : (
-                                <p className="rounded-[14px] border border-border bg-icon-surface px-4 py-3 text-sm text-status-pending-text">
-                                    Inga ändrade materialpriser hittades.
-                                </p>
-                            )}
-                        </div>
-
-                        {suggestedPriceChanges.length > 0 && (
-                            <div>
-                                <h3 className="mb-3 text-sm font-semibold text-foreground">
-                                    Nya rekommenderade priser
-                                </h3>
-
-                                <div className="flex flex-col gap-2">
-                                    {suggestedPriceChanges.map((change) => {
-                                        const increased =
-                                            change.newPrice > change.oldPrice
-
-                                        const decreased =
-                                            change.newPrice < change.oldPrice
-
-                                        return (
-                                            <div
-                                                key={change.sizeName}
-                                                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-background p-3"
-                                            >
-                                                <span className="text-sm text-muted">
-                                                    {change.sizeName}
-                                                </span>
-
-                                                <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
-                                                    <span className="whitespace-nowrap text-muted line-through">
-                                                        {formatMoney(change.oldPrice)}
-                                                    </span>
-
-                                                    <span
-                                                        className={`whitespace-nowrap font-semibold ${increased
-                                                                ? "text-danger"
-                                                                : decreased
-                                                                    ? "text-success"
-                                                                    : "text-foreground"
-                                                            }`}
-                                                    >
-                                                        {formatMoney(change.newPrice)}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        )
-                                    })}
-                                </div>
-                            </div>
-                        )}
-
-                        <p className="text-xs leading-relaxed text-muted">
-                            Endast materialpriser och rekommenderade priser
-                            uppdateras. Receptets mängder och status påverkas
-                            inte.
-                        </p>
                     </div>
                 )}
 
