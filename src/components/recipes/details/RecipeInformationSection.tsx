@@ -1,4 +1,3 @@
-
 import RecipeDetailsSection from "./RecipeDetailsSection"
 import RecipeInfoItem from "./RecipeInfoItem"
 import RecipeInnerCard from "./RecipeInnerCard"

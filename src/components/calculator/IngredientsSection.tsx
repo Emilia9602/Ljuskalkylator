@@ -1,4 +1,3 @@
-
 import FragranceBlock from "./ingredients/FragranceBlock"
 import PartIngredientPanel from "./ingredients/PartIngredientPanel"
 import CandleSizeSelector from "./shared/CandleSizeSelector"

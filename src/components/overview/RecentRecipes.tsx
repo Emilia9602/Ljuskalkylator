@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom"
 import { ChevronRight, NotebookPen } from "lucide-react"
 import StatusBadge from "../ui/StatusBadge"

@@ -1,4 +1,3 @@
-
 import type { RecipePartsIngredient } from "../../../types/recipe-details.types"
 import {
     formatMoney,

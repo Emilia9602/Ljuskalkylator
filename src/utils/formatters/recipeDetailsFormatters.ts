@@ -1,4 +1,3 @@
-
 export function formatNumber(value: number, decimals = 1): string {
     return new Intl.NumberFormat("sv-SE", {
         maximumFractionDigits: decimals,

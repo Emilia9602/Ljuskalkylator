@@ -1,4 +1,3 @@
-
 import { Info } from "lucide-react"
 import type {
     CandleSize,

@@ -1,10 +1,8 @@
-
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, X } from "lucide-react";
-
 import PageHeader from "../components/ui/PageHeader";
 import SectionCard from "../components/calculator/SectionCard";
 import PreviewPanel from "../components/calculator/PreviewPanel";
@@ -14,30 +12,23 @@ import PartsSection from "../components/calculator/PartsSection";
 import IngredientsSection from "../components/calculator/IngredientsSection";
 import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
-
 import type { CandlePart, SizesRecipe } from "../types/recipe.types";
-
 import { buildPreviewData } from "../utils/buildPreviewData";
 import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe";
 import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights";
 import type { SizeWeightContainer } from "../utils/calculations/calculateSizeWeights";
-
 import useMaterials from "../hooks/materials/useMaterials";
 import { useSaveRecipe } from "../hooks/recipes/useRecipeMutations";
-
 import {
     getRecipeWithDetails,
 } from "../services/recipe.service";
-
 import {
     mapRecipeToSizesRecipe,
 } from "../utils/recipes/mapRecipeToSizesRecipe";
-
 import {
     validateRecipe,
     type RecipeValidationError,
 } from "../utils/validation/validateRecipe";
-
 import type { RecipeValidationMaterials } from "../utils/validation/recipe.schema";
 
 const sections = [

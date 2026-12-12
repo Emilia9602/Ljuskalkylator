@@ -1,4 +1,3 @@
-
 import type { CandleSize } from "../../types/recipe.types";
 import type { MaterialDensities } from "./calculatePartWaxWeights";
 

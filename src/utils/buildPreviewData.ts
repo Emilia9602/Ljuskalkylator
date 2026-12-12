@@ -1,4 +1,3 @@
-
 import type { SizesRecipe } from "../types/recipe.types";
 import type { PreviewData } from "../types/preview";
 import type { CalculatedRecipeIngredients } from "./calculations/calculateRecipeIngredients";
