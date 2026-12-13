@@ -850,6 +850,14 @@ function RecipeDetailsPage() {
         setOpenSections(allOpen ? [] : SECTION_IDS)
     }
 
+    function openAndNavigateToSection(sectionId: string) {
+        setOpenSections((current) =>
+            current.includes(sectionId)
+                ? current
+                : [...current, sectionId],
+        )
+    }
+
     // Modalhantering.
     function closeModal() {
         setModalType(null)
@@ -1079,6 +1087,7 @@ function RecipeDetailsPage() {
                     <RecipeDetailsNavigation
                         allOpen={allOpen}
                         onToggleAll={toggleAllSections}
+                        onNavigateToSection={openAndNavigateToSection}
                     />
                 </div>
             </section>
@@ -1110,6 +1119,7 @@ function RecipeDetailsPage() {
                     materialPricesSavedAt={recipe.materialPricesSavedAt}
                     usesCurrentPrices={isDraft}
                     isCopy={isCopy}
+                    isArchived={isArchived}
                     isOpen={openSections.includes("recipe-costs")}
                     onToggle={() => toggleSection("recipe-costs")}
                 />

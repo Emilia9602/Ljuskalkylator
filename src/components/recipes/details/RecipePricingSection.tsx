@@ -1,4 +1,3 @@
-
 import { Info } from "lucide-react"
 import type { CandleSize } from "../../../types/recipe.types"
 import type { SizeCost } from "../../../utils/calculations/calculateCosts"

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from "lucide-react"
 type RecipeDetailsNavigationProps = {
     allOpen: boolean
     onToggleAll: () => void
+    onNavigateToSection: (sectionId: string) => void
 }
 
 const sections = [
@@ -16,7 +17,17 @@ const sections = [
 function RecipeDetailsNavigation({
     allOpen,
     onToggleAll,
+    onNavigateToSection,
 }: RecipeDetailsNavigationProps) {
+    function handleSectionClick(sectionId: string) {
+        onNavigateToSection(sectionId)
+
+        document.getElementById(sectionId)?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        })
+    }
+
     return (
         <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
@@ -45,20 +56,23 @@ function RecipeDetailsNavigation({
 
             <nav
                 aria-label="Receptets avsnitt"
-                className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3"
             >
                 {sections.map((section, index) => (
-                    <a
+                    <button
                         key={section.id}
-                        href={`#${section.id}`}
-                        className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-border-soft bg-[#F8F4EC] px-3.5 py-2 text-[13px] font-semibold text-foreground transition-colors hover:border-accent-light hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        type="button"
+                        onClick={() => handleSectionClick(section.id)}
+                        className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-border-soft bg-surface px-2.5 py-2 text-left text-[13px] font-semibold text-foreground transition-colors hover:border-accent-light hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3"
                     >
-                        <span className="flex size-5 items-center justify-center rounded-full bg-icon-surface text-[11px] font-semibold text-accent">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-icon-surface text-[11px] font-semibold text-accent">
                             {index + 1}
                         </span>
 
-                        {section.label}
-                    </a>
+                        <span className="min-w-0 break-words">
+                            {section.label}
+                        </span>
+                    </button>
                 ))}
             </nav>
         </div>

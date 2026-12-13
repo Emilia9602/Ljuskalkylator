@@ -460,14 +460,15 @@ function MobileMaterialRow({
 
                     {missing.length > 0 && (
                         <span
-                            className={`flex items-start gap-[5px] text-xs font-medium leading-relaxed ${material.isArchived
-                                ? "text-muted"
-                                : "text-[#8A5248]"
+                            className={`flex items-center gap-[5px] text-xs font-medium leading-none ${material.isArchived
+                                    ? "text-muted"
+                                    : "text-[#8A5248]"
                                 }`}
                         >
                             <CircleAlert
-                                size={13}
-                                className="mt-px shrink-0"
+                                size={12}
+                                strokeWidth={2}
+                                className="block shrink-0"
                                 aria-hidden="true"
                             />
                             <span>

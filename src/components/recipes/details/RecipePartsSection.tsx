@@ -77,7 +77,7 @@ function RecipePartsSection({
 
                     const fragranceSummary =
                         size.fragrancePercentage > 0
-                            ? `doft ${formatNumber(size.fragrancePercentage)} %`
+                            ? `doft ${formatNumber(size.fragrancePercentage)}%`
                             : "doftfritt"
 
                     return (
@@ -98,15 +98,26 @@ function RecipePartsSection({
                                         {size.name}
                                     </span>
 
-                                    <span className="text-[13px] leading-snug text-muted">
-                                        {size.parts.length}{" "}
-                                        {size.parts.length === 1 ? "del" : "delar"} ·{" "}
-                                        {size.weightPerCandle === null
-                                            ? "–"
-                                            : formatNumber(size.weightPerCandle)}
-                                        {" "}g per ljus ·{" "}
-                                        {formatNumber(size.quantity, 0)} ljus ·{" "}
-                                        {fragranceSummary}
+                                    <span className="flex flex-wrap items-center gap-x-1 text-[13px] leading-snug text-muted">
+                                        <span className="whitespace-nowrap">
+                                            {size.parts.length}{" "}
+                                            {size.parts.length === 1 ? "del" : "delar"}
+                                        </span>
+
+                                        <span className="whitespace-nowrap">
+                                            · {size.weightPerCandle === null
+                                                ? "–"
+                                                : formatNumber(size.weightPerCandle)}
+                                            g per ljus
+                                        </span>
+
+                                        <span className="whitespace-nowrap">
+                                            · {formatNumber(size.quantity, 0)} ljus
+                                        </span>
+
+                                        <span className="whitespace-nowrap">
+                                            · {fragranceSummary}
+                                        </span>
                                     </span>
                                 </span>
 

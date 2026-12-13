@@ -25,7 +25,6 @@ import type {
     PurchaseUnit,
 } from "../../types/material.types"
 
-
 const MATERIAL_FORM_DRAFT_KEY = "material-register-form-draft"
 
 interface MaterialFormDraft {
@@ -55,7 +54,6 @@ function isMaterialFormDraft(value: unknown): value is MaterialFormDraft {
     )
 }
 
-
 interface MaterialFormModalProps {
     isOpen: boolean
     material: MaterialListItem | null
@@ -70,7 +68,6 @@ interface MaterialFormModalProps {
     isActionLoading: boolean
     onClose: () => void
 }
-
 
 function MaterialFormModal({
     isOpen,
@@ -466,21 +463,16 @@ function MaterialFormModal({
                             />
 
                             <div>
-                                <p className="font-semibold">
-                                    Användning av materialet
-                                </p>
-
-                                <p className="mt-1">
-                                    Användning i recept och mallar visas här
-                                    när kopplingarna finns tillgängliga.
-                                    Ändringar av materialuppgifter uppdaterar
-                                    inte automatiskt redan sparade recept.
+                                <p>
+                                    Ändringar i materialregistret påverkar inte redan
+                                    sparade recept. Recepten behåller de materialuppgifter
+                                    som sparades när receptet skapades eller senast
+                                    uppdaterades.
                                 </p>
 
                                 {isArchived && (
                                     <p className="mt-2 font-semibold">
-                                        Materialet är arkiverat och kan inte
-                                        väljas i nya recept.
+                                        Materialet är arkiverat och kan inte väljas i nya recept.
                                     </p>
                                 )}
                             </div>
@@ -824,9 +816,9 @@ function MaterialFormModal({
                 </div>
 
                 {/* Footer */}
-                <div className="flex shrink-0 flex-col gap-3 border-t border-border px-5 py-4 sm:px-6">
+                <div className="flex shrink-0 flex-col gap-2 border-t border-border px-4 py-3 sm:px-6 sm:py-3">
                     {isEditing && (
-                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
                             {isArchived ? (
                                 <>
                                     <Button
@@ -834,10 +826,11 @@ function MaterialFormModal({
                                         variant="secondary"
                                         onClick={onRestore}
                                         disabled={isBusy}
-                                        className="flex items-center justify-center gap-2"
+                                        className="!min-h-10 !px-3 !py-2 text-sm"
                                     >
                                         <RotateCcw
-                                            size={16}
+                                            size={15}
+                                            className="mr-1.5"
                                             aria-hidden="true"
                                         />
                                         Återställ material
@@ -848,10 +841,11 @@ function MaterialFormModal({
                                         variant="destructive"
                                         onClick={onDelete}
                                         disabled={isBusy}
-                                        className="flex items-center justify-center gap-2"
+                                        className="!min-h-10 !px-3 !py-2 text-sm"
                                     >
                                         <Trash2
-                                            size={16}
+                                            size={15}
+                                            className="mr-1.5"
                                             aria-hidden="true"
                                         />
                                         Ta bort permanent
@@ -863,10 +857,11 @@ function MaterialFormModal({
                                     variant="secondary"
                                     onClick={onArchive}
                                     disabled={isBusy}
-                                    className="flex items-center justify-center gap-2"
+                                    className="!min-h-10 !px-3 !py-2 text-sm"
                                 >
                                     <Archive
-                                        size={16}
+                                        size={15}
+                                        className="mr-1.5"
                                         aria-hidden="true"
                                     />
                                     Arkivera material
@@ -875,17 +870,22 @@ function MaterialFormModal({
                         </div>
                     )}
 
-                    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
                         <Button
                             type="button"
                             variant="secondary"
                             onClick={handleClose}
                             disabled={isBusy}
+                            className="!min-h-10 !px-3 !py-2 text-sm"
                         >
                             Avbryt
                         </Button>
 
-                        <Button type="submit" disabled={isBusy}>
+                        <Button
+                            type="submit"
+                            disabled={isBusy}
+                            className="!min-h-10 !px-3 !py-2 text-sm"
+                        >
                             {isSaving
                                 ? "Sparar..."
                                 : isEditing

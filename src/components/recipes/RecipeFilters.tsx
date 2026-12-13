@@ -32,7 +32,7 @@ const STATUS_FILTERS: {
     value: RecipeStatusFilter
     label: string
 }[] = [
-        { value: "alla", label: "Alla" },
+        { value: "alla", label: "Alla recept" },
         { value: "utkast", label: "Utkast" },
         { value: "ejTestat", label: "Ej testat" },
         { value: "godkant", label: "Godkänt" },
@@ -134,29 +134,29 @@ function RecipeFilters({
                             <div
                                 role="group"
                                 aria-label="Filtrera recept efter status"
-                                className="inline-flex max-w-full flex-wrap gap-1.5 rounded-[14px] border border-border bg-icon-default-bg p-1.5"
+                                className="grid w-full max-w-[460px] grid-cols-2 gap-1.5 rounded-xl border border-border bg-icon-default-bg p-1.5"
                             >
                                 {STATUS_FILTERS.map((filter) => {
-                                    const isSelected =
+                                    const isActive =
                                         statusFilter === filter.value
 
                                     return (
                                         <button
                                             key={filter.value}
                                             type="button"
+                                            aria-pressed={isActive}
                                             onClick={() =>
                                                 onStatusFilterChange(
                                                     filter.value
                                                 )
                                             }
-                                            aria-pressed={isSelected}
-                                            className={`min-h-11 whitespace-nowrap rounded-[10px] border px-3.5 py-2 text-sm font-semibold text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isSelected
-                                                    ? "border-accent-light bg-accent-light"
-                                                    : "border-transparent bg-surface hover:border-accent-light hover:bg-row-hover"
+                                            className={`flex min-h-11 items-center justify-between gap-2 rounded-[9px] border px-3.5 py-1.5 text-left text-sm font-semibold leading-tight text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isActive
+                                                    ? "border-[#C8A97E] bg-accent-light"
+                                                    : "border-[#EADBC2] bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
                                                 }`}
                                         >
-                                            {filter.label}{" "}
-                                            <span className="font-medium text-muted">
+                                            <span>{filter.label}</span>
+                                            <span className="shrink-0">
                                                 ({counts[filter.value]})
                                             </span>
                                         </button>

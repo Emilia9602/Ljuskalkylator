@@ -1,4 +1,3 @@
-
 import { AlertTriangle, X } from "lucide-react"
 import Button from "../../ui/Button"
 import type { ModalType } from "../../../types/recipe-details.types"
