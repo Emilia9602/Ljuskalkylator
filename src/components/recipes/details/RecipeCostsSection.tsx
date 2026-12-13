@@ -3,9 +3,10 @@ import type { RecipeSize } from "../../../types/recipe-details.types"
 import {
     formatDate,
     formatMoney,
-    formatNumber,
 } from "../../../utils/formatters/recipeDetailsFormatters"
 import RecipeDetailsSection from "./RecipeDetailsSection"
+import RecipeCostsTable from "./recipe-costs-section/RecipeCostsTable"
+import RecipeSizeCostCards from "./recipe-costs-section/RecipeSizeCostCards"
 
 type RecipeCostsSectionProps = {
     sizes: RecipeSize[]
@@ -247,275 +248,26 @@ function RecipeCostsSection({
                     </p>
                 ) : (
                     <>
-                        {/* Dator: kostnadstabell */}
-                        <div className="hidden overflow-x-auto lg:block">
-                            <table className="w-full border-collapse text-sm">
-                                <thead>
-                                    <tr className="bg-row-hover">
-                                        <th
-                                            scope="col"
-                                            className="whitespace-nowrap border-b border-border px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.06em] text-accent"
-                                        >
-                                            Kategori
-                                        </th>
+                        <RecipeCostsTable
+                            sizes={sizes}
+                            visibleCategories={visibleCategories}
+                            totalCosts={totalCosts}
+                            sizeSummaries={sizeSummaries}
+                            totalRecipeCost={totalRecipeCost}
+                            averageCostPerCandle={averageCostPerCandle}
+                            isCostIncomplete={isCostIncomplete}
+                            formatCategoryCost={formatCategoryCost}
+                            formatTotalCost={formatTotalCost}
+                        />
 
-                                        {sizes.map((size) => (
-                                            <th
-                                                key={size.id}
-                                                scope="col"
-                                                className="whitespace-nowrap border-b border-border px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.06em] text-accent"
-                                            >
-                                                {size.name}{" "}
-                                                <small className="text-xs font-normal normal-case text-muted">
-                                                    ({formatNumber(size.quantity, 0)} st)
-                                                </small>
-                                            </th>
-                                        ))}
-
-                                        <th
-                                            scope="col"
-                                            className="whitespace-nowrap border-b border-border px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-[0.06em] text-accent"
-                                        >
-                                            Hela receptet
-                                        </th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {visibleCategories.map((category) => {
-                                        const total = totalCosts[category.key]
-
-                                        return (
-                                            <tr
-                                                key={category.key}
-                                                className="border-b border-row-border last:border-b-0"
-                                            >
-                                                <th
-                                                    scope="row"
-                                                    className="px-3 py-2.5 text-left font-[inherit] align-top text-foreground"
-                                                >
-                                                    {category.label}
-                                                </th>
-
-                                                {sizes.map((size) => {
-                                                    const value =
-                                                        size.costs[category.key]
-
-                                                    const isUnscented =
-                                                        category.key === "fragrance" &&
-                                                        size.fragrancePercentage <= 0
-
-                                                    const costValue: CostValue = {
-                                                        amount: Number.isFinite(value)
-                                                            ? value
-                                                            : 0,
-                                                        isIncomplete:
-                                                            !isUnscented &&
-                                                            isCostIncomplete(
-                                                                size,
-                                                                category.key,
-                                                            ),
-                                                    }
-
-                                                    return (
-                                                        <td
-                                                            key={size.id}
-                                                            className={`whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums ${isUnscented
-                                                                ? "text-muted"
-                                                                : costValue.isIncomplete
-                                                                    ? "text-danger"
-                                                                    : "text-foreground"
-                                                                }`}
-                                                        >
-                                                            {isUnscented
-                                                                ? "–"
-                                                                : formatCategoryCost(costValue)}
-                                                        </td>
-                                                    )
-                                                })}
-
-                                                <td
-                                                    className={`whitespace-nowrap px-3 py-2.5 text-right align-top tabular-nums ${total.isIncomplete
-                                                        ? "text-danger"
-                                                        : "text-foreground"
-                                                        }`}
-                                                >
-                                                    {formatCategoryCost(total)}
-                                                </td>
-                                            </tr>
-                                        )
-                                    })}
-
-                                    <tr className="bg-row-hover font-bold">
-                                        <th
-                                            scope="row"
-                                            className="px-3 py-2.5 text-left font-bold text-foreground"
-                                        >
-                                            Total materialkostnad
-                                        </th>
-
-                                        {sizeSummaries.map((item) => (
-                                            <td
-                                                key={item.size.id}
-                                                className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${item.total.isIncomplete
-                                                    ? "text-danger"
-                                                    : "text-foreground"
-                                                    }`}
-                                            >
-                                                {formatTotalCost(item.total)}
-                                            </td>
-                                        ))}
-
-                                        <td
-                                            className={`whitespace-nowrap px-3 py-2.5 text-right font-bold tabular-nums ${totalRecipeCost.isIncomplete
-                                                ? "text-danger"
-                                                : "text-foreground"
-                                                }`}
-                                        >
-                                            {formatTotalCost(totalRecipeCost)}
-                                        </td>
-                                    </tr>
-
-                                    <tr className="border-b border-row-border">
-                                        <th
-                                            scope="row"
-                                            className="px-3 py-2.5 text-left font-[inherit] text-foreground"
-                                        >
-                                            Kostnad per ljus
-                                        </th>
-
-                                        {sizeSummaries.map((item) => (
-                                            <td
-                                                key={item.size.id}
-                                                className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${item.perCandle.isIncomplete
-                                                    ? "text-danger"
-                                                    : "text-foreground"
-                                                    }`}
-                                            >
-                                                {formatCategoryCost(item.perCandle)}
-                                            </td>
-                                        ))}
-
-                                        <td
-                                            className={`whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums ${averageCostPerCandle.isIncomplete
-                                                ? "text-danger"
-                                                : "text-foreground"
-                                                }`}
-                                        >
-                                            {formatCategoryCost(averageCostPerCandle)}
-                                            {!averageCostPerCandle.isIncomplete && " snitt"}
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {/* Mobil: ett kort per storlek */}
-                        <div className="flex flex-col gap-[18px] lg:hidden">
-                            {sizeSummaries.map((item) => (
-                                <div
-                                    key={item.size.id}
-                                    className="flex flex-col gap-2 rounded-2xl border border-border-soft bg-background p-4"
-                                >
-                                    <h3 className="m-0 mb-1 text-base font-semibold text-foreground">
-                                        {item.size.name}{" "}
-                                        <span className="text-[13px] font-medium text-muted">
-                                            · {formatNumber(item.size.quantity, 0)} ljus
-                                        </span>
-                                    </h3>
-
-                                    {visibleCategories.map((category) => {
-                                        const value =
-                                            item.size.costs[category.key]
-
-                                        const isUnscented =
-                                            category.key === "fragrance" &&
-                                            item.size.fragrancePercentage <= 0
-
-                                        const costValue: CostValue = {
-                                            amount: Number.isFinite(value)
-                                                ? value
-                                                : 0,
-                                            isIncomplete:
-                                                !isUnscented &&
-                                                isCostIncomplete(
-                                                    item.size,
-                                                    category.key,
-                                                ),
-                                        }
-
-                                        return (
-                                            <div
-                                                key={category.key}
-                                                className="flex items-baseline justify-between gap-3 text-sm"
-                                            >
-                                                <span className="text-foreground">
-                                                    {category.label}
-                                                </span>
-
-                                                <span
-                                                    className={`whitespace-nowrap text-right tabular-nums ${isUnscented
-                                                        ? "text-muted"
-                                                        : costValue.isIncomplete
-                                                            ? "text-danger"
-                                                            : "text-foreground"
-                                                        }`}
-                                                >
-                                                    {isUnscented
-                                                        ? "–"
-                                                        : formatCategoryCost(costValue)}
-                                                </span>
-                                            </div>
-                                        )
-                                    })}
-
-                                    <div className="flex items-baseline justify-between gap-3 border-t border-border pt-2 text-sm font-bold">
-                                        <span className="text-foreground">
-                                            Totalt för storleken
-                                        </span>
-
-                                        <span
-                                            className={`whitespace-nowrap text-right tabular-nums ${item.total.isIncomplete
-                                                ? "text-danger"
-                                                : "text-foreground"
-                                                }`}
-                                        >
-                                            {formatTotalCost(item.total)}
-                                        </span>
-                                    </div>
-
-                                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                                        <span className="text-foreground">
-                                            Kostnad per ljus
-                                        </span>
-
-                                        <span
-                                            className={`whitespace-nowrap text-right font-bold tabular-nums ${item.perCandle.isIncomplete
-                                                ? "text-danger"
-                                                : "text-foreground"
-                                                }`}
-                                        >
-                                            {formatCategoryCost(item.perCandle)}
-                                        </span>
-                                    </div>
-                                </div>
-                            ))}
-
-                            <div className="flex items-baseline justify-between gap-3 rounded-[14px] bg-surface-highlight px-4 py-3.5 text-[15px]">
-                                <span className="font-semibold text-foreground">
-                                    Hela receptet
-                                </span>
-
-                                <span
-                                    className={`whitespace-nowrap text-lg font-bold tabular-nums ${totalRecipeCost.isIncomplete
-                                        ? "text-danger"
-                                        : "text-foreground"
-                                        }`}
-                                >
-                                    {formatTotalCost(totalRecipeCost)}
-                                </span>
-                            </div>
-                        </div>
+                        <RecipeSizeCostCards
+                            sizeSummaries={sizeSummaries}
+                            visibleCategories={visibleCategories}
+                            isCostIncomplete={isCostIncomplete}
+                            formatCategoryCost={formatCategoryCost}
+                            formatTotalCost={formatTotalCost}
+                            totalRecipeCost={totalRecipeCost}
+                        />
                     </>
                 )}
             </div>

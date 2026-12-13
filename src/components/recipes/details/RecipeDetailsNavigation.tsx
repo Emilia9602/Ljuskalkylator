@@ -29,34 +29,11 @@ function RecipeDetailsNavigation({
     }
 
     return (
-        <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-                <p className="text-[13px] font-semibold text-foreground">
-                    På den här sidan
-                </p>
-
-                <button
-                    type="button"
-                    onClick={onToggleAll}
-                    className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-accent-light bg-transparent px-3.5 text-[13px] font-semibold text-accent transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                    {allOpen ? (
-                        <>
-                            <ChevronUp size={16} aria-hidden="true" />
-                            Fäll ihop alla
-                        </>
-                    ) : (
-                        <>
-                            <ChevronDown size={16} aria-hidden="true" />
-                            Visa alla
-                        </>
-                    )}
-                </button>
-            </div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2.5">
 
             <nav
                 aria-label="Receptets avsnitt"
-                className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-1.5"
             >
                 {sections.map((section, index) => (
                     <button
@@ -75,6 +52,24 @@ function RecipeDetailsNavigation({
                     </button>
                 ))}
             </nav>
+
+            <button
+                type="button"
+                onClick={onToggleAll}
+                className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-accent-light bg-transparent px-3.5 text-[13px] font-semibold text-accent transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+                {allOpen ? (
+                    <>
+                        <ChevronUp size={16} aria-hidden="true" />
+                        Fäll ihop alla
+                    </>
+                ) : (
+                    <>
+                        <ChevronDown size={16} aria-hidden="true" />
+                        Visa alla
+                    </>
+                )}
+            </button>
         </div>
     )
 }
