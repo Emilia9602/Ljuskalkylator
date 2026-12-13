@@ -54,7 +54,7 @@ function RecipeInformationSection({
 
     const templateParts = sizes.flatMap((size) =>
         size.parts
-            .filter((part) => part.sourceTemplateName)
+            .filter((part) => part.sourceTemplateName?.trim())
             .map((part) => ({
                 id: `${size.id}-${part.id}`,
                 partName: part.name,
@@ -62,6 +62,9 @@ function RecipeInformationSection({
                 templateName: part.sourceTemplateName!,
             })),
     )
+
+    const hasTemplateParts = templateParts.length > 0
+    const hasNotes = Boolean(notes)
 
     return (
         <RecipeDetailsSection
@@ -72,68 +75,77 @@ function RecipeInformationSection({
             isOpen={isOpen}
             onToggle={onToggle}
         >
-            {/* Uppgifter */}
-            <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 lg:grid-cols-4">
-                <RecipeInfoItem
-                    label="Status"
-                    value={statusLabel}
-                />
+            <div className="flex flex-col gap-[18px]">
+                {/* Uppgifter */}
+                <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 md:grid-cols-4">
+                    <RecipeInfoItem
+                        label="Status"
+                        value={statusLabel}
+                    />
 
-                <RecipeInfoItem
-                    label="Doftolja"
-                    value={fragranceText}
-                />
+                    <RecipeInfoItem
+                        label="Doftolja"
+                        value={fragranceText}
+                    />
 
-                <RecipeInfoItem
-                    label="Skapad"
-                    value={formatDate(recipe.createdAt)}
-                />
+                    <RecipeInfoItem
+                        label="Skapad"
+                        value={formatDate(recipe.createdAt)}
+                    />
 
-                <RecipeInfoItem
-                    label="Uppdaterad"
-                    value={formatDate(recipe.updatedAt)}
-                />
-            </dl>
+                    <RecipeInfoItem
+                        label="Uppdaterad"
+                        value={formatDate(recipe.updatedAt)}
+                    />
+                </dl>
 
-            {/* Mallinformation */}
-            {templateParts.length > 0 && (
+                {/* Mallinformation */}
                 <RecipeInnerCard className="flex flex-col gap-3">
                     <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                         Mall
                     </p>
 
-                    <div className="flex flex-col gap-3">
-                        {templateParts.map((part) => (
-                            <p
-                                key={part.id}
-                                className="m-0 text-sm leading-relaxed text-foreground"
-                            >
-                                {part.partName} i {part.sizeName} bygger på
-                                mallen{" "}
-                                <strong>
-                                    ”{part.templateName}”
-                                </strong>
-                                . Den har anpassats i receptet, och
-                                originalmallen är oförändrad.
+                    {hasTemplateParts ? (
+                        <>
+                            <div className="flex flex-col gap-3">
+                                {templateParts.map((part) => (
+                                    <p
+                                        key={part.id}
+                                        className="m-0 text-sm leading-relaxed text-foreground"
+                                    >
+                                        {part.partName} i {part.sizeName} –{" "}
+                                        <strong>
+                                            ”{part.templateName}”
+                                        </strong>
+                                    </p>
+                                ))}
+                            </div>
+
+                            <p className="m-0 text-xs leading-relaxed text-muted">
+                                Ändringar i receptet påverkar inte mallen.
                             </p>
-                        ))}
-                    </div>
+                        </>
+                    ) : (
+                        <p className="m-0 text-sm text-muted">
+                            Ingen mall har använts i receptet.
+                        </p>
+                    )}
                 </RecipeInnerCard>
-            )}
 
-            {/* Anteckningar */}
-            <RecipeInnerCard className="flex flex-col gap-3">
-                <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-accent">
-                    Anteckningar
-                </p>
+                {/* Anteckningar */}
+                <RecipeInnerCard className="flex flex-col gap-3">
+                    <p className="m-0 text-xs font-semibold uppercase tracking-[0.08em] text-accent">
+                        Anteckningar
+                    </p>
 
-                <p
-                    className={`m-0 whitespace-pre-line text-[15px] leading-[1.55] ${notes ? "text-foreground" : "text-muted"
-                        }`}
-                >
-                    {notes || "Inga anteckningar."}
-                </p>
-            </RecipeInnerCard>
+                    <p
+                        className={`m-0 whitespace-pre-line text-sm leading-relaxed ${hasNotes ? "text-foreground" : "text-muted"
+                            }`}
+                    >
+                        {notes || "Inga anteckningar har skrivits."}
+                    </p>
+                </RecipeInnerCard>
+            </div>
         </RecipeDetailsSection>
     )
 }

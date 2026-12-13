@@ -1,4 +1,4 @@
-import { Info } from "lucide-react"
+import { Info, RefreshCw } from "lucide-react"
 import type { RecipeSize } from "../../../types/recipe-details.types"
 import {
     formatDate,
@@ -10,9 +10,9 @@ import RecipeDetailsSection from "./RecipeDetailsSection"
 type RecipeCostsSectionProps = {
     sizes: RecipeSize[]
     materialPricesSavedAt: string
-    // true för utkast, som använder aktuella priser från materialregistret.
     usesCurrentPrices?: boolean
     isCopy: boolean
+    isArchived: boolean
     isOpen: boolean
     onToggle: () => void
 }
@@ -84,6 +84,7 @@ function RecipeCostsSection({
     materialPricesSavedAt,
     usesCurrentPrices = false,
     isCopy,
+    isArchived,
     isOpen,
     onToggle,
 }: RecipeCostsSectionProps) {
@@ -213,6 +214,22 @@ function RecipeCostsSection({
             onToggle={onToggle}
         >
             <div className="flex flex-col gap-[18px]">
+                {!usesCurrentPrices && !isArchived && (
+                    <button
+                        type="button"
+                        disabled
+                        title="Funktionen kommer i en kommande uppdatering."
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 self-start rounded-xl border border-accent-light bg-surface px-4 text-sm font-semibold text-accent opacity-60 cursor-not-allowed transition-colors hover:bg-surface-highlight sm:w-auto"
+                    >
+                        <RefreshCw
+                            size={18}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                        />
+                        Uppdatera materialpriser
+                    </button>
+                )}
+
                 {/* Information om materialpriserna */}
                 <div className="flex items-start gap-2.5 rounded-[14px] border border-border bg-icon-surface px-4 py-3 text-sm text-text-soft">
                     <Info
