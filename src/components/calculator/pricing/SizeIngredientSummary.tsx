@@ -1,4 +1,3 @@
-
 import type { CandleSize } from "../../../types/recipe.types";
 import type { CalculatedCandleSizeIngredients } from "../../../utils/calculations/calculateCandleSizeIngredients";
 import type { SizeCost } from "../../../utils/calculations/calculateCosts";
