@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronDown, X } from "lucide-react";
+
 import PageHeader from "../components/ui/PageHeader";
 import SectionCard from "../components/calculator/SectionCard";
 import PreviewPanel from "../components/calculator/PreviewPanel";
@@ -12,26 +13,22 @@ import PartsSection from "../components/calculator/PartsSection";
 import IngredientsSection from "../components/calculator/IngredientsSection";
 import WicksSection from "../components/calculator/WicksSection";
 import PriceSection from "../components/calculator/PriceSection";
-import type { CandlePart, SizesRecipe } from "../types/recipe.types";
+
+import type { SizesRecipe } from "../types/recipe.types";
 import type { Material } from "../types/material.types";
+
 import { buildPreviewData } from "../utils/buildPreviewData";
-import { calculateFullRecipe } from "../utils/calculations/calculateFullRecipe";
-import {
-    calculateCosts,
-    type MaterialCostSource,
-    type RecipeCost,
-} from "../utils/calculations/calculateCosts";
-import type { MaterialDensities } from "../utils/calculations/calculatePartWaxWeights";
-import type { SizeWeightContainer } from "../utils/calculations/calculateSizeWeights";
-import useMaterials from "../hooks/materials/useMaterials";
-import { useSaveRecipe } from "../hooks/recipes/useRecipeMutations";
 import { getRecipeWithDetails } from "../services/recipe.service";
 import { mapRecipeToSizesRecipe } from "../utils/recipes/mapRecipeToSizesRecipe";
-import {
-    validateRecipe,
-    type RecipeValidationError,
-} from "../utils/validation/validateRecipe";
-import type { RecipeValidationMaterials } from "../utils/validation/recipe.schema";
+import { createDefaultSizesRecipe } from "../utils/recipes/createDefaultSizesRecipe";
+import { getCalculatorRecipeSummary } from "../utils/recipes/getCalculatorRecipeSummary";
+import { validateRecipe } from "../utils/validation/validateRecipe";
+
+import useMaterials from "../hooks/materials/useMaterials";
+import { useCalculatorRecipeCalculations } from "../hooks/recipes/useCalculatorRecipeCalculations";
+import { useCalculatorRecipeValidation } from "../hooks/recipes/useCalculatorRecipeValidation";
+import { useCalculatorSave } from "../hooks/recipes/useCalculatorSave";
+import { useCalculatorSectionNavigation } from "../hooks/recipes/useCalculatorSectionNavigation";
 
 const sections = [
     { id: "sec1", number: 1, title: "Receptinformation" },
@@ -41,28 +38,6 @@ const sections = [
     { id: "sec5", number: 5, title: "Vekar" },
     { id: "sec6", number: 6, title: "Material, kostnader och pris" },
 ];
-
-function createDefaultPart(): CandlePart {
-    return {
-        id: crypto.randomUUID(),
-        name: "Huvudlager",
-        type: "layer",
-        amount: "100",
-        unit: "pct",
-        sourceTemplateId: null,
-        sourceTemplateName: null,
-        wax: [
-            {
-                id: crypto.randomUUID(),
-                materialId: null,
-                ratio: "100",
-            },
-        ],
-        dyes: [],
-        fragranceValue: "",
-        fragranceMode: "auto",
-    };
-}
 
 function CalculatorPage() {
     // Läs receptets ID från URL:en.
@@ -91,8 +66,6 @@ function CalculatorPage() {
         isError: materialsError,
     } = useMaterials();
 
-    const saveRecipeMutation = useSaveRecipe();
-
     const [recipeId, setRecipeId] = useState<number | null>(null);
 
     const [savedStatus, setSavedStatus] = useState<"draft" | "untested">(
@@ -100,48 +73,28 @@ function CalculatorPage() {
     );
 
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-    const [saveError, setSaveError] = useState<string | null>(null);
-    const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-
     const [recipeName, setRecipeName] = useState("");
     const [recipeNotes, setRecipeNotes] = useState("");
 
-    const [sizesRecipe, setSizesRecipe] = useState<SizesRecipe>({
-        calculationMode: "perCandle",
-        totalMass: "",
-        hasFragrance: true,
-        fragranceMaterialId: null,
-        sizes: [
-            {
-                id: crypto.randomUUID(),
-                name: "Storlek A",
-                quantity: "",
-                containerId: null,
-                fillPercentage: "90",
-                weightPerCandle: "",
-                manualWeightTotalMode: null,
-                fragrancePercentage: "8",
-                parts: [createDefaultPart()],
-                wicks: [
-                    {
-                        id: crypto.randomUUID(),
-                        materialId: null,
-                        quantity: "",
-                    },
-                ],
-                pricing: {
-                    method: "markup",
-                    markup: "50",
-                    margin: "30",
-                    vat: "25",
-                    customPrice: "",
-                    customBasis: "inclVat",
-                },
-            },
-        ],
-    });
+    const [sizesRecipe, setSizesRecipe] = useState<SizesRecipe>(
+        createDefaultSizesRecipe,
+    );
 
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
+
+    // Hantera navigering mellan sektioner och storlekar.
+    const {
+        selectedSizeId,
+        setSelectedSizeId,
+        openPanels,
+        setOpenPanels,
+        openSections,
+        toggleSection,
+        openIngredients,
+        openNextSection,
+        openValidationError,
+        openValidationErrors,
+    } = useCalculatorSectionNavigation({ sizesRecipe });
 
     // Håll reda på vilket recept som redan har lästs in.
     const loadedRecipeId = useRef<number | null>(null);
@@ -163,16 +116,13 @@ function CalculatorPage() {
         );
 
         setSizesRecipe(mapRecipeToSizesRecipe(recipe));
-
         setSelectedSizeId(recipe.recipe_sizes[0]?.id ?? "");
 
         setHasUnsavedChanges(false);
         setHasAttemptedSubmit(false);
-        setSaveError(null);
-        setSaveSuccess(null);
 
         loadedRecipeId.current = recipe.id;
-    }, [recipeQuery.data]);
+    }, [recipeQuery.data, setSelectedSizeId]);
 
     // Markera receptet som ändrat när information eller inställningar uppdateras.
     const handleSizesRecipeChange: Dispatch<SetStateAction<SizesRecipe>> = (
@@ -180,328 +130,99 @@ function CalculatorPage() {
     ) => {
         setSizesRecipe(nextRecipe);
         setHasUnsavedChanges(true);
-        setSaveError(null);
-        setSaveSuccess(null);
+        clearSaveMessages();
     };
 
     const handleNameChange = (value: string) => {
         setRecipeName(value);
         setHasUnsavedChanges(true);
-        setSaveError(null);
-        setSaveSuccess(null);
+        clearSaveMessages();
     };
 
     const handleNotesChange = (value: string) => {
         setRecipeNotes(value);
         setHasUnsavedChanges(true);
-        setSaveError(null);
-        setSaveSuccess(null);
+        clearSaveMessages();
     };
 
-    // Hämta densiteter från materialregistret i Supabase.
-    const materialDensities = useMemo<MaterialDensities>(() => {
-        const fragrances = materials.filter(
-            (material) => material.type === "fragrance",
-        );
-
-        const dyes = materials.filter(
-            (material) => material.type === "dye",
-        );
-
-        const waxes = materials.filter(
-            (material) => material.type === "wax",
-        );
-
-        return {
-            fragrance:
-                fragrances.find(
-                    (material) =>
-                        material.id === sizesRecipe.fragranceMaterialId,
-                )?.density ?? null,
-
-            dyes: Object.fromEntries(
-                dyes.map((material) => [
-                    material.id,
-                    material.density,
-                ]),
-            ),
-
-            waxes: Object.fromEntries(
-                waxes.map((material) => [
-                    material.id,
-                    material.density,
-                ]),
-            ),
-        };
-    }, [materials, sizesRecipe.fragranceMaterialId]);
-
-    // Hämta behållarnas volymer från materialregistret.
-    const containers = useMemo<SizeWeightContainer[]>(
-        () =>
-            materials
-                .filter((material) => material.type === "container")
-                .map((material) => ({
-                    id: material.id,
-                    volume: material.container_volume,
-                })),
-        [materials],
-    );
-
-    // Samla materiallistorna som används av receptvalideringen.
-    const validationMaterials = useMemo<RecipeValidationMaterials>(
-        () => ({
-            containers,
-            dyes: materials.filter(
-                (material) => material.type === "dye",
-            ),
-            fragrances: materials.filter(
-                (material) => material.type === "fragrance",
-            ),
-            waxes: materials.filter(
-                (material) => material.type === "wax",
-            ),
-            wicks: materials.filter(
-                (material) => material.type === "wick",
-            ),
-        }),
-        [materials, containers],
-    );
-
-    const calculatedRecipe = useMemo(
-        () => calculateFullRecipe(sizesRecipe, materialDensities, containers),
-        [sizesRecipe, materialDensities, containers],
-    );
-
-    // Använd sparade materialsnapshots vid redigering av befintliga recept.
-    // Nya recept använder i stället materialregistret.
-    const materialCostSources = useMemo<MaterialCostSource[]>(
-        () =>
-            isEditMode
-                ? recipeQuery.data?.recipe_material_snapshots ?? []
-                : materials.map((material) => ({
-                    material_id: material.id,
-                    name: material.name,
-                    type: material.type,
-                    price_per_unit: material.price_per_unit,
-                    purchase_price: material.purchase_price,
-                    purchase_quantity: material.purchase_quantity,
-                    purchase_unit: material.purchase_unit,
-                    density: material.density,
-                })),
-        [
-            isEditMode,
-            recipeQuery.data?.recipe_material_snapshots,
-            materials,
-        ],
-    );
-
-    // Gemensam kostnadsberäkning för ingredienser och pris.
-    const recipeCosts = useMemo<RecipeCost | null>(() => {
-        if (!calculatedRecipe) {
-            return null;
-        }
-
-        return calculateCosts(
-            sizesRecipe.sizes,
-            calculatedRecipe.sizes,
-            materialCostSources,
-            sizesRecipe.fragranceMaterialId,
-        );
-    }, [
-        sizesRecipe.sizes,
-        sizesRecipe.fragranceMaterialId,
-        calculatedRecipe,
-        materialCostSources,
-    ]);
-
-    useEffect(() => {
-        console.group("🕯️ LJUSRECEPT – BERÄKNINGSDEBUG");
-
-        console.log("1. Receptets indata:", sizesRecipe);
-        console.log("2. Materialens densiteter:", materialDensities);
-        console.log("3. Beräkningsresultat:", calculatedRecipe);
-        console.log("4. Kostnadsresultat:", recipeCosts);
-
-        console.log("5. Beräkningsstatus:", {
-            antalStorlekar: sizesRecipe.sizes.length,
-            harDoft: sizesRecipe.hasFragrance,
-            valdDoft: sizesRecipe.fragranceMaterialId,
-            lyckadBeräkning: calculatedRecipe !== null,
-            lyckadKostnadsberäkning: recipeCosts !== null,
-        });
-
-        console.log(
-            "6. Fullständig indata och beräkning:",
-            JSON.stringify(
-                {
-                    recipe: sizesRecipe,
-                    densities: materialDensities,
-                    containers,
-                    materials: materialCostSources,
-                    result: calculatedRecipe,
-                    costs: recipeCosts,
-                },
-                null,
-                2,
-            ),
-        );
-
-        console.groupEnd();
-    }, [
-        sizesRecipe,
+    // Beräkna ingredienser, materialkostnader och valideringsunderlag.
+    const {
         materialDensities,
         containers,
+        validationMaterials,
         calculatedRecipe,
-        materialCostSources,
         recipeCosts,
-    ]);
-
-    const [selectedSizeId, setSelectedSizeId] = useState(
-        () => sizesRecipe.sizes[0]?.id ?? "",
-    );
-
-    const [openPanels, setOpenPanels] = useState<Record<string, boolean>>({});
-
-    // Se till att en befintlig storlek alltid är vald.
-    useEffect(() => {
-        const selectedSizeExists = sizesRecipe.sizes.some(
-            (size) => size.id === selectedSizeId,
-        );
-
-        if (!selectedSizeExists) {
-            setSelectedSizeId(sizesRecipe.sizes[0]?.id ?? "");
-        }
-    }, [sizesRecipe.sizes, selectedSizeId]);
-
-    const [openSections, setOpenSections] = useState<Record<number, boolean>>({
-        1: true,
-        2: false,
-        3: false,
-        4: false,
-        5: false,
-        6: false,
+    } = useCalculatorRecipeCalculations({
+        sizesRecipe,
+        materials: materials as Material[],
+        isEditMode,
+        materialSnapshots:
+            recipeQuery.data?.recipe_material_snapshots ?? [],
     });
 
-    const toggleSection = (number: number) => {
-        setOpenSections((current) => ({
-            ...current,
-            [number]: !current[number],
-        }));
+    // Validera receptet och kontrollera att ingredienssektionen är komplett.
+    const {
+        validationResult,
+        ingredientsComplete,
+    } = useCalculatorRecipeValidation({
+        recipeName,
+        sizesRecipe,
+        validationMaterials,
+        hasAttemptedSubmit,
+        materialsLoading,
+        materialsError,
+        calculatedRecipe,
+    });
+
+    // Hantera vad som ska uppdateras när en sparning lyckas.
+    const handleSaved = (
+        savedRecipeId: number,
+        status: "draft" | "untested",
+    ) => {
+        setRecipeId(savedRecipeId);
+        setSavedStatus(status);
+        setHasUnsavedChanges(false);
+
+        if (status === "draft") {
+            setHasAttemptedSubmit(false);
+        }
     };
 
-    const openIngredients = (sizeId: string, partId: string) => {
-        setSelectedSizeId(sizeId);
+    // Hantera sparning och sparmeddelanden.
+    const {
+        saveRecipe,
+        saveError,
+        saveSuccess,
+        setSaveError,
+        setSaveSuccess,
+        clearSaveMessages,
+        isSaving,
+    } = useCalculatorSave({
+        recipeId,
+        recipeName,
+        recipeNotes,
+        sizesRecipe,
+        onSaved: handleSaved,
+    });
 
-        setOpenSections((current) => ({
-            ...current,
-            3: false,
-            4: true,
-        }));
-
-        setOpenPanels((current) => ({
-            ...current,
-            [partId]: true,
-        }));
-
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                document.getElementById(`ing-${partId}`)?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start",
-                });
-            });
-        });
-    };
-
-    const openNextSection = (number: number) => {
-        const nextNumber = number + 1;
-
-        setOpenSections((current) => ({
-            ...current,
-            [number]: false,
-            [nextNumber]: true,
-        }));
-
-        requestAnimationFrame(() => {
-            document.getElementById(`sec${nextNumber}`)?.scrollIntoView({
-                behavior: "smooth",
-                block: "start",
-            });
-        });
-    };
-
-    // Validera receptet först när användaren har försökt skicka det till testning.
-    const validationResult = useMemo(
-        () => {
-            if (!hasAttemptedSubmit || materialsLoading || materialsError) {
-                return { isValid: true, errors: [] };
-            }
-
-            return validateRecipe(
-                recipeName,
-                sizesRecipe,
-                validationMaterials,
-            );
-        },
-        [
-            hasAttemptedSubmit,
-            materialsLoading,
-            materialsError,
-            recipeName,
-            sizesRecipe,
-            validationMaterials,
-        ],
-    );
-
-    // Kontrollera om ingredienssektionen är komplett.
-    const ingredientValidationResult = useMemo(
-        () =>
-            validateRecipe(
-                recipeName,
-                sizesRecipe,
-                validationMaterials,
-            ),
-        [recipeName, sizesRecipe, validationMaterials],
-    );
-
-    const ingredientsComplete =
-        calculatedRecipe !== null &&
-        !ingredientValidationResult.errors.some(
-            (error) => error.section === 4,
-        );
+    // Sammanfattningar och status för receptets sektioner.
+    const {
+        sizesSummary,
+        sizesComplete,
+        wickStats,
+        wicksSummary,
+        pricingComplete,
+    } = getCalculatorRecipeSummary(sizesRecipe);
 
     // Spara receptet som utkast utan fullständig validering.
     const handleSaveDraft = async () => {
-        setSaveError(null);
-        setSaveSuccess(null);
-
-        try {
-            const savedRecipeId = await saveRecipeMutation.mutateAsync({
-                recipeId,
-                name: recipeName.trim(),
-                notes: recipeNotes,
-                recipe: sizesRecipe,
-                status: "draft",
-            });
-
-            setRecipeId(savedRecipeId);
-            setSavedStatus("draft");
-            setHasUnsavedChanges(false);
-            setHasAttemptedSubmit(false);
-            setSaveSuccess("Utkastet har sparats!");
-        } catch (error) {
-            console.error("Kunde inte spara utkastet:", error);
-            setSaveError(
-                "Utkastet kunde inte sparas. Kontrollera anslutningen och försök igen.",
-            );
-        }
+        await saveRecipe("draft");
     };
 
     // Validera och spara receptet som ej testat.
     const handleSubmitForTesting = async () => {
         setHasAttemptedSubmit(true);
-        setSaveError(null);
-        setSaveSuccess(null);
+        clearSaveMessages();
 
         if (materialsLoading) {
             setSaveError(
@@ -524,215 +245,27 @@ function CalculatorPage() {
         );
 
         if (!result.isValid) {
-            // Öppna alla sektioner som innehåller fel.
-            const sectionsWithErrors = [
-                ...new Set(result.errors.map((error) => error.section)),
-            ];
-
-            setOpenSections((current) => ({
-                ...current,
-                ...Object.fromEntries(
-                    sectionsWithErrors.map((section) => [section, true]),
-                ),
-            }));
-
-            // Flytta vyn till den första sektionen med fel.
-            const firstErrorSection = sectionsWithErrors[0];
-
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    document
-                        .getElementById(`sec${firstErrorSection}`)
-                        ?.scrollIntoView({
-                            behavior: "smooth",
-                            block: "start",
-                        });
-                });
-            });
-
+            openValidationErrors(result.errors);
             return;
         }
 
-        try {
-            const savedRecipeId = await saveRecipeMutation.mutateAsync({
-                recipeId,
-                name: recipeName.trim(),
-                notes: recipeNotes,
-                recipe: sizesRecipe,
-                status: "untested",
-            });
-
-            setRecipeId(savedRecipeId);
-            setSavedStatus("untested");
-            setHasUnsavedChanges(false);
-            setSaveSuccess("Receptet har sparats som Ej testat!");
-        } catch (error) {
-            console.error("Kunde inte spara receptet:", error);
-            setSaveError(
-                "Receptet kunde inte sparas. Kontrollera anslutningen och försök igen.",
-            );
-        }
+        await saveRecipe("untested");
     };
 
     // Öppna rätt sektion när användaren klickar på ett valideringsfel.
     const handleValidationErrorClick = (
-        error: RecipeValidationError,
+        error: (typeof validationResult.errors)[number],
     ) => {
-        if (
-            error.section === 4 &&
-            error.sizeId &&
-            error.partId
-        ) {
-            openIngredients(error.sizeId, error.partId);
-            return;
-        }
-
-        if (error.sizeId) {
-            setSelectedSizeId(error.sizeId);
-        }
-
-        setOpenSections((current) => ({
-            ...current,
-            [error.section]: true,
-        }));
-
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                document
-                    .getElementById(`sec${error.section}`)
-                    ?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                    });
-            });
-        });
+        openValidationError(error);
     };
 
-    const totalCandles = sizesRecipe.sizes.reduce(
-        (total, size) => total + (Number(size.quantity) || 0),
-        0,
-    );
-
+    // Skapa förhandsvisningsdata.
     const preview = buildPreviewData(
         sizesRecipe,
         calculatedRecipe,
         containers,
         recipeCosts,
     );
-
-    const sizesSummary = `${sizesRecipe.sizes.length
-        } ${sizesRecipe.sizes.length === 1 ? "storlek" : "storlekar"
-        } · ${totalCandles} ljus`;
-
-    const sizesComplete = sizesRecipe.sizes.every((size) => {
-        const quantity = Number(size.quantity);
-        const fill = Number(size.fillPercentage);
-
-        return (
-            quantity > 0 &&
-            Boolean(size.containerId) &&
-            fill >= 1 &&
-            fill <= 100
-        );
-    });
-
-    // Sammanfattning och status för vekar.
-    const wickStats = sizesRecipe.sizes.reduce(
-        (total, size) => {
-            const wicks = size.wicks ?? [];
-
-            const validWicks = wicks.filter(
-                (wick) =>
-                    Boolean(wick.materialId) &&
-                    wick.quantity.trim() !== "" &&
-                    Number.isInteger(Number(wick.quantity)) &&
-                    Number(wick.quantity) >= 1,
-            );
-
-            const emptyRows = wicks.filter(
-                (wick) =>
-                    !wick.materialId && !wick.quantity.trim(),
-            );
-
-            const incompleteRows =
-                wicks.length - validWicks.length - emptyRows.length;
-
-            const sizeComplete =
-                validWicks.length > 0 &&
-                emptyRows.length === 0 &&
-                incompleteRows === 0;
-
-            const sizeTotal = validWicks.reduce(
-                (sum, wick) =>
-                    sum +
-                    Number(wick.quantity) *
-                    (Number(size.quantity) || 0),
-                0,
-            );
-
-            return {
-                entered: total.entered + sizeTotal,
-                allComplete: total.allComplete && sizeComplete,
-                hasWicks: total.hasWicks || validWicks.length > 0,
-            };
-        },
-        {
-            entered: 0,
-            allComplete: sizesRecipe.sizes.length > 0,
-            hasWicks: false,
-        },
-    );
-
-    const wicksSummary = wickStats.allComplete
-        ? `${sizesRecipe.sizes.reduce(
-            (total, size) =>
-                total +
-                (size.wicks ?? []).reduce(
-                    (sum, wick) =>
-                        sum +
-                        (wick.materialId &&
-                            wick.quantity.trim() !== "" &&
-                            Number.isInteger(Number(wick.quantity)) &&
-                            Number(wick.quantity) >= 1
-                            ? Number(wick.quantity) *
-                            (Number(size.quantity) || 0)
-                            : 0),
-                    0,
-                ),
-            0,
-        )} vekar för ${totalCandles} ljus`
-        : wickStats.hasWicks
-            ? `${wickStats.entered} angivna vekar – receptet är inte komplett`
-            : "Inga vekar angivna än";
-
-    // Status för material, kostnader och pris.
-    const pricingComplete = sizesRecipe.sizes.every((size) => {
-        const pricing = size.pricing;
-
-        if (!pricing) return false;
-
-        const methodValue = Number(
-            pricing.method === "markup"
-                ? pricing.markup
-                : pricing.margin,
-        );
-
-        const vat = Number(pricing.vat);
-        const customPrice = pricing.customPrice.trim();
-
-        const methodIsValid =
-            pricing.method === "markup"
-                ? methodValue >= 0
-                : methodValue >= 0 && methodValue < 100;
-
-        const vatIsValid = pricing.vat.trim() !== "" && vat >= 0;
-
-        const customPriceIsValid =
-            customPrice === "" ||
-            (Number(customPrice) > 0 && Number.isFinite(Number(customPrice)));
-
-        return methodIsValid && vatIsValid && customPriceIsValid;
-    });
 
     // Visa laddning medan receptet hämtas.
     if (isEditMode && !isValidRecipeId) {
@@ -851,7 +384,7 @@ function CalculatorPage() {
                         aria-live="polite"
                         className="flex items-center gap-2 text-sm font-semibold"
                     >
-                        {saveRecipeMutation.isPending ? (
+                        {isSaving ? (
                             <>
                                 <span className="h-2 w-2 rounded-full bg-accent" />
                                 <span className="text-muted">
@@ -958,7 +491,8 @@ function CalculatorPage() {
                             errorCount={
                                 hasAttemptedSubmit
                                     ? validationResult.errors.filter(
-                                        (error) => error.section === section.number,
+                                        (error) =>
+                                            error.section === section.number,
                                     ).length
                                     : 0
                             }

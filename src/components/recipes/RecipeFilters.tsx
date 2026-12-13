@@ -133,8 +133,8 @@ function RecipeFilters({
 
                             <div
                                 role="group"
-                                aria-label="Filtrera recept efter status"
-                                className="grid w-full max-w-[460px] grid-cols-2 gap-1.5 rounded-xl border border-border bg-icon-default-bg p-1.5"
+                                aria-label="Filtrera på status"
+                                className="grid w-full grid-cols-2 gap-1.5 rounded-[14px] border border-[#E6D3B4] bg-[#EFE4D2] p-1.5 sm:inline-flex sm:w-fit sm:flex-wrap"
                             >
                                 {STATUS_FILTERS.map((filter) => {
                                     const isActive =
@@ -150,13 +150,13 @@ function RecipeFilters({
                                                     filter.value
                                                 )
                                             }
-                                            className={`flex min-h-11 items-center justify-between gap-2 rounded-[9px] border px-3.5 py-1.5 text-left text-sm font-semibold leading-tight text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isActive
-                                                    ? "border-[#C8A97E] bg-accent-light"
-                                                    : "border-[#EADBC2] bg-[#F8F4EC] hover:border-accent-light hover:bg-surface"
+                                            className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3.5 text-sm font-semibold text-[#342D26] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:shrink-0 ${isActive
+                                                    ? "border-[#C8A97E] bg-[#D9BE95]"
+                                                    : "border-[#EADBC2] bg-[#F8F4EC] hover:border-[#D9BE95] hover:bg-[#FAF7F2]"
                                                 }`}
                                         >
                                             <span>{filter.label}</span>
-                                            <span className="shrink-0">
+                                            <span className="shrink-0 font-medium text-[#6B625A]">
                                                 ({counts[filter.value]})
                                             </span>
                                         </button>

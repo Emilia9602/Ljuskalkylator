@@ -19,12 +19,12 @@ function StatBox({
 }: StatBoxProps) {
     return (
         <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-border bg-surface px-2.5 py-3 sm:px-4 sm:py-3.5">
-            <p className="m-0 break-words text-center text-[10px] font-semibold uppercase tracking-[0.06em] text-accent sm:text-xs sm:tracking-[0.08em]">
+            <p className="m-0 break-words text-center text-[10px] font-semibold uppercase tracking-[0.06em] text-accent sm:text-xs sm:tracking-[0.08em] lg:text-left lg:text-xs lg:tracking-[0.08em]">
                 {label}
             </p>
 
             <p
-                className={`m-0 break-words text-center text-lg font-bold leading-tight tabular-nums sm:text-[22px] ${toneStyles[tone]}`}
+                className={`m-0 break-words text-center text-lg font-bold leading-tight tabular-nums sm:text-[22px] lg:text-left lg:text-[22px] ${toneStyles[tone]}`}
             >
                 {value}
             </p>

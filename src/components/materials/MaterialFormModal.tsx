@@ -4,16 +4,9 @@ import {
     X,
     Info,
     CircleAlert,
-    ChevronDown,
-    Archive,
-    RotateCcw,
-    Trash2,
 } from "lucide-react"
-import Button from "../ui/Button"
-import FormField from "../ui/FormField"
 import {
     InfoBanner,
-    MATERIAL_TYPES,
     getMissingInfo,
     getMissingInfoFullText,
     type MaterialListItem,
@@ -24,6 +17,11 @@ import type {
     MaterialType,
     PurchaseUnit,
 } from "../../types/material.types"
+import MaterialBasicInfo from "./material-form/MaterialBasicInfo"
+import MaterialPurchaseInfo from "./material-form/MaterialPurchaseInfo"
+import MaterialConversionInfo from "./material-form/MaterialConversionInfo"
+import MaterialCostSummary from "./material-form/MaterialCostSummary"
+import MaterialFormFooter from "./material-form/MaterialFormFooter"
 
 const MATERIAL_FORM_DRAFT_KEY = "material-register-form-draft"
 
@@ -505,395 +503,61 @@ function MaterialFormModal({
                         Fält med * är obligatoriska.
                     </p>
 
-                    {/* Grundinformation */}
-                    <div>
-                        <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-accent">
-                            Grundinformation
-                        </p>
+                    <MaterialBasicInfo
+                        name={name}
+                        onNameChange={setName}
+                        materialType={materialType}
+                        onMaterialTypeChange={onMaterialTypeChange}
+                        fieldErrors={fieldErrors}
+                        fieldClass={fieldClass}
+                        selectClass={selectClass}
+                    />
 
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <FormField
-                                id="material-name"
-                                label="Materialnamn"
-                                required
-                                className="sm:col-span-2"
-                            >
-                                <input
-                                    id="material-name"
-                                    type="text"
-                                    value={name}
-                                    onChange={(event) => setName(event.target.value)}
-                                    placeholder="Ange materialnamn"
-                                    required
-                                    aria-invalid={Boolean(fieldErrors.name)}
-                                    className={fieldClass(
-                                        false,
-                                        Boolean(fieldErrors.name)
-                                    )}
-                                />
+                    <MaterialPurchaseInfo
+                        purchasePrice={purchasePrice}
+                        onPurchasePriceChange={setPurchasePrice}
+                        purchaseQuantity={purchaseQuantity}
+                        onPurchaseQuantityChange={setPurchaseQuantity}
+                        purchaseUnit={purchaseUnit}
+                        onPurchaseUnitChange={onPurchaseUnitChange}
+                        usesFixedUnit={usesFixedUnit}
+                        isMissingPrice={isMissing("price")}
+                        isMissingQuantity={isMissing("quantity")}
+                        fieldErrors={fieldErrors}
+                        fieldClass={fieldClass}
+                        selectClass={selectClass}
+                    />
 
-                                {fieldErrors.name && (
-                                    <p className="text-xs text-danger">
-                                        {fieldErrors.name}
-                                    </p>
-                                )}
-                            </FormField>
+                    <MaterialConversionInfo
+                        usesDensity={usesDensity}
+                        usesContainerVolume={usesContainerVolume}
+                        density={density}
+                        onDensityChange={setDensity}
+                        containerVolume={containerVolume}
+                        onContainerVolumeChange={setContainerVolume}
+                        isMissingDensity={isMissing("density")}
+                        isMissingVolume={isMissing("volume")}
+                        fieldErrors={fieldErrors}
+                        fieldClass={fieldClass}
+                    />
 
-                            <FormField
-                                id="material-type"
-                                label="Materialtyp"
-                                required
-                                className="sm:col-span-2"
-                            >
-                                <div className="relative">
-                                    <select
-                                        id="material-type"
-                                        value={materialType}
-                                        onChange={(event) =>
-                                            onMaterialTypeChange(
-                                                event.target.value as MaterialType
-                                            )
-                                        }
-                                        className={selectClass()}
-                                    >
-                                        {MATERIAL_TYPES.map((type) => (
-                                            <option
-                                                key={type.value}
-                                                value={type.value}
-                                            >
-                                                {type.label}
-                                            </option>
-                                        ))}
-                                    </select>
-
-                                    <ChevronDown
-                                        size={18}
-                                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-accent"
-                                        aria-hidden="true"
-                                    />
-                                </div>
-                            </FormField>
-                        </div>
-                    </div>
-
-                    {/* Inköpsuppgifter */}
-                    <div>
-                        <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-accent">
-                            Inköpsuppgifter
-                        </p>
-
-                        <div className="grid gap-4 sm:grid-cols-2">
-                            <FormField
-                                id="material-price"
-                                label="Inköpspris inkl. moms (kr)"
-                            >
-                                <input
-                                    id="material-price"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={purchasePrice}
-                                    onChange={(event) =>
-                                        setPurchasePrice(event.target.value)
-                                    }
-                                    placeholder="Exempelvis 149"
-                                    aria-invalid={Boolean(
-                                        fieldErrors.price || fieldErrors.purchase
-                                    )}
-                                    className={fieldClass(
-                                        isMissing("price"),
-                                        Boolean(
-                                            fieldErrors.price ||
-                                            fieldErrors.purchase
-                                        )
-                                    )}
-                                />
-
-                                {fieldErrors.price && (
-                                    <p className="text-xs text-danger">
-                                        {fieldErrors.price}
-                                    </p>
-                                )}
-
-                                <p className="text-xs leading-relaxed text-muted">
-                                    Det senaste inköpet. Ett nytt inköp
-                                    ersätter det tidigare. Lämna tomt om
-                                    priset inte är känt.
-                                </p>
-                            </FormField>
-
-                            <FormField
-                                id="material-quantity"
-                                label="Inköpt mängd"
-                            >
-                                <input
-                                    id="material-quantity"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={purchaseQuantity}
-                                    onChange={(event) =>
-                                        setPurchaseQuantity(event.target.value)
-                                    }
-                                    placeholder="Exempelvis 1000"
-                                    aria-invalid={Boolean(
-                                        fieldErrors.quantity || fieldErrors.purchase
-                                    )}
-                                    className={fieldClass(
-                                        isMissing("quantity"),
-                                        Boolean(
-                                            fieldErrors.quantity ||
-                                            fieldErrors.purchase
-                                        )
-                                    )}
-                                />
-
-                                {fieldErrors.quantity && (
-                                    <p className="text-xs text-danger">
-                                        {fieldErrors.quantity}
-                                    </p>
-                                )}
-
-                                {fieldErrors.purchase && (
-                                    <p className="text-xs text-danger">
-                                        {fieldErrors.purchase}
-                                    </p>
-                                )}
-                            </FormField>
-
-                            <FormField
-                                id="material-unit"
-                                label="Inköpsenhet"
-                                required
-                            >
-                                {usesFixedUnit ? (
-                                    <div
-                                        id="material-unit"
-                                        className="flex min-h-12 items-center rounded-xl border border-border bg-background px-4 text-sm text-foreground"
-                                    >
-                                        Styck (st)
-                                    </div>
-                                ) : (
-                                    <div className="relative">
-                                        <select
-                                            id="material-unit"
-                                            value={purchaseUnit}
-                                            onChange={(event) =>
-                                                onPurchaseUnitChange(
-                                                    event.target.value as PurchaseUnit
-                                                )
-                                            }
-                                            className={selectClass()}
-                                        >
-                                            <option value="g">Gram (g)</option>
-                                            <option value="ml">
-                                                Milliliter (ml)
-                                            </option>
-                                        </select>
-
-                                        <ChevronDown
-                                            size={18}
-                                            className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-accent"
-                                            aria-hidden="true"
-                                        />
-                                    </div>
-                                )}
-
-                                <p className="text-xs leading-relaxed text-muted">
-                                    {usesFixedUnit
-                                        ? "Vekar och behållare räknas alltid i styck."
-                                        : "Välj enheten som mängden köptes i."}
-                                </p>
-                            </FormField>
-                        </div>
-                    </div>
-
-                    {/* Densitet */}
-                    {usesDensity && (
-                        <div>
-                            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-accent">
-                                Volymberäkning
-                            </p>
-
-                            <FormField
-                                id="material-density"
-                                label="Densitet (g/ml)"
-                            >
-                                <input
-                                    id="material-density"
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    value={density}
-                                    onChange={(event) =>
-                                        setDensity(event.target.value)
-                                    }
-                                    placeholder="Exempelvis 0,9"
-                                    aria-invalid={Boolean(fieldErrors.density)}
-                                    className={fieldClass(
-                                        isMissing("density"),
-                                        Boolean(fieldErrors.density)
-                                    )}
-                                />
-
-                                {fieldErrors.density && (
-                                    <p className="text-xs text-danger">
-                                        {fieldErrors.density}
-                                    </p>
-                                )}
-
-                                <p className="text-xs leading-relaxed text-muted">
-                                    Används för att räkna om mellan gram och
-                                    milliliter. Lämna tomt om den inte är känd.
-                                    Inget standardvärde används, och
-                                    ml-beräkningar blir då inte tillgängliga
-                                    i recepten.
-                                </p>
-                            </FormField>
-                        </div>
-                    )}
-
-                    {/* Behållarvolym */}
-                    {usesContainerVolume && (
-                        <div>
-                            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-accent">
-                                Behållaruppgifter
-                            </p>
-
-                            <FormField
-                                id="material-volume"
-                                label="Volym per behållare (ml)"
-                            >
-                                <input
-                                    id="material-volume"
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    value={containerVolume}
-                                    onChange={(event) =>
-                                        setContainerVolume(event.target.value)
-                                    }
-                                    placeholder="Exempelvis 180"
-                                    aria-invalid={Boolean(fieldErrors.volume)}
-                                    className={fieldClass(
-                                        isMissing("volume"),
-                                        Boolean(fieldErrors.volume)
-                                    )}
-                                />
-
-                                {fieldErrors.volume && (
-                                    <p className="text-xs text-danger">
-                                        {fieldErrors.volume}
-                                    </p>
-                                )}
-
-                                <p className="text-xs leading-relaxed text-muted">
-                                    Hämtas automatiskt till receptkalkylatorn
-                                    när behållaren väljs. Utan volym kan
-                                    fyllnadsgrad, viktförslag och fördelning av
-                                    total mängd inte räknas.
-                                </p>
-                            </FormField>
-                        </div>
-                    )}
-
-                    {/* Kostnad */}
-                    <div className="rounded-[14px] border border-border bg-icon-default-bg px-4 py-3.5">
-                        <p className="text-sm font-semibold text-foreground">
-                            Kostnad per {unitLabel} inkl. moms
-                        </p>
-
-                        <p className="mb-2 text-xs text-muted">
-                            Räknas ut automatiskt
-                        </p>
-
-                        <p className="text-xl font-semibold tabular-nums text-foreground">
-                            {unitCost !== null
-                                ? formatCurrency(unitCost)
-                                : "Pris saknas – kostnader blir ofullständiga"}
-                        </p>
-                    </div>
+                    <MaterialCostSummary
+                        unitLabel={unitLabel}
+                        unitCost={unitCost}
+                        formatCurrency={formatCurrency}
+                    />
                 </div>
 
-                {/* Footer */}
-                <div className="flex shrink-0 flex-col gap-2 border-t border-border px-4 py-3 sm:px-6 sm:py-3">
-                    {isEditing && (
-                        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-                            {isArchived ? (
-                                <>
-                                    <Button
-                                        type="button"
-                                        variant="secondary"
-                                        onClick={onRestore}
-                                        disabled={isBusy}
-                                        className="!min-h-10 !px-3 !py-2 text-sm"
-                                    >
-                                        <RotateCcw
-                                            size={15}
-                                            className="mr-1.5"
-                                            aria-hidden="true"
-                                        />
-                                        Återställ material
-                                    </Button>
-
-                                    <Button
-                                        type="button"
-                                        variant="destructive"
-                                        onClick={onDelete}
-                                        disabled={isBusy}
-                                        className="!min-h-10 !px-3 !py-2 text-sm"
-                                    >
-                                        <Trash2
-                                            size={15}
-                                            className="mr-1.5"
-                                            aria-hidden="true"
-                                        />
-                                        Ta bort permanent
-                                    </Button>
-                                </>
-                            ) : (
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    onClick={onArchive}
-                                    disabled={isBusy}
-                                    className="!min-h-10 !px-3 !py-2 text-sm"
-                                >
-                                    <Archive
-                                        size={15}
-                                        className="mr-1.5"
-                                        aria-hidden="true"
-                                    />
-                                    Arkivera material
-                                </Button>
-                            )}
-                        </div>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={handleClose}
-                            disabled={isBusy}
-                            className="!min-h-10 !px-3 !py-2 text-sm"
-                        >
-                            Avbryt
-                        </Button>
-
-                        <Button
-                            type="submit"
-                            disabled={isBusy}
-                            className="!min-h-10 !px-3 !py-2 text-sm"
-                        >
-                            {isSaving
-                                ? "Sparar..."
-                                : isEditing
-                                    ? "Spara ändringar"
-                                    : "Lägg till material"}
-                        </Button>
-                    </div>
-                </div>
+                <MaterialFormFooter
+                    isEditing={isEditing}
+                    isArchived={isArchived}
+                    isBusy={isBusy}
+                    isSaving={isSaving}
+                    onArchive={onArchive}
+                    onRestore={onRestore}
+                    onDelete={onDelete}
+                    onClose={handleClose}
+                />
             </form>
         </div>
     )
