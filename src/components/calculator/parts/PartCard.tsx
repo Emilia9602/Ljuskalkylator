@@ -22,6 +22,7 @@ interface PartCardProps {
         changes: Partial<CandlePart>,
     ) => void
     onRemove: (part: CandlePart) => void
+    onSaveAsTemplate: (part: CandlePart) => void
     openIngredients: (sizeId: string, partId: string) => void
 }
 
@@ -35,6 +36,7 @@ function PartCard({
     onToggle,
     onUpdate,
     onRemove,
+    onSaveAsTemplate,
     openIngredients,
 }: PartCardProps) {
     const isLastPartMessage =
@@ -49,8 +51,8 @@ function PartCard({
             <div className="flex flex-wrap items-center gap-2.5">
                 <span
                     className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${part.type === "layer"
-                        ? "bg-icon-default-bg text-accent"
-                        : "bg-status-draft-bg text-accent"
+                            ? "bg-icon-default-bg text-accent"
+                            : "bg-status-draft-bg text-accent"
                         }`}
                 >
                     {part.type === "layer" ? "Lager" : "Dekoration"}
@@ -86,9 +88,8 @@ function PartCard({
 
                     <button
                         type="button"
-                        disabled
-                        title="Mallhantering byggs i ett senare moment"
-                        className="min-h-11 whitespace-nowrap rounded-[10px] border border-accent-light bg-surface px-2.5 text-[13px] font-semibold text-accent opacity-60"
+                        onClick={() => onSaveAsTemplate(part)}
+                        className="min-h-11 whitespace-nowrap rounded-[10px] border border-accent-light bg-surface px-2.5 text-[13px] font-semibold text-accent hover:bg-icon-default-bg"
                     >
                         Spara som mall
                     </button>
@@ -262,9 +263,8 @@ function PartCard({
 
                             <button
                                 type="button"
-                                disabled
-                                title="Mallhantering byggs i ett senare moment"
-                                className="min-h-11 whitespace-nowrap rounded-[10px] border border-accent-light bg-surface px-2.5 text-[13px] font-semibold text-accent opacity-60"
+                                onClick={() => onSaveAsTemplate(part)}
+                                className="min-h-11 whitespace-nowrap rounded-[10px] border border-accent-light bg-surface px-2.5 text-[13px] font-semibold text-accent hover:bg-icon-default-bg"
                             >
                                 Spara som mall
                             </button>

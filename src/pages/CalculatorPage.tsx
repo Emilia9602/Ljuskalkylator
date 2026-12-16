@@ -16,6 +16,7 @@ import PriceSection from "../components/calculator/PriceSection";
 
 import type { SizesRecipe } from "../types/recipe.types";
 import type { Material } from "../types/material.types";
+import type { Settings } from "../types/settings.types";
 
 import { buildPreviewData } from "../utils/buildPreviewData";
 import { getRecipeWithDetails } from "../services/recipe.service";
@@ -25,6 +26,8 @@ import { getCalculatorRecipeSummary } from "../utils/recipes/getCalculatorRecipe
 import { validateRecipe } from "../utils/validation/validateRecipe";
 
 import useMaterials from "../hooks/materials/useMaterials";
+import useSettings from "../hooks/settings/useSettings";
+import useSettingWaxRatios from "../hooks/settings/useSettingWaxRatios";
 import { useCalculatorRecipeCalculations } from "../hooks/recipes/useCalculatorRecipeCalculations";
 import { useCalculatorRecipeValidation } from "../hooks/recipes/useCalculatorRecipeValidation";
 import { useCalculatorSave } from "../hooks/recipes/useCalculatorSave";
@@ -38,6 +41,17 @@ const sections = [
     { id: "sec5", number: 5, title: "Vekar" },
     { id: "sec6", number: 6, title: "Material, kostnader och pris" },
 ];
+
+// Tillfälliga värden som används internt medan inställningarna laddas.
+// De visas inte i formuläret och ersätts innan ett nytt recept kan användas.
+const initialSettingsFallback = {
+    default_fill_percentage: 90,
+    default_fragrance_percentage: 8,
+    pricing_method: "markup",
+    default_markup: 50,
+    default_margin: 30,
+    default_vat: 25,
+} as Settings;
 
 function CalculatorPage() {
     // Läs receptets ID från URL:en.
@@ -60,6 +74,13 @@ function CalculatorPage() {
         enabled: isEditMode && isValidRecipeId,
     });
 
+    // Hämta standardinställningar och sparad vaxfördelning.
+    const settingsQuery = useSettings();
+    const waxRatiosQuery = useSettingWaxRatios();
+
+    const settings = settingsQuery.data;
+    const waxRatios = waxRatiosQuery.data;
+
     const {
         data: materials = [],
         isLoading: materialsLoading,
@@ -76,8 +97,8 @@ function CalculatorPage() {
     const [recipeName, setRecipeName] = useState("");
     const [recipeNotes, setRecipeNotes] = useState("");
 
-    const [sizesRecipe, setSizesRecipe] = useState<SizesRecipe>(
-        createDefaultSizesRecipe,
+    const [sizesRecipe, setSizesRecipe] = useState<SizesRecipe>(() =>
+        createDefaultSizesRecipe(initialSettingsFallback, []),
     );
 
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
@@ -98,6 +119,9 @@ function CalculatorPage() {
 
     // Håll reda på vilket recept som redan har lästs in.
     const loadedRecipeId = useRef<number | null>(null);
+
+    // Håll reda på om standardvärdena för ett nytt recept har initierats.
+    const initializedNewRecipe = useRef(false);
 
     // Fyll formuläret när det befintliga receptet har hämtats.
     useEffect(() => {
@@ -123,6 +147,41 @@ function CalculatorPage() {
 
         loadedRecipeId.current = recipe.id;
     }, [recipeQuery.data, setSelectedSizeId]);
+
+    // Initiera ett nytt recept när inställningarna har hämtats.
+    useEffect(() => {
+        if (
+            isEditMode ||
+            settingsQuery.isLoading ||
+            waxRatiosQuery.isLoading ||
+            settingsQuery.isError ||
+            waxRatiosQuery.isError ||
+            !settings ||
+            !waxRatios ||
+            initializedNewRecipe.current
+        ) {
+            return;
+        }
+
+        const defaultRecipe = createDefaultSizesRecipe(settings, waxRatios);
+
+        setSizesRecipe(defaultRecipe);
+        setSelectedSizeId(defaultRecipe.sizes[0]?.id ?? "");
+
+        setHasUnsavedChanges(false);
+        setHasAttemptedSubmit(false);
+
+        initializedNewRecipe.current = true;
+    }, [
+        isEditMode,
+        settings,
+        settingsQuery.isLoading,
+        settingsQuery.isError,
+        waxRatios,
+        waxRatiosQuery.isLoading,
+        waxRatiosQuery.isError,
+        setSelectedSizeId,
+    ]);
 
     // Markera receptet som ändrat när information eller inställningar uppdateras.
     const handleSizesRecipeChange: Dispatch<SetStateAction<SizesRecipe>> = (
@@ -288,6 +347,33 @@ function CalculatorPage() {
         return (
             <p role="alert" className="p-6 text-danger">
                 Receptet kunde inte hämtas. Försök igen.
+            </p>
+        );
+    }
+
+    // Visa fel om inställningarna inte kan hämtas för ett nytt recept.
+    if (
+        !isEditMode &&
+        (settingsQuery.isError || waxRatiosQuery.isError)
+    ) {
+        return (
+            <p role="alert" className="p-6 text-danger">
+                Standardinställningarna kunde inte hämtas. Kontrollera
+                anslutningen och försök igen.
+            </p>
+        );
+    }
+
+    // Vänta med att visa ett nytt recept tills standardinställningarna är klara.
+    if (
+        !isEditMode &&
+        (settingsQuery.isLoading ||
+            waxRatiosQuery.isLoading ||
+            !initializedNewRecipe.current)
+    ) {
+        return (
+            <p role="status" className="p-6 text-muted">
+                Hämtar standardinställningar...
             </p>
         );
     }
