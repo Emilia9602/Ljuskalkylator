@@ -39,17 +39,19 @@ function MobileMaterialRow({
                 className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-2.5 px-4 py-3.5 text-left transition-colors hover:bg-row-hover active:bg-row-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
             >
                 <span className="flex min-w-0 flex-col gap-1">
-                    <span
-                        title={material.name}
-                        className={`line-clamp-2 break-words text-sm font-semibold leading-[1.3] ${material.isArchived
-                                ? "text-muted"
-                                : "text-foreground"
-                            }`}
-                    >
-                        {material.name}
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span
+                            title={material.name}
+                            className={`min-w-0 text-sm font-semibold leading-[1.3] ${material.isArchived
+                                    ? "text-muted"
+                                    : "text-foreground"
+                                }`}
+                        >
+                            {material.name}
+                        </span>
 
                         {material.isArchived && (
-                            <span className="ml-2 inline-flex whitespace-nowrap rounded-full bg-icon-default-bg px-2 py-0.5 text-[11px] font-semibold text-muted">
+                            <span className="inline-flex shrink-0 whitespace-nowrap rounded-full bg-icon-default-bg px-2 py-0.5 text-[11px] font-semibold text-muted">
                                 Arkiverat
                             </span>
                         )}

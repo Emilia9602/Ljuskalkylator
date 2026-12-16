@@ -202,6 +202,22 @@ export async function copyRecipe(
     return data
 }
 
+// Uppdatera materialögonblicksbilder för ett recept
+export async function refreshRecipeMaterialSnapshots(
+    recipeId: number,
+): Promise<void> {
+    const { error } = await supabase.rpc(
+        "refresh_recipe_material_snapshots",
+        {
+            p_recipe_id: recipeId,
+        },
+    )
+
+    if (error) {
+        throw error
+    }
+}
+
 // Skapa ett recept
 export async function createRecipe(
     recipe: RecipeInsert,

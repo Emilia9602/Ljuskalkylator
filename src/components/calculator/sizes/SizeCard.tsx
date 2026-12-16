@@ -139,9 +139,9 @@ function SizeCard({
                             ? "Den sista ljusstorleken kan inte tas bort"
                             : `Ta bort ${size.name}`
                     }
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-transparent"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:bg-surface"
                 >
-                    <Trash2 size={19} />
+                    <Trash2 size={17} aria-hidden="true" />
                 </button>
             </div>
 
@@ -426,8 +426,13 @@ function SizeCard({
                         type="button"
                         onClick={() => onRemove(size)}
                         disabled={sizeCount === 1}
-                        className="min-h-11 w-full rounded-xl border border-dashed border-accent-light px-3 text-sm font-semibold text-danger disabled:cursor-not-allowed disabled:text-muted"
+                        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-transparent px-4 text-sm font-semibold text-danger transition hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
                     >
+                        <Trash2
+                            size={17}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                        />
                         Ta bort storleken
                     </button>
                     {sizeCount === 1 && (

@@ -35,21 +35,23 @@ function MaterialName({ material }: MaterialNameProps) {
 
     return (
         <div className="min-w-0">
-            <span
-                className={`block truncate text-sm font-semibold ${material.isArchived ? "text-muted" : "text-foreground"
-                    }`}
-            >
-                {material.name}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span
+                    className={`min-w-0 truncate text-sm font-semibold ${material.isArchived ? "text-muted" : "text-foreground"
+                        }`}
+                >
+                    {material.name}
+                </span>
 
                 {material.isArchived && (
-                    <span className="ml-2 inline-flex rounded-full bg-icon-default-bg px-2 py-0.5 text-[10px] font-semibold text-muted">
+                    <span className="inline-flex shrink-0 rounded-full bg-icon-default-bg px-2 py-0.5 text-[10px] font-semibold text-muted">
                         Arkiverat
                     </span>
                 )}
-            </span>
+            </div>
 
             {detail && (
-                <span className="mt-0.5 block text-xs text-muted">
+                <span className="mt-1 block text-xs text-muted">
                     {detail}
                 </span>
             )}

@@ -211,8 +211,30 @@ function PartsSection({
         )
     }
 
+    // Minst ett lager måste finnas kvar.
+    // Den sista delen i storleken får inte heller tas bort.
+    const canRemovePart = (part: CandlePart) => {
+        if (parts.length <= 1) {
+            return false
+        }
+
+        if (part.type === "layer") {
+            const layerCount = parts.filter(
+                (item) => item.type === "layer",
+            ).length
+
+            return layerCount > 1
+        }
+
+        return true
+    }
+
     const removePart = (partId: string) => {
-        updateParts(parts.filter((part) => part.id !== partId))
+        const part = parts.find((item) => item.id === partId)
+
+        if (!part || !canRemovePart(part)) return
+
+        updateParts(parts.filter((item) => item.id !== partId))
 
         setOpenParts((current) =>
             current.filter((id) => id !== partId),
@@ -222,7 +244,7 @@ function PartsSection({
     }
 
     const requestRemovePart = (part: CandlePart) => {
-        if (parts.length <= 1) return
+        if (!canRemovePart(part)) return
 
         setModal({
             type: "confirm",
@@ -291,10 +313,10 @@ function PartsSection({
                     {parts.length > 0 && (
                         <span
                             className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${isTotalValid
-                                ? "bg-success/10 text-success"
-                                : totalPercentage !== null && totalPercentage > 100
-                                    ? "bg-danger-bg text-danger"
-                                    : "bg-status-pending-bg text-status-pending-text"
+                                    ? "bg-success/10 text-success"
+                                    : totalPercentage !== null && totalPercentage > 100
+                                        ? "bg-danger-bg text-danger"
+                                        : "bg-status-pending-bg text-status-pending-text"
                                 }`}
                         >
                             Summa: {formatAmount(totalPercentage)} %
@@ -323,7 +345,7 @@ function PartsSection({
                                 key={part.id}
                                 part={part}
                                 isOpen={openParts.includes(part.id)}
-                                isOnlyPart={parts.length === 1}
+                                isOnlyPart={!canRemovePart(part)}
                                 calculatedWeight={formatAmount(
                                     calculatedPart?.finishedWeight,
                                 )}

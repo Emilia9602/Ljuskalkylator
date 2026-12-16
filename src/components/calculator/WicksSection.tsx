@@ -143,7 +143,7 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                                 {size.name}
                             </h3>
 
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                                 <div className="min-w-0 flex-1">
                                     <MaterialSelect
                                         id={`wick-material-${size.id}`}
@@ -161,15 +161,15 @@ function WicksSection({ recipe, onRecipeChange }: WicksSectionProps) {
                                                         : wick.quantity,
                                             })
                                         }}
-                                        labelClassName="text-xs font-semibold uppercase tracking-wide text-accent"
+                                        labelClassName="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-accent"
                                         iconStrokeWidth={1.8}
                                     />
                                 </div>
 
-                                <div className="flex flex-col gap-2 sm:w-36 sm:shrink-0">
+                                <div className="flex flex-col sm:w-36 sm:shrink-0">
                                     <label
                                         htmlFor={`wick-quantity-${size.id}`}
-                                        className="text-xs font-semibold uppercase tracking-wide text-accent"
+                                        className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-accent"
                                     >
                                         Antal per ljus
                                     </label>

@@ -46,13 +46,19 @@ function PartCard({
         ? "Den sista delen i en storlek kan inte tas bort"
         : `Ta bort ${part.name}`
 
+    const deleteButtonClassName =
+        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:bg-surface"
+
+    const mobileDeleteButtonClassName =
+        "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-transparent px-4 text-sm font-semibold text-danger transition hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+
     return (
         <article className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4">
             <div className="flex flex-wrap items-center gap-2.5">
                 <span
                     className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold ${part.type === "layer"
-                            ? "bg-icon-default-bg text-accent"
-                            : "bg-status-draft-bg text-accent"
+                        ? "bg-icon-default-bg text-accent"
+                        : "bg-status-draft-bg text-accent"
                         }`}
                 >
                     {part.type === "layer" ? "Lager" : "Dekoration"}
@@ -100,11 +106,10 @@ function PartCard({
                         disabled={isOnlyPart}
                         aria-label={deleteLabel}
                         title={deleteLabel}
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:bg-background disabled:text-muted"
+                        className={deleteButtonClassName}
                     >
                         <Trash2
-                            size={18}
-                            strokeWidth={1.8}
+                            size={17}
                             aria-hidden="true"
                         />
                     </button>
@@ -274,7 +279,9 @@ function PartCard({
                             type="button"
                             onClick={() => onRemove(part)}
                             disabled={isOnlyPart}
-                            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-transparent px-4 text-sm font-semibold text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label={deleteLabel}
+                            title={deleteLabel}
+                            className={mobileDeleteButtonClassName}
                         >
                             <Trash2
                                 size={17}

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
     copyRecipe,
     deleteRecipe,
+    refreshRecipeMaterialSnapshots,
     saveRecipe,
     updateRecipe,
 } from "../../services/recipe.service"
@@ -41,7 +42,6 @@ export function useCopyRecipe() {
     })
 }
 
-
 // Uppdatera ett recept
 export function useUpdateRecipe() {
     const queryClient = useQueryClient()
@@ -67,6 +67,25 @@ export function useUpdateRecipe() {
     })
 }
 
+// Uppdatera materialpriser för ett recept
+export function useRefreshMaterialPrices() {
+    const queryClient = useQueryClient()
+
+    return useMutation({
+        mutationFn: (id: number) =>
+            refreshRecipeMaterialSnapshots(id),
+        onSuccess: async (_data, id) => {
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: recipesQueryKey,
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["recipe", id],
+                }),
+            ])
+        },
+    })
+}
 
 // Arkivera ett recept
 export function useArchiveRecipe() {

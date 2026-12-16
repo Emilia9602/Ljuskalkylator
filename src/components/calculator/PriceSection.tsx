@@ -12,6 +12,7 @@ import {
     calculateCosts,
     type MaterialCostSource,
 } from "../../utils/calculations/calculateCosts";
+import { formatDate } from "../../utils/formatters/recipeDetailsFormatters";
 
 interface PriceSectionProps {
     recipe: SizesRecipe;
@@ -19,6 +20,8 @@ interface PriceSectionProps {
     calculatedRecipe: CalculatedRecipeIngredients | null;
     materials: Material[];
     materialSnapshots?: MaterialCostSource[];
+    // När materialpriserna senast sparades med receptet.
+    materialPricesSavedAt?: string | null;
     isEditMode?: boolean;
 }
 
@@ -28,6 +31,7 @@ function PriceSection({
     calculatedRecipe,
     materials,
     materialSnapshots = [],
+    materialPricesSavedAt = null,
     isEditMode = false,
 }: PriceSectionProps) {
     const updateSizePricing = (
@@ -209,7 +213,9 @@ function PriceSection({
             {isEditMode && (
                 <div className="rounded-xl border border-border bg-background p-3.5">
                     <p className="text-sm leading-relaxed text-muted">
-                        Materialpriserna är sparade priser från {"{datum}"}.
+                        {materialPricesSavedAt
+                            ? `Materialpriserna är sparade priser från ${formatDate(materialPricesSavedAt)}.`
+                            : "Materialpriserna är sparade med receptet."}{" "}
                         De uppdateras endast via ”Uppdatera materialpriser”
                         på receptets detaljsida, inte när materialregistret
                         ändras.

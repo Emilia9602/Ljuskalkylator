@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, ChevronUp, X } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
 import SectionCard from "../components/calculator/SectionCard";
@@ -62,6 +62,38 @@ function CalculatorPage() {
 
     const isEditMode = recipeIdParam !== null;
 
+    // Håll reda på om förhandsvisningen är synlig på skärmen.
+    const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+
+    // Förhandsvisningens element. Sätts via ref när det har ritats ut,
+    // så att observern startar även om sidan först visar en laddningstext.
+    const [previewElement, setPreviewElement] =
+        useState<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        if (!previewElement) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setIsPreviewVisible(entry.isIntersecting);
+            },
+            {
+                threshold: 0,
+                // Räkna förhandsvisningen som synlig först när den har
+                // kommit upp ovanför mobilknappen längst ned.
+                rootMargin: "0px 0px -80px 0px",
+            },
+        );
+
+        observer.observe(previewElement);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, [previewElement]);
+
     const isValidRecipeId =
         parsedRecipeId !== null &&
         Number.isInteger(parsedRecipeId) &&
@@ -104,13 +136,16 @@ function CalculatorPage() {
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
     // Hantera navigering mellan sektioner och storlekar.
+    // Hantera navigering mellan sektioner och storlekar.
     const {
         selectedSizeId,
         setSelectedSizeId,
         openPanels,
         setOpenPanels,
         openSections,
+        allOpen,
         toggleSection,
+        toggleAllSections,
         openIngredients,
         openNextSection,
         openValidationError,
@@ -318,6 +353,17 @@ function CalculatorPage() {
         openValidationError(error);
     };
 
+    // Datum då materialpriserna senast sparades med receptet.
+    const materialPricesSavedAt = (
+        recipeQuery.data?.recipe_material_snapshots ?? []
+    ).reduce<string | null>(
+        (latest, snapshot) =>
+            latest === null || snapshot.created_at > latest
+                ? snapshot.created_at
+                : latest,
+        null,
+    );
+
     // Skapa förhandsvisningsdata.
     const preview = buildPreviewData(
         sizesRecipe,
@@ -377,6 +423,28 @@ function CalculatorPage() {
             </p>
         );
     }
+
+    // Knapp som fäller ihop eller visar alla sektioner.
+    const toggleAllButton = (
+        <button
+            type="button"
+            onClick={toggleAllSections}
+            aria-expanded={allOpen}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-accent-light bg-transparent px-3.5 text-[13px] font-semibold text-accent transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+            {allOpen ? (
+                <>
+                    <ChevronUp size={16} aria-hidden="true" />
+                    Fäll ihop alla<span className="hidden sm:inline"> fält</span>
+                </>
+            ) : (
+                <>
+                    <ChevronDown size={16} aria-hidden="true" />
+                    Visa alla<span className="hidden sm:inline"> fält</span>
+                </>
+            )}
+        </button>
+    );
 
     return (
         <section id="toppen" className="pb-[120px] lg:pb-10">
@@ -444,58 +512,82 @@ function CalculatorPage() {
             )}
 
             {/* Status och sidhuvud. */}
-            <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div>
+            <div className="mb-6 flex flex-col gap-4 lg:mb-2 lg:flex-row lg:items-start lg:justify-between">
+                <div className="lg:w-full">
                     <PageHeader
                         title="Receptkalkylator"
                         description="Fyll i sektionerna uppifrån och ned. Förhandsvisningen räknas om direkt."
                     />
 
-                    <p className="mt-2 text-xs text-muted">
+                    {/* Visas här på mobil. På dator visas texten bredvid knappen nedanför. */}
+                    <p className="mt-2 text-xs text-muted lg:hidden">
                         Fält med{" "}
                         <span className="font-semibold text-danger">*</span>{" "}
                         krävs för att spara receptet som Ej testat.
                     </p>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 lg:justify-end">
-                    <span className="rounded-full bg-status-pending-bg px-3 py-1 text-xs font-semibold text-status-pending-text">
-                        {savedStatus === "untested" && !hasUnsavedChanges
-                            ? "Ej testat"
-                            : "Utkast"}
-                    </span>
+                <div className="flex items-center justify-between gap-3 lg:justify-end">
+                    {/* Status: på mobil samlade till vänster, knappen till höger. */}
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 lg:gap-4">
+                        <span className="rounded-full bg-status-pending-bg px-3 py-1 text-xs font-semibold text-status-pending-text">
+                            {savedStatus === "untested" && !hasUnsavedChanges
+                                ? "Ej testat"
+                                : "Utkast"}
+                        </span>
 
-                    <div
-                        role="status"
-                        aria-live="polite"
-                        className="flex items-center gap-2 text-sm font-semibold"
-                    >
-                        {isSaving ? (
-                            <>
-                                <span className="h-2 w-2 rounded-full bg-accent" />
+                        <div
+                            role="status"
+                            aria-live="polite"
+                            className="flex items-center gap-2 text-sm font-semibold"
+                        >
+                            {isSaving ? (
+                                <>
+                                    <span className="h-2 w-2 rounded-full bg-accent" />
+                                    <span className="text-muted">
+                                        Sparar recept...
+                                    </span>
+                                </>
+                            ) : saveError ? (
+                                <span className="text-danger">
+                                    Kunde inte spara
+                                </span>
+                            ) : hasUnsavedChanges && recipeId !== null ? (
                                 <span className="text-muted">
-                                    Sparar recept...
+                                    Osparade ändringar
                                 </span>
-                            </>
-                        ) : saveError ? (
-                            <span className="text-danger">
-                                Kunde inte spara
-                            </span>
-                        ) : hasUnsavedChanges && recipeId !== null ? (
-                            <span className="text-muted">
-                                Osparade ändringar
-                            </span>
-                        ) : recipeId !== null ? (
-                            <>
-                                <span className="h-2 w-2 rounded-full bg-success" />
-                                <span className="text-success">
-                                    Recept sparat
-                                </span>
-                            </>
-                        ) : (
-                            <span className="text-muted">Nytt recept</span>
-                        )}
+                            ) : recipeId !== null ? (
+                                <>
+                                    <span className="h-2 w-2 rounded-full bg-success" />
+                                    <span className="text-success">
+                                        Recept sparat
+                                    </span>
+                                </>
+                            ) : (
+                                <span className="text-muted">Nytt recept</span>
+                            )}
+                        </div>
                     </div>
+
+                    {/* Knapp för mobil. */}
+                    <div className="shrink-0 lg:hidden">
+                        {toggleAllButton}
+                    </div>
+                </div>
+            </div>
+
+            {/* Dator: text och knapp på samma höjd som tidigare, men i samma
+                kolumner som sektionerna och förhandsvisningen, så att knappen
+                linjerar med sektionernas högerkant. */}
+            <div className="mb-6 hidden lg:grid lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
+                <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-muted">
+                        Fält med{" "}
+                        <span className="font-semibold text-danger">*</span>{" "}
+                        krävs för att spara receptet som Ej testat.
+                    </p>
+
+                    {toggleAllButton}
                 </div>
             </div>
 
@@ -509,7 +601,7 @@ function CalculatorPage() {
                 </p>
             )}
 
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
                 <div className="flex flex-col gap-3 lg:gap-4">
                     {sections.map((section) => (
                         <SectionCard
@@ -577,8 +669,7 @@ function CalculatorPage() {
                             errorCount={
                                 hasAttemptedSubmit
                                     ? validationResult.errors.filter(
-                                        (error) =>
-                                            error.section === section.number,
+                                        (error) => error.section === section.number,
                                     ).length
                                     : 0
                             }
@@ -646,6 +737,7 @@ function CalculatorPage() {
                                     materialSnapshots={
                                         recipeQuery.data?.recipe_material_snapshots ?? []
                                     }
+                                    materialPricesSavedAt={materialPricesSavedAt}
                                     isEditMode={isEditMode}
                                 />
                             )}
@@ -653,7 +745,11 @@ function CalculatorPage() {
                     ))}
                 </div>
 
-                <div className="lg:sticky lg:top-6 lg:self-start">
+                <div
+                    id="forhandsvisning"
+                    ref={setPreviewElement}
+                    className="lg:sticky lg:top-6 lg:self-start"
+                >
                     <PreviewPanel
                         preview={preview}
                         hasAttemptedSubmit={hasAttemptedSubmit}
@@ -665,9 +761,15 @@ function CalculatorPage() {
                 </div>
             </div>
 
+            {/* Mobilknapp: visas bara när förhandsvisningen inte syns. */}
             <a
                 href="#forhandsvisning"
-                className="fixed bottom-4 left-4 right-4 z-50 flex min-h-[52px] items-center justify-between rounded-[14px] bg-accent px-5 text-[15px] font-semibold text-surface shadow-[0_6px_18px_rgba(52,45,38,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
+                aria-hidden={isPreviewVisible}
+                tabIndex={isPreviewVisible ? -1 : 0}
+                className={`fixed bottom-4 left-4 right-4 z-50 flex min-h-[52px] items-center justify-between rounded-[14px] bg-accent px-5 text-[15px] font-semibold text-surface shadow-[0_6px_18px_rgba(52,45,38,0.25)] transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden ${isPreviewVisible
+                    ? "pointer-events-none translate-y-4 opacity-0"
+                    : "translate-y-0 opacity-100"
+                    }`}
             >
                 <span>Visa förhandsvisning</span>
 

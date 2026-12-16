@@ -6,6 +6,8 @@ interface UseCalculatorSectionNavigationProps {
     sizesRecipe: SizesRecipe;
 }
 
+const ALL_SECTIONS = [1, 2, 3, 4, 5, 6];
+
 export function useCalculatorSectionNavigation({
     sizesRecipe,
 }: UseCalculatorSectionNavigationProps) {
@@ -24,6 +26,10 @@ export function useCalculatorSectionNavigation({
         6: false,
     });
 
+    const allOpen = ALL_SECTIONS.every(
+        (section) => openSections[section],
+    );
+
     // Se till att en befintlig storlek alltid är vald.
     useEffect(() => {
         const selectedSizeExists = sizesRecipe.sizes.some(
@@ -40,6 +46,20 @@ export function useCalculatorSectionNavigation({
             ...current,
             [number]: !current[number],
         }));
+    };
+
+    // Öppna eller stäng alla sektioner.
+    const toggleAllSections = () => {
+        const shouldOpenAll = !allOpen;
+
+        setOpenSections(
+            Object.fromEntries(
+                ALL_SECTIONS.map((section) => [
+                    section,
+                    shouldOpenAll,
+                ]),
+            ),
+        );
     };
 
     const openIngredients = (sizeId: string, partId: string) => {
@@ -150,7 +170,9 @@ export function useCalculatorSectionNavigation({
         openPanels,
         setOpenPanels,
         openSections,
+        allOpen,
         toggleSection,
+        toggleAllSections,
         openIngredients,
         openNextSection,
         openValidationError,

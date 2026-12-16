@@ -139,8 +139,8 @@ function FragranceBlock({
                         })
                     }
                     className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${!recipe.hasFragrance
-                            ? "border-accent-light bg-accent-light"
-                            : "border-border bg-shortcut hover:border-accent-light hover:bg-surface"
+                        ? "border-accent-light bg-accent-light"
+                        : "border-border bg-shortcut hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Doftfritt
@@ -156,8 +156,8 @@ function FragranceBlock({
                         })
                     }
                     className={`min-h-11 flex-1 rounded-[9px] border px-2.5 py-1.5 text-sm font-semibold leading-tight text-foreground transition-colors lg:flex-none lg:px-3.5 ${recipe.hasFragrance
-                            ? "border-accent-light bg-accent-light"
-                            : "border-border bg-shortcut hover:border-accent-light hover:bg-surface"
+                        ? "border-accent-light bg-accent-light"
+                        : "border-border bg-shortcut hover:border-accent-light hover:bg-surface"
                         }`}
                 >
                     Med doft
@@ -191,7 +191,7 @@ function FragranceBlock({
                             disabled={!recipe.fragranceMaterialId}
                             aria-label="Ta bort vald doftolja"
                             title="Ta bort doftolja"
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:bg-surface"
                         >
                             <Trash2 size={17} />
                         </button>
