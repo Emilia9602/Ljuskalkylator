@@ -175,7 +175,7 @@ function WaxRows({
                                     disabled={wax.length === 1}
                                     aria-label="Ta bort vaxsort"
                                     title="Ta bort vaxsort"
-                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40 sm:order-3"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-danger transition hover:border-accent-light hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:bg-surface sm:order-3"
                                 >
                                     <Trash2 size={17} />
                                 </button>

@@ -306,92 +306,96 @@ function TemplateForm({
     return (
         <form
             onSubmit={handleSubmit}
-            className="flex w-full flex-col gap-3"
+            className="flex h-full min-h-0 w-full flex-col overflow-hidden"
         >
-            <p className="text-[13px] text-[#6B625A]">
-                Fält med{" "}
-                <span className="font-bold text-[#9B6257]">*</span>{" "}
-                är obligatoriska.
-            </p>
-
-            <p className="text-sm leading-relaxed text-[#6B625A]">
-                {isRenameMode
-                    ? "Ändra mallens namn."
-                    : "Spara ett lager eller en dekoration som du kan återanvända i nya recept."}
-            </p>
-
-            {isRenameMode ? (
-                <div>
-                    <label
-                        htmlFor="template-name"
-                        className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#8C6843]"
-                    >
-                        Mallnamn <span className="text-[#9B6257]">*</span>
-                    </label>
-
-                    <input
-                        id="template-name"
-                        value={values.name}
-                        onChange={(event) =>
-                            updateValues({ name: event.target.value })
-                        }
-                        className="min-h-[46px] w-full rounded-xl border border-[#E6D3B4] bg-[#FAF6EE] px-3 py-2 text-[15px] text-[#342D26] outline-none focus:border-[#8C6843] focus:ring-2 focus:ring-[#8C6843]/15"
-                        maxLength={100}
-                        autoFocus
-                    />
-
-                    {nameError && (
-                        <p className="mt-1 text-[13px] font-semibold text-[#9B6257]">
-                            {nameError}
-                        </p>
-                    )}
-                </div>
-            ) : (
-                <>
-                    <TemplateFormFields
-                        values={values}
-                        onChange={updateValues}
-                        nameError={nameError}
-                    />
-
-                    <TemplateWaxSection
-                        rows={values.waxRows}
-                        materials={waxMaterials}
-                        materialsLoading={materialsLoading}
-                        onAdd={addWaxRow}
-                        onRemove={removeWaxRow}
-                        onChange={handleWaxChange}
-                    />
-
-                    <TemplateDyeSection
-                        rows={values.dyeRows}
-                        materials={dyeMaterials}
-                        materialsLoading={materialsLoading}
-                        onAdd={addDyeRow}
-                        onRemove={removeDyeRow}
-                        onChange={handleDyeChange}
-                    />
-
-                    <TemplateFragranceSection
-                        mode={values.fragranceMode}
-                        value={values.fragranceValue}
-                        valueError={fragranceValueError}
-                        onModeChange={handleFragranceModeChange}
-                        onValueChange={handleFragranceValueChange}
-                    />
-                </>
-            )}
-
-            {formError && (
-                <p
-                    role="alert"
-                    className="rounded-xl border border-[#E3C5BD] bg-[#F7EAE6] px-3 py-2 text-sm text-[#9B6257]"
-                >
-                    {formError}
+            {/* Rullningsbart formulärinnehåll */}
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
+                <p className="text-[13px] text-[#6B625A]">
+                    Fält med{" "}
+                    <span className="font-bold text-[#9B6257]">*</span>{" "}
+                    är obligatoriska.
                 </p>
-            )}
 
-            <div className="flex flex-wrap justify-end gap-2 border-t border-[#E6D3B4] pt-4">
+                <p className="text-sm leading-relaxed text-[#6B625A]">
+                    {isRenameMode
+                        ? "Ändra mallens namn."
+                        : "Spara ett lager eller en dekoration som du kan återanvända i nya recept."}
+                </p>
+
+                {isRenameMode ? (
+                    <div>
+                        <label
+                            htmlFor="template-name"
+                            className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-[#8C6843]"
+                        >
+                            Mallnamn <span className="text-[#9B6257]">*</span>
+                        </label>
+
+                        <input
+                            id="template-name"
+                            value={values.name}
+                            onChange={(event) =>
+                                updateValues({ name: event.target.value })
+                            }
+                            className="min-h-[46px] w-full rounded-xl border border-[#E6D3B4] bg-[#FAF6EE] px-3 py-2 text-[15px] text-[#342D26] outline-none focus:border-[#8C6843] focus:ring-2 focus:ring-[#8C6843]/15"
+                            maxLength={100}
+                            autoFocus
+                        />
+
+                        {nameError && (
+                            <p className="mt-1 text-[13px] font-semibold text-[#9B6257]">
+                                {nameError}
+                            </p>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        <TemplateFormFields
+                            values={values}
+                            onChange={updateValues}
+                            nameError={nameError}
+                        />
+
+                        <TemplateWaxSection
+                            rows={values.waxRows}
+                            materials={waxMaterials}
+                            materialsLoading={materialsLoading}
+                            onAdd={addWaxRow}
+                            onRemove={removeWaxRow}
+                            onChange={handleWaxChange}
+                        />
+
+                        <TemplateDyeSection
+                            rows={values.dyeRows}
+                            materials={dyeMaterials}
+                            materialsLoading={materialsLoading}
+                            onAdd={addDyeRow}
+                            onRemove={removeDyeRow}
+                            onChange={handleDyeChange}
+                        />
+
+                        <TemplateFragranceSection
+                            mode={values.fragranceMode}
+                            value={values.fragranceValue}
+                            valueError={fragranceValueError}
+                            onModeChange={handleFragranceModeChange}
+                            onValueChange={handleFragranceValueChange}
+                        />
+                    </>
+                )}
+
+                {formError && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-[#E3C5BD] bg-[#F7EAE6] px-3 py-2 text-sm text-[#9B6257]"
+                    >
+                        {formError}
+                    </p>
+                )}
+            </div>
+
+            {/* Fast footer med knappar */}
+            <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-surface px-5 py-4 sm:px-6">
                 <button
                     type="button"
                     onClick={onCancel}

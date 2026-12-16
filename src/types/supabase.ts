@@ -634,6 +634,10 @@ export type Database = {
         Returns: number
       }
       has_role: { Args: { required_role: string }; Returns: boolean }
+      refresh_recipe_material_snapshots: {
+        Args: { p_recipe_id: number }
+        Returns: undefined
+      }
       save_recipe: {
         Args: { p_recipe: Json; p_recipe_id: number; p_status: string }
         Returns: number
