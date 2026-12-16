@@ -1,20 +1,41 @@
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Plus, NotebookPen } from "lucide-react"
+import {
+    Info,
+    NotebookPen,
+    Plus,
+} from "lucide-react"
+
 import PageHeader from "../components/ui/PageHeader"
 import Button from "../components/ui/Button"
 import ModalAlert from "../components/ui/ModalAlert"
 import RecipeCard from "../components/recipes/RecipeCard"
 import RecipeFilters from "../components/recipes/RecipeFilters"
+import TemplateCard from "../components/recipes/templates/TemplateCard"
+import TemplateForm from "../components/recipes/templates/TemplateForm"
+import TemplateFormModal from "../components/recipes/templates/TemplateFormModal"
+import TemplateDeleteDialog from "../components/recipes/templates/TemplateDeleteDialog"
+
 import useRecipes from "../hooks/recipes/useRecipes"
 import useTemplates from "../hooks/templates/useTemplates"
 import { useRecipeList } from "../hooks/recipes/useRecipeList"
 import { useRecipeListState } from "../hooks/recipes/useRecipeListState"
 import { useRecipeListActions } from "../hooks/recipes/useRecipeListActions"
-import {
-    formatTemplateDate,
-    getErrorMessage,
-    getTemplateFragranceText,
-} from "../utils/recipes/recipeListHelpers"
+
+import { getErrorMessage } from "../utils/recipes/recipeListHelpers"
+
+import type {
+    TemplateFormMode,
+} from "../components/recipes/templates/template-form.types"
+
+import type {
+    TemplateWithIngredients,
+} from "../types/template.types"
+
+import type {
+    TemplateIngredientInput,
+    TemplateSaveInput,
+} from "../services/template.service"
 
 function RecipesPage() {
     const navigate = useNavigate()
@@ -33,6 +54,10 @@ function RecipesPage() {
         isError: isTemplatesError,
         error: templatesError,
         refetch: refetchTemplates,
+        createTemplateMutation,
+        updateTemplateMutation,
+        renameTemplateMutation,
+        deleteTemplateMutation,
     } = useTemplates()
 
     const {
@@ -80,13 +105,94 @@ function RecipesPage() {
         copyingRecipe,
     })
 
+    const [templateFormMode, setTemplateFormMode] =
+        useState<TemplateFormMode | null>(null)
+
+    const [selectedTemplate, setSelectedTemplate] =
+        useState<TemplateWithIngredients | null>(null)
+
+    const [templateToDelete, setTemplateToDelete] =
+        useState<TemplateWithIngredients | null>(null)
+
+    const [isDeletingTemplate, setIsDeletingTemplate] = useState(false)
+    const [deleteTemplateError, setDeleteTemplateError] = useState("")
+
     const handleCreateRecipe = () => {
         navigate("/calculator")
+    }
+
+    function openTemplateForm(
+        mode: TemplateFormMode,
+        template?: TemplateWithIngredients
+    ) {
+        setSelectedTemplate(template ?? null)
+        setTemplateFormMode(mode)
+    }
+
+    function closeTemplateForm() {
+        setTemplateFormMode(null)
+        setSelectedTemplate(null)
+    }
+
+    async function handleSaveTemplate(
+        input: TemplateSaveInput,
+        ingredients: TemplateIngredientInput[]
+    ) {
+        if (templateFormMode === "edit" && selectedTemplate) {
+            await updateTemplateMutation.mutateAsync({
+                id: selectedTemplate.id,
+                template: input,
+                ingredients,
+            })
+        } else {
+            await createTemplateMutation.mutateAsync({
+                template: input,
+                ingredients,
+            })
+        }
+
+        closeTemplateForm()
+    }
+
+    async function handleRenameTemplate(name: string) {
+        if (!selectedTemplate) return
+
+        await renameTemplateMutation.mutateAsync({
+            id: selectedTemplate.id,
+            name,
+        })
+
+        closeTemplateForm()
+    }
+
+    async function handleDeleteTemplate() {
+        if (!templateToDelete) return
+
+        setIsDeletingTemplate(true)
+        setDeleteTemplateError("")
+
+        try {
+            await deleteTemplateMutation.mutateAsync(templateToDelete.id)
+            setTemplateToDelete(null)
+        } catch {
+            setDeleteTemplateError(
+                "Det gick inte att ta bort mallen. Försök igen."
+            )
+        } finally {
+            setIsDeletingTemplate(false)
+        }
     }
 
     const hasRecipes = recipes.length > 0
     const hasVisibleRecipes = visibleRecipes.length > 0
     const templateCount = templates?.length ?? 0
+
+    const templateModalTitle =
+        templateFormMode === "create"
+            ? "Skapa mall"
+            : templateFormMode === "rename"
+                ? "Byt namn på mall"
+                : "Redigera mall"
 
     return (
         <section>
@@ -100,6 +206,7 @@ function RecipesPage() {
                                 : "Hitta, visa och hantera dina sparade recept."
                         }
                     />
+
                     <p className="-mt-5 mb-5 text-sm text-muted">
                         {activeTab === "recipes"
                             ? `${showingArchived ? archivedRecipes.length : activeRecipes.length} recept`
@@ -108,7 +215,11 @@ function RecipesPage() {
                 </div>
 
                 <Button
-                    onClick={handleCreateRecipe}
+                    onClick={
+                        activeTab === "templates"
+                            ? () => openTemplateForm("create")
+                            : handleCreateRecipe
+                    }
                     className="shrink-0 inline-flex items-center justify-center gap-2"
                 >
                     <Plus size={18} aria-hidden="true" />
@@ -120,7 +231,11 @@ function RecipesPage() {
 
             <RecipeFilters
                 activeTab={activeTab}
-                onTabChange={handleTemplateTabChange}
+                onTabChange={(tab) => {
+                    closeTemplateForm()
+                    setTemplateToDelete(null)
+                    handleTemplateTabChange(tab)
+                }}
                 search={search}
                 onSearchChange={setSearch}
                 sort={sort}
@@ -135,19 +250,34 @@ function RecipesPage() {
             />
 
             {activeTab === "templates" ? (
-                <>
-                    <div className="mb-4 rounded-2xl border border-[#E6D3B4] bg-[#F6F1E9] p-4 text-sm leading-relaxed text-foreground">
-                        Mallens värden kopieras till receptet när du använder
-                        den. Ändringar i en mall påverkar inte recept där den
-                        redan har använts.
+                <div className="flex flex-col gap-4">
+                    <div className="flex items-start gap-3 rounded-[14px] border border-[#E6D3B4] bg-[#EFE4D2] px-4 py-3 text-sm leading-relaxed text-[#5C4630]">
+                        <Info
+                            size={18}
+                            className="mt-0.5 shrink-0 text-[#8C6843]"
+                            aria-hidden="true"
+                        />
+                        <p>
+                            Mallar är sparade lager och dekorationer som kan
+                            hämtas in i nya recept. Mallens värden kopieras in
+                            i receptet, så ändringar i en mall påverkar inte
+                            recept där den redan har använts. Du kan också
+                            spara en del som mall direkt i receptkalkylatorn.
+                        </p>
                     </div>
 
                     {isLoadingTemplates ? (
                         <div
                             role="status"
-                            className="rounded-2xl border border-border bg-surface px-5 py-12 text-center text-sm text-muted"
+                            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-4"
                         >
-                            Hämtar mallar...
+                            {[1, 2, 3].map((item) => (
+                                <div
+                                    key={item}
+                                    className="h-56 animate-pulse rounded-[18px] border border-[#E6D3B4] bg-[#FAF7F2]"
+                                />
+                            ))}
+                            <span className="sr-only">Hämtar mallar...</span>
                         </div>
                     ) : isTemplatesError ? (
                         <div
@@ -155,7 +285,7 @@ function RecipesPage() {
                             className="rounded-2xl border border-danger/30 bg-surface px-5 py-12 text-center"
                         >
                             <h2 className="text-lg font-semibold text-foreground">
-                                Det gick inte att hämta mallarna
+                                Det gick inte att hämta mallarna.
                             </h2>
                             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
                                 {getErrorMessage(templatesError)}
@@ -172,90 +302,51 @@ function RecipesPage() {
                     ) : templateCount > 0 ? (
                         <div className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3 sm:gap-4">
                             {templates?.map((template) => (
-                                <article
+                                <TemplateCard
                                     key={template.id}
-                                    className="rounded-2xl border border-border bg-surface p-5"
-                                >
-                                    <div className="flex items-start justify-between gap-3">
-                                        <span className="rounded-lg bg-accent-light px-3 py-1 text-xs font-semibold text-foreground">
-                                            {template.type === "layer"
-                                                ? "Lager"
-                                                : "Dekoration"}
-                                        </span>
-                                    </div>
-
-                                    <h2 className="mt-3 text-base font-semibold text-foreground">
-                                        {template.name}
-                                    </h2>
-
-                                    <p className="mt-1 min-h-5 text-sm text-muted">
-                                        {template.description ||
-                                            "Ingen beskrivning"}
-                                    </p>
-
-                                    <dl className="mt-4 space-y-2 text-sm text-foreground">
-                                        <div className="flex justify-between gap-3">
-                                            <dt className="text-muted">
-                                                Ingredienser
-                                            </dt>
-                                            <dd className="font-medium">
-                                                {template.ingredients.length}
-                                            </dd>
-                                        </div>
-
-                                        <div className="flex justify-between gap-3">
-                                            <dt className="text-muted">
-                                                Standardmängd
-                                            </dt>
-                                            <dd className="font-medium">
-                                                {template.reference_weight}{" "}
-                                                {template.amount_unit === "pct"
-                                                    ? "%"
-                                                    : "g"}
-                                            </dd>
-                                        </div>
-
-                                        <div className="flex flex-col gap-1">
-                                            <dt className="text-muted">
-                                                Doftfördelning
-                                            </dt>
-                                            <dd className="font-medium">
-                                                {getTemplateFragranceText(
-                                                    template.fragrance_mode,
-                                                    template.fragrance_value,
-                                                )}
-                                            </dd>
-                                        </div>
-                                    </dl>
-
-                                    <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
-                                        Uppdaterad{" "}
-                                        {formatTemplateDate(
-                                            template.updated_at,
-                                        )}
-                                    </p>
-                                </article>
+                                    template={template}
+                                    onEdit={(item) =>
+                                        openTemplateForm("edit", item)
+                                    }
+                                    onRename={(item) =>
+                                        openTemplateForm("rename", item)
+                                    }
+                                    onDelete={(item) => {
+                                        setDeleteTemplateError("")
+                                        setTemplateToDelete(item)
+                                    }}
+                                />
                             ))}
                         </div>
                     ) : (
-                        <div className="rounded-2xl border border-border bg-surface px-5 py-12 text-center">
-                            <NotebookPen
-                                size={30}
-                                className="mx-auto text-accent"
-                                aria-hidden="true"
-                            />
+                        <div className="flex flex-col items-center gap-3 rounded-[18px] border border-[#E6D3B4] bg-[#FAF7F2] px-6 py-12 text-center">
+                            <div className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[#EFE4D2]">
+                                <NotebookPen
+                                    size={28}
+                                    className="text-[#8C6843]"
+                                    aria-hidden="true"
+                                />
+                            </div>
 
-                            <h2 className="mt-3 text-lg font-semibold text-foreground">
+                            <h2 className="text-lg font-semibold text-[#342D26]">
                                 Inga mallar än
                             </h2>
 
-                            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-                                Spara lager och dekorationer som mallar för att
-                                enkelt kunna återanvända dem i nya recept.
+                            <p className="mx-auto max-w-md text-sm leading-relaxed text-[#6B625A]">
+                                Skapa en mall från grunden, eller spara ett lager
+                                eller en dekoration som mall i receptkalkylatorn.
                             </p>
+
+                            <Button
+                                onClick={() => openTemplateForm("create")}
+                                className="mt-2 inline-flex items-center gap-2"
+                            >
+                                <Plus size={17} aria-hidden="true" />
+                                Skapa mall
+                            </Button>
                         </div>
                     )}
-                </>
+                </div>
             ) : (
                 <>
                     {showingArchived && (
@@ -418,9 +509,7 @@ function RecipesPage() {
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={
-                                        !copyName.trim() || isCopyPending
-                                    }
+                                    disabled={!copyName.trim() || isCopyPending}
                                 >
                                     Skapa kopia
                                 </Button>
@@ -428,6 +517,31 @@ function RecipesPage() {
                         </form>
                     </div>
                 </div>
+            )}
+
+            {templateFormMode && (
+                <TemplateFormModal
+                    title={templateModalTitle}
+                    onClose={closeTemplateForm}
+                >
+                    <TemplateForm
+                        mode={templateFormMode}
+                        template={selectedTemplate}
+                        onSave={handleSaveTemplate}
+                        onRename={handleRenameTemplate}
+                        onCancel={closeTemplateForm}
+                    />
+                </TemplateFormModal>
+            )}
+
+            {templateToDelete && (
+                <TemplateDeleteDialog
+                    templateName={templateToDelete.name}
+                    isDeleting={isDeletingTemplate}
+                    error={deleteTemplateError}
+                    onCancel={() => setTemplateToDelete(null)}
+                    onConfirm={() => void handleDeleteTemplate()}
+                />
             )}
         </section>
     )

@@ -2,16 +2,23 @@ import { useState } from "react"
 import {
     Plus,
     Layers,
+    X,
 } from "lucide-react"
 import ModalAlert, { type ModalAlertData } from "../ui/ModalAlert"
 import CandleSizeSelector from "./shared/CandleSizeSelector"
 import PartCard from "./parts/PartCard"
 import PartsSummary from "./parts/PartsSummary"
+import useTemplates from "../../hooks/templates/useTemplates"
 import type {
     CandlePart,
     SizesRecipe,
 } from "../../types/recipe.types"
+import type { TemplateWithIngredients } from "../../types/template.types"
 import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
+import TemplateForm from "../recipes/templates/TemplateForm"
+import TemplateFormModal from "../recipes/templates/TemplateFormModal"
+import { mapPartToTemplateFormValues } from "../recipes/templates/template-form.utils"
+import type { TemplateFormValues } from "../recipes/templates/template-form.types"
 
 interface PartsSectionProps {
     recipe: SizesRecipe
@@ -36,6 +43,44 @@ function formatAmount(value: number | null | undefined): string {
     })
 }
 
+function createPartFromTemplate(
+    template: TemplateWithIngredients,
+): CandlePart {
+    const waxIngredients = template.ingredients.filter(
+        (ingredient) => ingredient.ingredient_type === "wax",
+    )
+
+    const dyeIngredients = template.ingredients.filter(
+        (ingredient) => ingredient.ingredient_type === "dye",
+    )
+
+    return {
+        id: crypto.randomUUID(),
+        name: template.name,
+        type: template.type,
+        amount: String(template.reference_weight),
+        unit: template.amount_unit,
+        sourceTemplateId: template.id,
+        sourceTemplateName: template.name,
+        wax: waxIngredients.map((ingredient) => ({
+            id: crypto.randomUUID(),
+            materialId: ingredient.material_id,
+            ratio: String(ingredient.amount),
+        })),
+        dyes: dyeIngredients.map((ingredient) => ({
+            id: crypto.randomUUID(),
+            materialId: ingredient.material_id,
+            amount: String(ingredient.amount),
+            unit: ingredient.amount_unit,
+        })),
+        fragranceValue:
+            template.fragrance_value === null
+                ? ""
+                : String(template.fragrance_value),
+        fragranceMode: template.fragrance_mode ?? "auto",
+    }
+}
+
 function PartsSection({
     recipe,
     calculatedRecipe,
@@ -46,6 +91,16 @@ function PartsSection({
 }: PartsSectionProps) {
     const [openParts, setOpenParts] = useState<string[]>([])
     const [modal, setModal] = useState<ModalAlertData | null>(null)
+    const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
+    const [partToSaveAsTemplate, setPartToSaveAsTemplate] =
+        useState<TemplateFormValues | null>(null)
+
+    const {
+        data: templates = [],
+        isLoading: templatesLoading,
+        isError: templatesError,
+        createTemplateMutation,
+    } = useTemplates()
 
     const selectedSize = recipe.sizes.find(
         (size) => size.id === selectedSizeId,
@@ -69,7 +124,7 @@ function PartsSection({
 
     const isTotalValid =
         totalPercentage !== null &&
-        Math.abs(totalPercentage - 100) < 0.0001
+        Math.abs(totalPercentage - 100) < 0.005
 
     const updateParts = (updatedParts: CandlePart[]) => {
         if (!selectedSize) return
@@ -109,6 +164,38 @@ function PartsSection({
 
         updateParts([...parts, newPart])
         setOpenParts((current) => [...current, newPart.id])
+    }
+
+    const addTemplate = (template: TemplateWithIngredients) => {
+        const newPart = createPartFromTemplate(template)
+
+        updateParts([...parts, newPart])
+        setOpenParts((current) => [...current, newPart.id])
+        setIsTemplateModalOpen(false)
+    }
+
+    const openSaveAsTemplate = (part: CandlePart) => {
+        setPartToSaveAsTemplate(mapPartToTemplateFormValues(part))
+    }
+
+    const closeSaveAsTemplate = () => {
+        setPartToSaveAsTemplate(null)
+    }
+
+    const savePartAsTemplate = async (
+        template: Parameters<
+            typeof createTemplateMutation.mutateAsync
+        >[0]["template"],
+        ingredients: Parameters<
+            typeof createTemplateMutation.mutateAsync
+        >[0]["ingredients"],
+    ) => {
+        await createTemplateMutation.mutateAsync({
+            template,
+            ingredients,
+        })
+
+        closeSaveAsTemplate()
     }
 
     const updatePart = (
@@ -245,6 +332,7 @@ function PartsSection({
                                 onToggle={togglePart}
                                 onUpdate={updatePart}
                                 onRemove={requestRemovePart}
+                                onSaveAsTemplate={openSaveAsTemplate}
                                 openIngredients={openIngredients}
                             />
                         )
@@ -286,9 +374,8 @@ function PartsSection({
 
                 <button
                     type="button"
-                    disabled
-                    title="Mallhantering byggs i ett senare moment"
-                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-accent-light px-4 text-sm font-semibold text-accent opacity-60"
+                    onClick={() => setIsTemplateModalOpen(true)}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-accent-light px-4 text-sm font-semibold text-accent transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                     Hämta från mall
                 </button>
@@ -298,6 +385,101 @@ function PartsSection({
                 totalParts={totalParts}
                 allPartsHaveAmount={allPartsHaveAmount}
             />
+
+            {isTemplateModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) {
+                            setIsTemplateModalOpen(false)
+                        }
+                    }}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="template-picker-title"
+                        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xl"
+                    >
+                        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+                            <div>
+                                <h2
+                                    id="template-picker-title"
+                                    className="text-base font-semibold text-foreground"
+                                >
+                                    Hämta från mall
+                                </h2>
+                                <p className="mt-1 text-sm text-muted">
+                                    Välj ett lager eller en dekoration att lägga till.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setIsTemplateModalOpen(false)}
+                                aria-label="Stäng"
+                                className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-background hover:text-foreground"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col gap-2 overflow-y-auto p-5">
+                            {templatesLoading ? (
+                                <p className="py-6 text-center text-sm text-muted">
+                                    Hämtar mallar...
+                                </p>
+                            ) : templatesError ? (
+                                <p className="py-6 text-center text-sm text-danger">
+                                    Det gick inte att hämta mallarna. Försök igen.
+                                </p>
+                            ) : templates.length === 0 ? (
+                                <p className="py-6 text-center text-sm text-muted">
+                                    Du har inga sparade mallar ännu.
+                                </p>
+                            ) : (
+                                templates.map((template) => (
+                                    <button
+                                        key={template.id}
+                                        type="button"
+                                        onClick={() => addTemplate(template)}
+                                        className="flex flex-col gap-1 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:border-accent-light hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                                    >
+                                        <span className="text-xs font-semibold text-accent">
+                                            {template.type === "layer"
+                                                ? "Lager"
+                                                : "Dekoration"}
+                                        </span>
+                                        <span className="text-sm font-semibold text-foreground">
+                                            {template.name}
+                                        </span>
+                                        {template.description && (
+                                            <span className="text-xs text-muted">
+                                                {template.description}
+                                            </span>
+                                        )}
+                                    </button>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {partToSaveAsTemplate && (
+                <TemplateFormModal
+                    title="Spara som mall"
+                    onClose={closeSaveAsTemplate}
+                >
+                    <TemplateForm
+                        mode="create"
+                        initialValues={partToSaveAsTemplate}
+                        onSave={savePartAsTemplate}
+                        onRename={async () => { }}
+                        onCancel={closeSaveAsTemplate}
+                    />
+                </TemplateFormModal>
+            )}
 
             <ModalAlert
                 modal={modal}

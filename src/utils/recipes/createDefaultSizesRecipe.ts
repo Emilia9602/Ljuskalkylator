@@ -1,6 +1,11 @@
 import type { CandlePart, SizesRecipe } from "../../types/recipe.types";
+import type {
+    Settings,
+    SettingWaxRatio,
+    PricingMethod,
+} from "../../types/settings.types";
 
-function createDefaultPart(): CandlePart {
+function createDefaultPart(waxRatios: SettingWaxRatio[]): CandlePart {
     return {
         id: crypto.randomUUID(),
         name: "Huvudlager",
@@ -9,20 +14,21 @@ function createDefaultPart(): CandlePart {
         unit: "pct",
         sourceTemplateId: null,
         sourceTemplateName: null,
-        wax: [
-            {
-                id: crypto.randomUUID(),
-                materialId: null,
-                ratio: "100",
-            },
-        ],
+        wax: waxRatios.map((ratio) => ({
+            id: crypto.randomUUID(),
+            materialId: ratio.wax_material_id,
+            ratio: String(ratio.percentage),
+        })),
         dyes: [],
         fragranceValue: "",
         fragranceMode: "auto",
     };
 }
 
-export function createDefaultSizesRecipe(): SizesRecipe {
+export function createDefaultSizesRecipe(
+    settings: Settings,
+    waxRatios: SettingWaxRatio[]
+): SizesRecipe {
     return {
         calculationMode: "perCandle",
         totalMass: "",
@@ -34,11 +40,13 @@ export function createDefaultSizesRecipe(): SizesRecipe {
                 name: "Storlek A",
                 quantity: "",
                 containerId: null,
-                fillPercentage: "90",
+                fillPercentage: String(settings.default_fill_percentage),
                 weightPerCandle: "",
                 manualWeightTotalMode: null,
-                fragrancePercentage: "8",
-                parts: [createDefaultPart()],
+                fragrancePercentage: String(
+                    settings.default_fragrance_percentage
+                ),
+                parts: [createDefaultPart(waxRatios)],
                 wicks: [
                     {
                         id: crypto.randomUUID(),
@@ -47,10 +55,10 @@ export function createDefaultSizesRecipe(): SizesRecipe {
                     },
                 ],
                 pricing: {
-                    method: "markup",
-                    markup: "50",
-                    margin: "30",
-                    vat: "25",
+                    method: settings.pricing_method as PricingMethod,
+                    markup: String(settings.default_markup),
+                    margin: String(settings.default_margin),
+                    vat: String(settings.default_vat),
                     customPrice: "",
                     customBasis: "inclVat",
                 },

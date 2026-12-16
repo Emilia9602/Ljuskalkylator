@@ -522,27 +522,36 @@ export type Database = {
       settings: {
         Row: {
           created_at: string
+          default_fill_percentage: number
+          default_fragrance_percentage: number
           default_margin: number
           default_markup: number
           default_vat: number
           id: string
+          pricing_method: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          default_fill_percentage?: number
+          default_fragrance_percentage?: number
           default_margin?: number
           default_markup?: number
           default_vat?: number
           id?: string
+          pricing_method?: string
           updated_at?: string
         }
         Update: {
           created_at?: string
+          default_fill_percentage?: number
+          default_fragrance_percentage?: number
           default_margin?: number
           default_markup?: number
           default_vat?: number
           id?: string
+          pricing_method?: string
           updated_at?: string
         }
         Relationships: []

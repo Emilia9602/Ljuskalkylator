@@ -528,7 +528,7 @@ export function createCompleteRecipeSchema(
 
                     if (
                         !Number.isFinite(totalPercentage) ||
-                        Math.abs(totalPercentage - 100) >= 0.0001
+                        Math.abs(totalPercentage - 100) >= 0.005
                     ) {
                         addIssue(
                             ctx,

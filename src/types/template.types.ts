@@ -1,12 +1,10 @@
 import type { Tables } from "./supabase"
 
 export type TemplateType = "layer" | "decoration"
-
 export type TemplateAmountUnit = "g" | "pct"
-
+export type TemplateIngredientUnit = "g" | "pct" | "ml"
 export type TemplateIngredientType = "wax" | "dye"
-
-export type TemplateFragranceMode = "auto" | "g" | "pct"
+export type TemplateFragranceMode = "auto" | "g" | "pct" | "ml"
 
 export type PartTemplate = Omit<
     Tables<"part_templates">,
@@ -22,7 +20,7 @@ export type TemplateIngredient = Omit<
     "ingredient_type" | "amount_unit"
 > & {
     ingredient_type: TemplateIngredientType
-    amount_unit: TemplateAmountUnit
+    amount_unit: TemplateIngredientUnit
 }
 
 export type TemplateWithIngredients = PartTemplate & {
