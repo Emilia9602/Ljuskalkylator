@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import {
     Plus,
     Layers,
@@ -17,6 +17,7 @@ import type { TemplateWithIngredients } from "../../types/template.types"
 import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
 import TemplateForm from "../recipes/templates/TemplateForm"
 import TemplateFormModal from "../recipes/templates/TemplateFormModal"
+import TemplateSavedBanner from "../recipes/templates/TemplateSavedBanner"
 import { mapPartToTemplateFormValues } from "../recipes/templates/template-form.utils"
 import type { TemplateFormValues } from "../recipes/templates/template-form.types"
 
@@ -94,6 +95,7 @@ function PartsSection({
     const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false)
     const [partToSaveAsTemplate, setPartToSaveAsTemplate] =
         useState<TemplateFormValues | null>(null)
+    const [showTemplateSaved, setShowTemplateSaved] = useState(false)
 
     const {
         data: templates = [],
@@ -101,6 +103,16 @@ function PartsSection({
         isError: templatesError,
         createTemplateMutation,
     } = useTemplates()
+
+    useEffect(() => {
+        if (!showTemplateSaved) return
+
+        const timeoutId = window.setTimeout(() => {
+            setShowTemplateSaved(false)
+        }, 5000)
+
+        return () => window.clearTimeout(timeoutId)
+    }, [showTemplateSaved])
 
     const selectedSize = recipe.sizes.find(
         (size) => size.id === selectedSizeId,
@@ -190,12 +202,15 @@ function PartsSection({
             typeof createTemplateMutation.mutateAsync
         >[0]["ingredients"],
     ) => {
+        setShowTemplateSaved(false)
+
         await createTemplateMutation.mutateAsync({
             template,
             ingredients,
         })
 
         closeSaveAsTemplate()
+        setShowTemplateSaved(true)
     }
 
     const updatePart = (
@@ -282,6 +297,8 @@ function PartsSection({
 
     return (
         <div className="flex flex-col gap-5">
+            {showTemplateSaved && <TemplateSavedBanner />}
+
             <div className="flex flex-col gap-2">
                 <p className="text-sm leading-relaxed text-muted">
                     Dela upp ljuset i olika lager och dekorationer. Varje

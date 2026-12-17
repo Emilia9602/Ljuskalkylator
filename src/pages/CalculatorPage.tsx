@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import PageHeader from "../components/ui/PageHeader";
@@ -393,6 +393,35 @@ function CalculatorPage() {
 
     return (
         <section id="toppen" className="pb-[120px] lg:pb-10">
+            {/* Överläggning som visas medan receptet sparas. */}
+            {isSaving && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    aria-label="Sparar receptet"
+                    className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 p-4"
+                >
+                    <div className="flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl border border-border bg-surface px-6 py-7 text-center shadow-xl">
+                        <LoaderCircle
+                            size={38}
+                            strokeWidth={2}
+                            className="animate-spin text-accent"
+                            aria-hidden="true"
+                        />
+
+                        <div className="flex flex-col gap-1">
+                            <h2 className="text-lg font-semibold text-foreground">
+                                Sparar receptet
+                            </h2>
+
+                            <p className="text-sm text-muted">
+                                Vänta lite medan dina ändringar sparas...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <CalculatorSaveStatus
                 saveSuccess={saveSuccess}
                 saveError={saveError}
@@ -511,6 +540,7 @@ function CalculatorPage() {
                         onSaveDraft={handleSaveDraft}
                         onSubmitForTesting={handleSubmitForTesting}
                         onErrorClick={handleValidationErrorClick}
+                        isSaving={isSaving}
                     />
                 </div>
             </div>

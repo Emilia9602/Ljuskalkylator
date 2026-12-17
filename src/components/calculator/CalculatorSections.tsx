@@ -221,6 +221,7 @@ function CalculatorSections({
                             recipeCosts={recipeCosts}
                             densities={materialDensities}
                             containers={containers}
+                            materials={materials}
                             onRecipeChange={onRecipeChange}
                             selectedSizeId={selectedSizeId}
                             setSelectedSizeId={setSelectedSizeId}

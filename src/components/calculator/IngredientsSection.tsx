@@ -1,18 +1,26 @@
+import { Info } from "lucide-react"
+import { Link } from "react-router-dom"
+
 import FragranceBlock from "./ingredients/FragranceBlock"
 import PartIngredientPanel from "./ingredients/PartIngredientPanel"
 import CandleSizeSelector from "./shared/CandleSizeSelector"
 import SizeIngredientSummary from "./pricing/SizeIngredientSummary"
 import Button from "../ui/Button"
+
 import type {
     CandlePart,
     CandleSize,
     SizesRecipe,
 } from "../../types/recipe.types"
+import type { Material } from "../../types/material.types"
 import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
 import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
 import type { SizeWeightContainer } from "../../utils/calculations/calculateSizeWeights"
 import type { RecipeCost } from "../../utils/calculations/calculateCosts"
-import { calculateSuggestedCandleWeight } from "../../utils/calculations/calculateSuggestedCandleWeight"
+
+import {
+    calculateSuggestedCandleWeightDetailed,
+} from "../../utils/calculations/calculateSuggestedCandleWeight"
 
 interface IngredientsSectionProps {
     recipe: SizesRecipe
@@ -20,6 +28,7 @@ interface IngredientsSectionProps {
     recipeCosts: RecipeCost | null
     densities: MaterialDensities
     containers: readonly SizeWeightContainer[]
+    materials: Material[]
     onRecipeChange: (recipe: SizesRecipe) => void
     selectedSizeId: string
     setSelectedSizeId: (sizeId: string) => void
@@ -35,6 +44,7 @@ function IngredientsSection({
     recipeCosts,
     densities,
     containers,
+    materials,
     onRecipeChange,
     selectedSizeId,
     setSelectedSizeId,
@@ -114,11 +124,24 @@ function IngredientsSection({
         (container) => container.id === selectedSize.containerId,
     )
 
-    const suggestedWeight = calculateSuggestedCandleWeight(
+    const suggestedWeightResult = calculateSuggestedCandleWeightDetailed(
         selectedSize,
         densities,
         selectedContainer?.volume ?? null,
     )
+
+    const suggestedWeight = suggestedWeightResult.weight
+    const suggestedWeightError = suggestedWeightResult.error
+
+    const missingDensityNames =
+        suggestedWeightError?.type === "missing-wax-density"
+            ? suggestedWeightError.materialIds.map(
+                (materialId) =>
+                    materials.find(
+                        (material) => material.id === materialId,
+                    )?.name ?? "Okänt vax",
+            )
+            : []
 
     return (
         <div className="flex flex-col gap-5">
@@ -189,8 +212,7 @@ function IngredientsSection({
                                 </p>
                             ) : (
                                 <p className="mt-1 text-xs text-muted">
-                                    Viktförslaget visas när behållarens volym
-                                    och vaxblandningens densitet kan beräknas.
+                                    Viktförslaget kan inte beräknas med nuvarande uppgifter.
                                 </p>
                             )}
                         </div>
@@ -209,6 +231,72 @@ function IngredientsSection({
                             Använd förslaget
                         </Button>
                     </div>
+
+                    {suggestedWeightError && (
+                        <div
+                            role="alert"
+                            className="mt-3 flex items-start gap-2 rounded-xl border border-danger-border bg-danger-soft p-3 text-xs leading-relaxed text-danger"
+                        >
+                            <Info
+                                size={16}
+                                className="mt-0.5 shrink-0"
+                            />
+
+                            <div>
+                                {suggestedWeightError.type === "missing-wax-density" ? (
+                                    <>
+                                        <p>
+                                            Följande vax saknar registrerad densitet:
+                                        </p>
+
+                                        <ul className="mt-1 list-inside list-disc">
+                                            {missingDensityNames.map((name, index) => (
+                                                <li key={`${name}-${index}`}>
+                                                    {name}
+                                                </li>
+                                            ))}
+                                        </ul>
+
+                                        <Link
+                                            to="/materials"
+                                            className="mt-1 inline-block font-semibold underline underline-offset-2"
+                                        >
+                                            Lägg till densitet i materialregistret
+                                        </Link>
+                                    </>
+                                ) : suggestedWeightError.type === "missing-container-volume" ? (
+                                    <>
+                                        <p>Behållarens volym saknas.</p>
+
+                                        <Link
+                                            to="/materials"
+                                            className="mt-1 inline-block font-semibold underline underline-offset-2"
+                                        >
+                                            Lägg till volym i materialregistret
+                                        </Link>
+                                    </>
+                                ) : (
+                                    <p>
+                                        {suggestedWeightError.type === "invalid-fill-percentage"
+                                            ? "Ange en giltig fyllnadsgrad mellan 0 och 100 %."
+                                            : suggestedWeightError.type === "missing-parts"
+                                                ? "Lägg till minst ett lager eller en del."
+                                                : suggestedWeightError.type === "invalid-part-unit"
+                                                    ? "Alla lager och delar behöver anges i procent."
+                                                    : suggestedWeightError.type === "invalid-part-amount"
+                                                        ? "Kontrollera procentfördelningen för lagren och delarna."
+                                                        : suggestedWeightError.type === "invalid-wax-ratio"
+                                                            ? "Kontrollera att vaxfördelningen summerar till 100 %."
+                                                            : suggestedWeightError.type === "missing-wax-material"
+                                                                ? "Välj ett vaxmaterial för varje vaxrad med en fördelning över 0 %."
+                                                                : suggestedWeightError.type === "invalid-part-distribution"
+                                                                    ? "Fördelningen mellan lagren och delarna behöver summera till 100 %."
+                                                                    : "Viktförslaget kunde inte beräknas. Kontrollera behållare, lager och vaxfördelning."}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Ingredienser per del */}

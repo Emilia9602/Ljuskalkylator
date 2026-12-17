@@ -1,15 +1,16 @@
-import { Info, CircleAlert } from "lucide-react"
-import type { PreviewData } from "../../types/preview"
-import type { RecipeValidationError } from "../../utils/validation/validateRecipe"
-import Button from "../ui/Button"
+import { Info, CircleAlert } from "lucide-react";
+import type { PreviewData } from "../../types/preview";
+import type { RecipeValidationError } from "../../utils/validation/validateRecipe";
+import Button from "../ui/Button";
 
 interface PreviewPanelProps {
-    preview: PreviewData
-    hasAttemptedSubmit?: boolean
-    validationErrors?: RecipeValidationError[]
-    onSaveDraft?: () => void
-    onSubmitForTesting?: () => void
-    onErrorClick?: (error: RecipeValidationError) => void
+    preview: PreviewData;
+    hasAttemptedSubmit?: boolean;
+    validationErrors?: RecipeValidationError[];
+    onSaveDraft?: () => void;
+    onSubmitForTesting?: () => void;
+    onErrorClick?: (error: RecipeValidationError) => void;
+    isSaving?: boolean;
 }
 
 function PreviewPanel({
@@ -19,13 +20,14 @@ function PreviewPanel({
     onSaveDraft,
     onSubmitForTesting,
     onErrorClick,
+    isSaving = false,
 }: PreviewPanelProps) {
     return (
         <section
-            className="flex flex-col gap-4 rounded-[18px] border border-border bg-surface p-[18px] shadow-[0_1px_3px_rgba(52,45,38,0.06)] lg:gap-0 lg:rounded-[20px] lg:p-[22px]"
+            className="flex flex-col gap-4 overflow-y-auto rounded-[18px] border border-border bg-surface p-[18px] shadow-[0_1px_3px_rgba(52,45,38,0.06)] lg:max-h-[calc(100vh-3rem)] lg:overscroll-contain lg:gap-0 lg:rounded-[20px] lg:p-[22px]"
         >
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold text-foreground">
                     Förhandsvisning
                 </h2>
@@ -72,8 +74,8 @@ function PreviewPanel({
                     </span>
                     <span
                         className={`text-right text-sm font-bold tabular-nums ${preview.totalCostIncomplete
-                            ? "text-danger"
-                            : "text-foreground"
+                                ? "text-danger"
+                                : "text-foreground"
                             }`}
                     >
                         {preview.totalCost}
@@ -87,11 +89,11 @@ function PreviewPanel({
                     </h3>
 
                     {preview.sizes.map((size, index) => {
-                        const hasKnownCost = size.costPer !== "–"
+                        const hasKnownCost = size.costPer !== "–";
 
                         const hasKnownRemainingAmount =
                             size.leftPer !== "–" &&
-                            size.leftPer !== "Kan inte beräknas än"
+                            size.leftPer !== "Kan inte beräknas än";
 
                         return (
                             <div
@@ -114,8 +116,8 @@ function PreviewPanel({
                                         </span>
                                         <span
                                             className={`text-right font-medium tabular-nums ${size.incomplete
-                                                ? "text-danger"
-                                                : "text-foreground"
+                                                    ? "text-danger"
+                                                    : "text-foreground"
                                                 }`}
                                         >
                                             {size.incomplete &&
@@ -164,7 +166,7 @@ function PreviewPanel({
                                     </p>
                                 )}
                             </div>
-                        )
+                        );
                     })}
                 </div>
 
@@ -279,22 +281,24 @@ function PreviewPanel({
                 )}
             </div>
 
-            {/* Fast sparrad */}
-            <div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4 lg:mt-4">
+            {/* Sparrad */}
+            <div className="flex flex-col gap-3 border-t border-border pt-4 lg:mt-4">
                 <Button
                     variant="secondary"
                     className="min-h-12 w-full"
                     onClick={onSaveDraft}
+                    disabled={isSaving}
                 >
-                    Spara utkast
+                    {isSaving ? "Sparar..." : "Spara utkast"}
                 </Button>
 
                 <Button
                     variant="primary"
                     className="min-h-12 w-full"
                     onClick={onSubmitForTesting}
+                    disabled={isSaving}
                 >
-                    Spara som Ej testat
+                    {isSaving ? "Sparar..." : "Spara som Ej testat"}
                 </Button>
 
                 <p className="-mt-1.5 text-center text-xs text-muted">
@@ -302,7 +306,7 @@ function PreviewPanel({
                 </p>
             </div>
         </section>
-    )
+    );
 }
 
-export default PreviewPanel
+export default PreviewPanel;

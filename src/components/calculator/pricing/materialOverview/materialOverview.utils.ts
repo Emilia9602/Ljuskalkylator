@@ -184,6 +184,7 @@ export function getDisplayAmount(
     groupKey: MaterialGroupKey,
     amount: number | null | undefined,
     volume: number | null | undefined,
+    density?: number | null,
 ): DisplayAmount {
     if (groupKey === "wax") {
         return {
@@ -200,12 +201,17 @@ export function getDisplayAmount(
             };
         }
 
+        const hasVolume = volume !== null && volume !== undefined;
+        const missingDensity = density === null || density === undefined;
+
         return {
-            value:
-                volume !== null && volume !== undefined
-                    ? `${formatAmount(volume)} ml`
-                    : "ml ej tillgänglig",
+            value: hasVolume
+                ? `${formatAmount(volume)} ml`
+                : "ml ej tillgänglig",
             extra: `${formatAmount(amount)} g`,
+            hint: !hasVolume && missingDensity
+                ? "Densitet saknas i materialregistret."
+                : null,
         };
     }
 
