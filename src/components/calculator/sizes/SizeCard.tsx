@@ -8,6 +8,7 @@ import Button from "../../ui/Button"
 import FormField from "../../ui/FormField"
 import SizeField from "./SizeField"
 import type { CandleSize } from "../../../types/recipe.types"
+import type { SuggestedCandleWeightResult } from "../../../utils/calculations/calculateSuggestedCandleWeight"
 
 interface SizeContainer {
     id: string
@@ -20,6 +21,13 @@ interface CalculatedSizeWeight {
     sizeId: string
     finishedWeightPerCandle: number
     finishedWeightTotal: number
+}
+
+type SuggestedWeightError = Extract<
+    SuggestedCandleWeightResult,
+    { weight: null }
+>["error"] & {
+    materialNames?: string[]
 }
 
 interface SizeCardProps {
@@ -35,6 +43,7 @@ interface SizeCardProps {
     calculatedSizeWeight: CalculatedSizeWeight | null
     sizeShare: number | null
     suggestedWeightText: string
+    suggestedWeightError: SuggestedWeightError | null
     actualFillPercentage: number | null
     isManual: boolean
     isLocked: boolean
@@ -66,6 +75,7 @@ function SizeCard({
     calculatedSizeWeight,
     sizeShare,
     suggestedWeightText,
+    suggestedWeightError,
     actualFillPercentage,
     isManual,
     isLocked,
@@ -336,18 +346,23 @@ function SizeCard({
                                     value={weight}
                                     disabled={isLocked}
                                     aria-invalid={Boolean(weightError)}
-                                    aria-describedby={
-                                        weightError
-                                            ? `size-weight-${size.id}-error`
-                                            : undefined
-                                    }
+                                    aria-describedby={[
+                                        weightError &&
+                                        `size-weight-${size.id}-error`,
+                                        isLocked &&
+                                        `size-weight-${size.id}-locked-mobile`,
+                                        isLocked &&
+                                        `size-weight-${size.id}-locked-desktop`,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" ") || undefined}
                                     onChange={(event) =>
                                         onUpdateWeight(
                                             size.id,
                                             event.target.value,
                                         )
                                     }
-                                    className={`min-h-11 w-full appearance-none rounded-xl border bg-surface px-3 py-2 pr-9 text-sm text-foreground outline-none focus:ring-1 disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${weightError
+                                    className={`min-h-11 w-full appearance-none rounded-xl border bg-surface px-3 py-2 pr-9 text-sm text-foreground outline-none focus:ring-1 disabled:cursor-not-allowed disabled:border-dashed disabled:border-accent-light disabled:bg-icon-default-bg disabled:text-muted disabled:opacity-100 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${weightError
                                         ? "border-danger-border focus:border-danger focus:ring-danger"
                                         : "border-border focus:border-accent focus:ring-accent"
                                         }`}
@@ -366,24 +381,56 @@ function SizeCard({
                                     {weightError}
                                 </p>
                             )}
+
+                            {isLocked && (
+                                <>
+                                    {/* Fullständig förklaring på mobil */}
+                                    <div
+                                        id={`size-weight-${size.id}-locked-mobile`}
+                                        className="flex items-start gap-1.5 text-xs leading-relaxed text-muted lg:hidden"
+                                    >
+                                        <Info
+                                            size={14}
+                                            className="mt-0.5 shrink-0"
+                                        />
+                                        <span>
+                                            Vikten beräknas automatiskt utifrån
+                                            den totala ljusmassan eftersom
+                                            receptet bara har en storlek.
+                                        </span>
+                                    </div>
+
+                                    {/* Kort förklaring på desktop */}
+                                    <p
+                                        id={`size-weight-${size.id}-locked-desktop`}
+                                        className="hidden text-xs text-muted lg:block"
+                                    >
+                                        Beräknas från totalmängden
+                                    </p>
+                                </>
+                            )}
                         </div>
                     </FormField>
-
-                    {isLocked && (
-                        <p className="text-xs text-muted">
-                            Låst – med en storlek bestäms
-                            vikten av totalmängden.
-                        </p>
-                    )}
                 </div>
 
                 <div className="flex flex-col gap-2 border-t border-border pt-3 text-[13px] text-status-pending-text">
                     {calculationMode === "perCandle" ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span>
-                                Föreslagen vikt: {suggestedWeightText} g per ljus
-                            </span>
-                        </div>
+                        <>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span>
+                                    Föreslagen vikt: {suggestedWeightText} g per ljus
+                                </span>
+                            </div>
+
+                            {suggestedWeightError && (
+                                <p
+                                    role="status"
+                                    className="rounded-xl border border-accent-light bg-status-draft-bg p-3 text-xs leading-relaxed text-status-pending-text"
+                                >
+                                    Viktförslag kan inte beräknas. Kontrollera dina ingredienser och materialuppgifter.
+                                </p>
+                            )}
+                        </>
                     ) : (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span>

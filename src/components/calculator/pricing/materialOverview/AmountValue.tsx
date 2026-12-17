@@ -21,6 +21,12 @@ function AmountValue({ amount }: AmountValueProps) {
                     {amount.extra}
                 </span>
             )}
+
+            {amount.hint && (
+                <span className="max-w-40 whitespace-normal text-right text-[11px] leading-4 text-muted">
+                    {amount.hint}
+                </span>
+            )}
         </div>
     );
 }

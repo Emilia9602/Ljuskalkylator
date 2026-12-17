@@ -4,7 +4,10 @@ import type { SizesRecipe } from "../../../types/recipe.types";
 import type {
     CalculatedRecipeIngredients,
 } from "../../../utils/calculations/calculateRecipeIngredients";
-import type { MaterialCostSource, RecipeCost } from "../../../utils/calculations/calculateCosts";
+import type {
+    MaterialCostSource,
+    RecipeCost,
+} from "../../../utils/calculations/calculateCosts";
 import type { SizeRow } from "./materialOverview/materialOverview.types";
 import {
     formatAmount,
@@ -90,6 +93,13 @@ function MaterialOverview({
                                             material.materialId,
                                         );
 
+                                    const materialDensity =
+                                        materials.find(
+                                            (source) =>
+                                                source.material_id ===
+                                                material.materialId,
+                                        )?.density;
+
                                     const sizeRows: SizeRow[] = recipe.sizes
                                         .filter((size) =>
                                             isMaterialUsedInSize(
@@ -137,6 +147,7 @@ function MaterialOverview({
                                                         group.key,
                                                         summary?.amountPerCandle,
                                                         summary?.volumePerCandle,
+                                                        materialDensity,
                                                     );
 
                                             return {
@@ -184,6 +195,7 @@ function MaterialOverview({
                                                 group.key,
                                                 totalAmount,
                                                 totalVolume,
+                                                materialDensity,
                                             );
 
                                     return (

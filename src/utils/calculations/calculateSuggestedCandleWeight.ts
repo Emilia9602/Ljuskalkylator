@@ -1,6 +1,22 @@
 import type { CandleSize } from "../../types/recipe.types";
 import type { MaterialDensities } from "./calculatePartWaxWeights";
 
+type SuggestedWeightError =
+    | { type: "missing-container-volume" }
+    | { type: "invalid-fill-percentage" }
+    | { type: "missing-parts" }
+    | { type: "invalid-part-unit" }
+    | { type: "invalid-part-amount" }
+    | { type: "invalid-wax-ratio" }
+    | { type: "missing-wax-material" }
+    | { type: "missing-wax-density"; materialIds: string[] }
+    | { type: "invalid-part-distribution" }
+    | { type: "invalid-calculation" };
+
+export type SuggestedCandleWeightResult =
+    | { weight: number; error: null }
+    | { weight: null; error: SuggestedWeightError };
+
 function parsePositiveNumber(value: string): number | null {
     const parsed = Number(value);
 
@@ -14,26 +30,27 @@ function parsePositiveNumber(value: string): number | null {
 function calculateWaxBlendDensity(
     wax: CandleSize["parts"][number]["wax"],
     densities: MaterialDensities,
-): number | null {
+):
+    | { density: number; error: null }
+    | { density: null; error: SuggestedWeightError } {
     if (wax.length === 0) {
-        return null;
+        return { density: null, error: { type: "invalid-wax-ratio" } };
     }
 
     const ratios = wax.map((item) => Number(item.ratio));
 
-    if (
-        ratios.some((ratio) => !Number.isFinite(ratio) || ratio < 0)
-    ) {
-        return null;
+    if (ratios.some((ratio) => !Number.isFinite(ratio) || ratio < 0)) {
+        return { density: null, error: { type: "invalid-wax-ratio" } };
     }
 
     const totalRatio = ratios.reduce((sum, ratio) => sum + ratio, 0);
 
     if (totalRatio !== 100) {
-        return null;
+        return { density: null, error: { type: "invalid-wax-ratio" } };
     }
 
     let totalVolumePerWeight = 0;
+    const missingDensityIds: string[] = [];
 
     for (let index = 0; index < wax.length; index += 1) {
         const ratio = ratios[index];
@@ -45,7 +62,10 @@ function calculateWaxBlendDensity(
         const materialId = wax[index].materialId;
 
         if (!materialId) {
-            return null;
+            return {
+                density: null,
+                error: { type: "missing-wax-material" },
+            };
         }
 
         const density = densities.waxes?.[materialId];
@@ -56,84 +76,120 @@ function calculateWaxBlendDensity(
             !Number.isFinite(density) ||
             density <= 0
         ) {
-            return null;
+            missingDensityIds.push(materialId);
+            continue;
         }
 
         totalVolumePerWeight += (ratio / 100) / density;
+    }
+
+    if (missingDensityIds.length > 0) {
+        return {
+            density: null,
+            error: {
+                type: "missing-wax-density",
+                materialIds: [...new Set(missingDensityIds)],
+            },
+        };
     }
 
     if (
         !Number.isFinite(totalVolumePerWeight) ||
         totalVolumePerWeight <= 0
     ) {
-        return null;
+        return {
+            density: null,
+            error: { type: "invalid-calculation" },
+        };
     }
 
-    return 1 / totalVolumePerWeight;
+    return {
+        density: 1 / totalVolumePerWeight,
+        error: null,
+    };
 }
 
-export function calculateSuggestedCandleWeight(
+export function calculateSuggestedCandleWeightDetailed(
     size: CandleSize,
     densities: MaterialDensities,
     containerVolume: number | null,
-): number | null {
+): SuggestedCandleWeightResult {
     if (
         containerVolume === null ||
         !Number.isFinite(containerVolume) ||
         containerVolume <= 0
     ) {
-        return null;
+        return {
+            weight: null,
+            error: { type: "missing-container-volume" },
+        };
     }
 
     const fillPercentage = parsePositiveNumber(size.fillPercentage);
 
     if (fillPercentage === null || fillPercentage > 100) {
-        return null;
+        return {
+            weight: null,
+            error: { type: "invalid-fill-percentage" },
+        };
     }
 
     if (size.parts.length === 0) {
-        return null;
+        return {
+            weight: null,
+            error: { type: "missing-parts" },
+        };
     }
 
-    const parts = size.parts.map((part) => {
+    const parts: { percentage: number; density: number }[] = [];
+
+    for (const part of size.parts) {
         if (part.unit !== "pct") {
-            return null;
+            return {
+                weight: null,
+                error: { type: "invalid-part-unit" },
+            };
         }
 
         const percentage = parsePositiveNumber(part.amount);
 
         if (percentage === null) {
-            return null;
+            return {
+                weight: null,
+                error: { type: "invalid-part-amount" },
+            };
         }
 
-        const density = calculateWaxBlendDensity(part.wax, densities);
+        const blendResult = calculateWaxBlendDensity(part.wax, densities);
 
-        if (density === null) {
-            return null;
+        if (blendResult.error !== null) {
+            return {
+                weight: null,
+                error: blendResult.error,
+            };
         }
 
-        return {
+        parts.push({
             percentage,
-            density,
-        };
-    });
-
-    if (parts.some((part) => part === null)) {
-        return null;
+            density: blendResult.density,
+        });
     }
 
     const totalPercentage = parts.reduce(
-        (sum, part) => sum + (part?.percentage ?? 0),
+        (sum, part) => sum + part.percentage,
         0,
     );
 
     if (totalPercentage !== 100) {
-        return null;
+        return {
+            weight: null,
+            error: { type: "invalid-part-distribution" },
+        };
     }
 
     const combinedVolumePerWeight = parts.reduce(
         (sum, part) =>
-            sum + (part!.percentage / 100) / part!.density,
+            sum + (part.percentage / 100) / part.density,
         0,
     );
 
@@ -141,7 +197,10 @@ export function calculateSuggestedCandleWeight(
         !Number.isFinite(combinedVolumePerWeight) ||
         combinedVolumePerWeight <= 0
     ) {
-        return null;
+        return {
+            weight: null,
+            error: { type: "invalid-calculation" },
+        };
     }
 
     const combinedDensity = 1 / combinedVolumePerWeight;
@@ -149,8 +208,29 @@ export function calculateSuggestedCandleWeight(
     const suggestedWeight = effectiveVolume * combinedDensity;
 
     if (!Number.isFinite(suggestedWeight) || suggestedWeight <= 0) {
-        return null;
+        return {
+            weight: null,
+            error: { type: "invalid-calculation" },
+        };
     }
 
-    return suggestedWeight;
+    return {
+        weight: suggestedWeight,
+        error: null,
+    };
+}
+
+/**
+ * Behålls för befintliga anrop som bara behöver själva viktförslaget.
+ */
+export function calculateSuggestedCandleWeight(
+    size: CandleSize,
+    densities: MaterialDensities,
+    containerVolume: number | null,
+): number | null {
+    return calculateSuggestedCandleWeightDetailed(
+        size,
+        densities,
+        containerVolume,
+    ).weight;
 }

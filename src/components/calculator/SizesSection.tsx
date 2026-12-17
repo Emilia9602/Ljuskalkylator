@@ -7,7 +7,10 @@ import type {
     CandleSize,
     SizesRecipe,
 } from "../../types/recipe.types"
-import { calculateSuggestedCandleWeight } from "../../utils/calculations/calculateSuggestedCandleWeight"
+import {
+    calculateSuggestedCandleWeight,
+    calculateSuggestedCandleWeightDetailed,
+} from "../../utils/calculations/calculateSuggestedCandleWeight"
 import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
 import { calculateSizeWeights } from "../../utils/calculations/calculateSizeWeights"
 import type { RecipeValidationError } from "../../utils/validation/validateRecipe"
@@ -371,14 +374,37 @@ function SizesSection({
                             ? (calculatedSizeWeight.finishedWeightTotal / totalCalculatedWeight) * 100
                             : null
 
-                    const suggestedWeight =
+                    const suggestedWeightResult =
                         recipe.calculationMode === "perCandle"
-                            ? calculateSuggestedCandleWeight(
+                            ? calculateSuggestedCandleWeightDetailed(
                                 size,
                                 densities,
                                 containerVolume,
                             )
                             : null
+
+                    const suggestedWeight =
+                        suggestedWeightResult?.weight ?? null
+
+                    const suggestedWeightError = (() => {
+                        const error = suggestedWeightResult?.error
+
+                        if (!error) return null
+
+                        if (error.type === "missing-wax-density") {
+                            return {
+                                ...error,
+                                materialNames: error.materialIds.map(
+                                    (materialId) =>
+                                        materials.find(
+                                            (material) => material.id === materialId,
+                                        )?.name ?? "Okänt vax",
+                                ),
+                            }
+                        }
+
+                        return error
+                    })()
 
                     const suggestedWeightText =
                         suggestedWeight === null
@@ -441,6 +467,7 @@ function SizesSection({
                             calculatedSizeWeight={calculatedSizeWeight}
                             sizeShare={sizeShare}
                             suggestedWeightText={suggestedWeightText}
+                            suggestedWeightError={suggestedWeightError}
                             actualFillPercentage={actualFillPercentage}
                             isManual={isManual}
                             isLocked={isLocked}
