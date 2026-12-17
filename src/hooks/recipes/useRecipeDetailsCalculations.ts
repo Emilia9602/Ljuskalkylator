@@ -13,6 +13,10 @@ import type {
 import { calculateCosts } from "../../utils/calculations/calculateCosts";
 import { calculateFullRecipe } from "../../utils/calculations/calculateFullRecipe";
 import {
+    calculateRecipePriceComparison,
+    type RecipeContainerVolume,
+} from "../../utils/calculations/calculateRecipePriceComparison";
+import {
     getDensity,
     mapRecipeToCalculationInput,
 } from "../../utils/recipes/recipeDetailsMappers";
@@ -245,6 +249,34 @@ export function useRecipeDetailsCalculations({
         return Array.from(uniqueContainers.values());
     }, [data, currentMaterialsById]);
 
+    const savedContainerVolumes = useMemo<RecipeContainerVolume[]>(() => {
+        if (!data) return [];
+
+        const uniqueContainers = new Map<string, RecipeContainerVolume>();
+
+        data.recipe_sizes.forEach((size) => {
+            if (!size.container_id) return;
+
+            if (uniqueContainers.has(size.container_id)) return;
+
+            const snapshot = data.recipe_material_snapshots.find(
+                (item) => item.material_id === size.container_id,
+            );
+
+            const currentContainer = currentMaterialsById.get(size.container_id);
+
+            uniqueContainers.set(size.container_id, {
+                id: size.container_id,
+                volume:
+                    snapshot?.container_volume ??
+                    currentContainer?.container_volume ??
+                    null,
+            });
+        });
+
+        return Array.from(uniqueContainers.values());
+    }, [data, currentMaterialsById]);
+
     const calculatedRecipe = useMemo(() => {
         if (!calculationInput) return null;
 
@@ -255,11 +287,9 @@ export function useRecipeDetailsCalculations({
         );
     }, [calculationInput, materialDensities, containers]);
 
-    const materialSources = useMemo<MaterialCostSource[]>(() => {
-        const sources = new Map<string, MaterialCostSource>();
-
-        currentMaterials.forEach((material) => {
-            sources.set(String(material.id), {
+    const currentMaterialSources = useMemo<MaterialCostSource[]>(
+        () =>
+            currentMaterials.map((material) => ({
                 material_id: String(material.id),
                 name: material.name,
                 type: material.type,
@@ -268,8 +298,17 @@ export function useRecipeDetailsCalculations({
                 purchase_quantity: material.purchase_quantity,
                 purchase_unit: material.purchase_unit,
                 density: material.density,
-            });
-        });
+            })),
+        [currentMaterials],
+    );
+
+    const materialSources = useMemo<MaterialCostSource[]>(() => {
+        const sources = new Map<string, MaterialCostSource>(
+            currentMaterialSources.map((material) => [
+                material.material_id,
+                material,
+            ]),
+        );
 
         if (!isDraft && data) {
             data.recipe_material_snapshots.forEach((snapshot) => {
@@ -287,7 +326,7 @@ export function useRecipeDetailsCalculations({
         }
 
         return Array.from(sources.values());
-    }, [currentMaterials, isDraft, data]);
+    }, [currentMaterialSources, isDraft, data]);
 
     const calculatedCosts = useMemo(() => {
         if (!calculationInput || !calculatedRecipe) return null;
@@ -299,6 +338,25 @@ export function useRecipeDetailsCalculations({
             calculationInput.fragranceMaterialId,
         );
     }, [calculationInput, calculatedRecipe, materialSources]);
+
+    const priceComparison = useMemo(() => {
+        if (!calculationInput || isDraft) return null;
+
+        return calculateRecipePriceComparison({
+            recipe: calculationInput,
+            savedMaterialSources: materialSources,
+            currentMaterialSources,
+            savedContainerVolumes,
+            currentContainerVolumes: containers,
+        });
+    }, [
+        calculationInput,
+        isDraft,
+        materialSources,
+        currentMaterialSources,
+        savedContainerVolumes,
+        containers,
+    ]);
 
     const recipeSizes = useMemo<RecipeSizeSummary[]>(() => {
         if (!data) return [];
@@ -624,7 +682,9 @@ export function useRecipeDetailsCalculations({
         containers,
         calculatedRecipe,
         materialSources,
+        currentMaterialSources,
         calculatedCosts,
+        priceComparison,
         recipeSizes,
         recipePartSizes,
         costSizes,

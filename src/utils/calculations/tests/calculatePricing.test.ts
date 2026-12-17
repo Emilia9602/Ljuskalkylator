@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest"
-import type { CandlePricing } from "../../../types/recipe.types"
-import type { SizeCost } from "../calculateCosts"
-import { calculatePricing } from "../calculatePricing"
+import { describe, expect, it } from "vitest";
+import type {
+    CandlePricing,
+} from "../../../types/recipe.types";
+import type {
+    MaterialCost,
+    SizeCost,
+} from "../calculateCosts";
+import { calculatePricing } from "../calculatePricing";
 
 function createPricing(
     overrides: Partial<CandlePricing> = {},
@@ -14,206 +19,346 @@ function createPricing(
         customPrice: "",
         customBasis: "inclVat",
         ...overrides,
-    }
+    };
 }
 
-function createSizeCost(
+function createMaterialCost(
+    overrides: Partial<MaterialCost> = {},
+): MaterialCost {
+    return {
+        materialId: "wax-1",
+        materialName: "Sojavax",
+        materialType: "wax",
+        amountPerCandle: 50,
+        amountTotal: 50,
+        unit: "g",
+        costPerCandle: 40,
+        costTotal: 40,
+        status: "complete",
+        missingReason: null,
+        ...overrides,
+    };
+}
+
+function createCompleteSizeCost(
     overrides: Partial<SizeCost> = {},
 ): SizeCost {
     return {
         sizeId: "size-1",
-        quantity: 2,
+        quantity: 1,
         materials: [],
         parts: [],
-        costPerCandle: 40,
-        costTotal: 80,
-        knownCostPerCandle: 40,
-        knownCostTotal: 80,
+        costPerCandle: 100,
+        costTotal: 100,
+        knownCostPerCandle: 100,
+        knownCostTotal: 100,
         status: "complete",
         ...overrides,
-    }
+    };
+}
+
+function createIncompleteSizeCost(): SizeCost {
+    return {
+        sizeId: "size-1",
+        quantity: 1,
+        materials: [
+            createMaterialCost(),
+            createMaterialCost({
+                materialId: "fragrance-1",
+                materialName: "Doftolja",
+                materialType: "fragrance",
+                costPerCandle: null,
+                costTotal: null,
+                status: "incomplete",
+                missingReason: "Saknar pris",
+            }),
+        ],
+        parts: [],
+        costPerCandle: null,
+        costTotal: null,
+        knownCostPerCandle: 40,
+        knownCostTotal: 40,
+        status: "incomplete",
+    };
 }
 
 describe("calculatePricing", () => {
-    it("beräknar rekommenderat pris med påslag", () => {
-        const result = calculatePricing(
-            createPricing({ markup: "50" }),
-            createSizeCost(),
-        )
+    describe("Rekommenderat försäljningspris", () => {
+        it("beräknar rekommenderat pris med påslag", () => {
+            const result = calculatePricing(
+                createPricing(),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.status).toBe("complete")
-        expect(result.recommendedPriceExclVat).toBe(60)
-        expect(result.recommendedPriceInclVat).toBe(75)
-    })
+            expect(result.recommendedPriceExclVat).toBe(150);
+            expect(result.recommendedPriceInclVat).toBe(187.5);
+            expect(result.status).toBe("complete");
+        });
 
-    it("beräknar rekommenderat pris med marginal", () => {
-        const result = calculatePricing(
-            createPricing({
-                method: "margin",
-                margin: "30",
-            }),
-            createSizeCost(),
-        )
+        it("beräknar rekommenderat pris med marginal", () => {
+            const result = calculatePricing(
+                createPricing({
+                    method: "margin",
+                    margin: "25",
+                }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.recommendedPriceExclVat).toBeCloseTo(
-            40 / 0.7,
-        )
-        expect(result.recommendedPriceInclVat).toBeCloseTo(
-            (40 / 0.7) * 1.25,
-        )
-    })
+            expect(result.recommendedPriceExclVat).toBeCloseTo(
+                133.333333,
+            );
+            expect(result.recommendedPriceInclVat).toBeCloseTo(
+                166.666667,
+            );
+        });
 
-    it("beräknar belopp och procent kvar efter materialkostnad", () => {
-        const result = calculatePricing(
-            createPricing(),
-            createSizeCost(),
-        )
+        it("tillåter noll procent påslag", () => {
+            const result = calculatePricing(
+                createPricing({ markup: "0" }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.sellingPriceExclVat).toBe(60)
-        expect(result.remainingAmount).toBe(20)
-        expect(result.remainingPercentage).toBeCloseTo(
-            33.3333333333,
-        )
-    })
+            expect(result.recommendedPriceExclVat).toBe(100);
+        });
 
-    it("räknar fram pris exklusive moms från manuellt pris inklusive moms", () => {
-        const result = calculatePricing(
-            createPricing({
-                customPrice: "125",
-                customBasis: "inclVat",
-            }),
-            createSizeCost(),
-        )
+        it("tolkar decimalkomma korrekt", () => {
+            const result = calculatePricing(
+                createPricing({ markup: "12,5" }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.usesCustomPrice).toBe(true)
-        expect(result.sellingPriceInclVat).toBe(125)
-        expect(result.sellingPriceExclVat).toBe(100)
-        expect(result.recommendedPriceExclVat).toBe(60)
-    })
+            expect(result.recommendedPriceExclVat).toBe(112.5);
+        });
+    });
 
-    it("räknar fram pris inklusive moms från manuellt pris exklusive moms", () => {
-        const result = calculatePricing(
-            createPricing({
-                customPrice: "100",
-                customBasis: "exclVat",
-            }),
-            createSizeCost(),
-        )
+    describe("Manuellt försäljningspris", () => {
+        it("använder manuellt pris inklusive moms", () => {
+            const result = calculatePricing(
+                createPricing({
+                    customPrice: "250",
+                    customBasis: "inclVat",
+                }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.sellingPriceExclVat).toBe(100)
-        expect(result.sellingPriceInclVat).toBe(125)
-    })
+            expect(result.usesCustomPrice).toBe(true);
+            expect(result.sellingPriceInclVat).toBe(250);
+            expect(result.sellingPriceExclVat).toBe(200);
 
-    it("använder aktuell moms för manuellt pris", () => {
-        const result = calculatePricing(
-            createPricing({
-                customPrice: "100",
-                customBasis: "exclVat",
-                vat: "12",
-            }),
-            createSizeCost(),
-        )
+            expect(result.recommendedPriceExclVat).toBe(150);
+        });
 
-        expect(result.sellingPriceExclVat).toBe(100)
-        expect(result.sellingPriceInclVat).toBeCloseTo(112)
-    })
+        it("använder manuellt pris exklusive moms", () => {
+            const result = calculatePricing(
+                createPricing({
+                    customPrice: "200",
+                    customBasis: "exclVat",
+                }),
+                createCompleteSizeCost(),
+            );
 
-    it("markerar resultatet som ofullständigt när materialkostnaden är ofullständig", () => {
-        const result = calculatePricing(
-            createPricing({
-                customPrice: "125",
-                customBasis: "inclVat",
-            }),
-            createSizeCost({
-                costPerCandle: null,
-                costTotal: null,
-                knownCostPerCandle: 30,
-                knownCostTotal: 60,
-                status: "incomplete",
-            }),
-        )
+            expect(result.usesCustomPrice).toBe(true);
+            expect(result.sellingPriceExclVat).toBe(200);
+            expect(result.sellingPriceInclVat).toBe(250);
+        });
 
-        expect(result.status).toBe("incomplete")
-        expect(result.costPerCandle).toBeNull()
-        expect(result.recommendedPriceExclVat).toBeNull()
-        expect(result.remainingAmount).toBeNull()
-        expect(result.remainingPercentage).toBeNull()
+        it("använder rekommenderat pris när manuellt pris saknas", () => {
+            const result = calculatePricing(
+                createPricing({ customPrice: "" }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.knownRemainingAmount).toBe(70)
-        expect(result.knownRemainingPercentage).toBe(70)
-        expect(result.remainingIsUpperBound).toBe(true)
-    })
+            expect(result.usesCustomPrice).toBe(false);
+            expect(result.sellingPriceExclVat).toBe(150);
+        });
 
-    it("markerar ogiltigt påslag som invalid", () => {
-        const result = calculatePricing(
-            createPricing({ markup: "-1" }),
-            createSizeCost(),
-        )
+        it("markerar noll som ogiltigt manuellt pris", () => {
+            const result = calculatePricing(
+                createPricing({ customPrice: "0" }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.status).toBe("invalid")
-        expect(result.error).not.toBeNull()
-    })
+            expect(result.status).toBe("invalid");
+            expect(result.error).toBe(
+                "Det manuella försäljningspriset måste vara större än 0.",
+            );
+            expect(result.usesCustomPrice).toBe(false);
+        });
 
-    it("markerar marginal på 100 procent som invalid", () => {
-        const result = calculatePricing(
-            createPricing({
-                method: "margin",
-                margin: "100",
-            }),
-            createSizeCost(),
-        )
+        it("markerar negativt manuellt pris som ogiltigt", () => {
+            const result = calculatePricing(
+                createPricing({ customPrice: "-10" }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.status).toBe("invalid")
-    })
+            expect(result.status).toBe("invalid");
+            expect(result.usesCustomPrice).toBe(false);
+        });
+    });
 
-    it("markerar negativ moms som invalid", () => {
-        const result = calculatePricing(
-            createPricing({ vat: "-1" }),
-            createSizeCost(),
-        )
+    describe("Moms", () => {
+        it("beräknar pris inklusive moms korrekt", () => {
+            const result = calculatePricing(
+                createPricing({ vat: "25" }),
+                createCompleteSizeCost(),
+            );
 
-        expect(result.status).toBe("invalid")
-    })
+            expect(result.recommendedPriceInclVat).toBe(187.5);
+        });
 
-    it("markerar noll eller negativt manuellt pris som invalid", () => {
-        const zeroPrice = calculatePricing(
-            createPricing({ customPrice: "0" }),
-            createSizeCost(),
-        )
+        it("tillåter noll procent moms", () => {
+            const result = calculatePricing(
+                createPricing({ vat: "0" }),
+                createCompleteSizeCost(),
+            );
 
-        const negativePrice = calculatePricing(
-            createPricing({ customPrice: "-10" }),
-            createSizeCost(),
-        )
+            expect(result.recommendedPriceInclVat).toBe(150);
+        });
 
-        expect(zeroPrice.status).toBe("invalid")
-        expect(negativePrice.status).toBe("invalid")
-    })
+        it("markerar negativ moms som ogiltig", () => {
+            const result = calculatePricing(
+                createPricing({ vat: "-25" }),
+                createCompleteSizeCost(),
+            );
 
-    it("tillåter noll i påslag och moms", () => {
-        const result = calculatePricing(
-            createPricing({
-                markup: "0",
-                vat: "0",
-            }),
-            createSizeCost(),
-        )
+            expect(result.status).toBe("invalid");
+            expect(result.error).toBe(
+                "Momsen måste vara ett giltigt, icke-negativt tal.",
+            );
+            expect(result.recommendedPriceInclVat).toBeNull();
+        });
+    });
 
-        expect(result.status).toBe("complete")
-        expect(result.recommendedPriceExclVat).toBe(40)
-        expect(result.recommendedPriceInclVat).toBe(40)
-    })
+    describe("Validering av påslag och marginal", () => {
+        it("markerar negativt påslag som ogiltigt", () => {
+            const result = calculatePricing(
+                createPricing({ markup: "-10" }),
+                createCompleteSizeCost(),
+            );
 
-    it("hanterar decimaler med svenskt kommatecken", () => {
-        const result = calculatePricing(
-            createPricing({
-                markup: "12,5",
-                vat: "25",
-            }),
-            createSizeCost(),
-        )
+            expect(result.status).toBe("invalid");
+            expect(result.error).toBe(
+                "Påslaget måste vara ett giltigt, icke-negativt tal.",
+            );
+            expect(result.recommendedPriceExclVat).toBeNull();
+        });
 
-        expect(result.recommendedPriceExclVat).toBe(45)
-        expect(result.recommendedPriceInclVat).toBe(56.25)
-    })
-})
+        it("markerar marginal på 100 procent som ogiltig", () => {
+            const result = calculatePricing(
+                createPricing({
+                    method: "margin",
+                    margin: "100",
+                }),
+                createCompleteSizeCost(),
+            );
+
+            expect(result.status).toBe("invalid");
+            expect(result.error).toBe(
+                "Marginalen måste vara ett giltigt tal mellan 0 och 100 %.",
+            );
+            expect(result.recommendedPriceExclVat).toBeNull();
+        });
+
+        it("markerar negativ marginal som ogiltig", () => {
+            const result = calculatePricing(
+                createPricing({
+                    method: "margin",
+                    margin: "-5",
+                }),
+                createCompleteSizeCost(),
+            );
+
+            expect(result.status).toBe("invalid");
+        });
+
+        it("markerar tomt påslag som ofullständigt prisunderlag, inte ogiltigt", () => {
+            const result = calculatePricing(
+                createPricing({ markup: "" }),
+                createCompleteSizeCost(),
+            );
+
+            expect(result.status).toBe("complete");
+            expect(result.error).toBeNull();
+            expect(result.recommendedPriceExclVat).toBeNull();
+        });
+    });
+
+    describe("Ofullständiga kostnader", () => {
+        it("beräknar rekommenderat pris utifrån kända kostnader", () => {
+            const result = calculatePricing(
+                createPricing(),
+                createIncompleteSizeCost(),
+            );
+
+            expect(result.status).toBe("incomplete");
+            expect(result.incomplete).toBe(true);
+            expect(result.costPerCandle).toBeNull();
+
+            expect(result.recommendedPriceExclVat).toBe(60);
+            expect(result.recommendedPriceInclVat).toBe(75);
+
+            expect(result.knownRemainingAmount).toBe(20);
+            expect(result.knownRemainingPercentage).toBeCloseTo(
+                33.333333,
+            );
+
+            expect(result.remainingAmount).toBeNull();
+            expect(result.remainingIsUpperBound).toBe(true);
+        });
+
+        it("returnerar null när inga materialkostnader är kända", () => {
+            const sizeCost = createIncompleteSizeCost();
+
+            sizeCost.materials = [
+                createMaterialCost({
+                    costPerCandle: null,
+                    costTotal: null,
+                    status: "incomplete",
+                }),
+            ];
+
+            sizeCost.knownCostPerCandle = 0;
+            sizeCost.knownCostTotal = 0;
+
+            const result = calculatePricing(
+                createPricing(),
+                sizeCost,
+            );
+
+            expect(result.status).toBe("incomplete");
+            expect(result.recommendedPriceExclVat).toBeNull();
+            expect(result.knownRemainingAmount).toBeNull();
+        });
+    });
+
+    describe("Täckningsbidrag", () => {
+        it("beräknar täckningsbidrag och procent korrekt", () => {
+            const result = calculatePricing(
+                createPricing(),
+                createCompleteSizeCost(),
+            );
+
+            expect(result.remainingAmount).toBe(50);
+            expect(result.remainingPercentage).toBeCloseTo(
+                33.333333,
+            );
+        });
+
+        it("använder rekommenderat pris när manuellt pris är ogiltigt", () => {
+            const result = calculatePricing(
+                createPricing({
+                    customPrice: "0",
+                }),
+                createCompleteSizeCost(),
+            );
+
+            expect(result.status).toBe("invalid");
+            expect(result.usesCustomPrice).toBe(false);
+            expect(result.sellingPriceExclVat).toBe(150);
+            expect(result.remainingAmount).toBe(50);
+            expect(result.remainingPercentage).toBeCloseTo(
+                33.333333,
+            );
+        });
+    });
+});

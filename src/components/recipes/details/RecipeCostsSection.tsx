@@ -16,6 +16,7 @@ type RecipeCostsSectionProps = {
     isArchived: boolean
     isOpen: boolean
     onToggle: () => void
+    onUpdatePrices: () => void
 }
 
 type CostCategoryKey = keyof RecipeSize["costs"]
@@ -88,6 +89,7 @@ function RecipeCostsSection({
     isArchived,
     isOpen,
     onToggle,
+    onUpdatePrices,
 }: RecipeCostsSectionProps) {
     const totalCandles = sizes.reduce(
         (total, size) =>
@@ -218,9 +220,8 @@ function RecipeCostsSection({
                 {!usesCurrentPrices && !isArchived && (
                     <button
                         type="button"
-                        disabled
-                        title="Funktionen kommer i en kommande uppdatering."
-                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 self-start rounded-xl border border-accent-light bg-surface px-4 text-sm font-semibold text-accent opacity-60 cursor-not-allowed transition-colors hover:bg-surface-highlight sm:w-auto"
+                        onClick={onUpdatePrices}
+                        className="inline-flex min-h-12 w-full items-center justify-center gap-2 self-start rounded-xl border border-accent-light bg-surface px-4 text-sm font-semibold text-accent transition-colors hover:bg-surface-highlight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto"
                     >
                         <RefreshCw
                             size={18}

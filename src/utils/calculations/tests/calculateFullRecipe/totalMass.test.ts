@@ -1,10 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { calculateFullRecipe } from "../../calculateFullRecipe";
+import type { MaterialDensities } from "../../calculatePartWaxWeights";
 import type {
     CandlePart,
     CandleSize,
     SizesRecipe,
 } from "../../../../types/recipe.types";
+import type { SizeWeightContainer } from "../../calculateSizeWeights";
+
+const emptyDensities: MaterialDensities = {
+    fragrance: null,
+    dyes: {},
+    waxes: {},
+};
+
+const containers: SizeWeightContainer[] = [
+    {
+        id: "glasburk-120",
+        volume: 120,
+    },
+    {
+        id: "glasburk-200",
+        volume: 200,
+    },
+];
+
+function calculateRecipe(recipe: SizesRecipe) {
+    return calculateFullRecipe(recipe, emptyDensities, containers);
+}
 
 function createPart(
     overrides: Partial<CandlePart> = {},
@@ -89,7 +112,7 @@ describe("grundberäkningar med totalvikt", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result?.sizes).toHaveLength(2);
         expect(result?.sizes[0].finishedWeightTotal).toBeCloseTo(187.5);
@@ -117,7 +140,7 @@ describe("grundberäkningar med totalvikt", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
         expect(result!.sizes).toHaveLength(2);
@@ -153,7 +176,7 @@ describe("grundberäkningar med totalvikt", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
 
@@ -207,7 +230,7 @@ describe("grundberäkningar med totalvikt", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
 
@@ -242,7 +265,7 @@ describe("grundberäkningar med totalvikt", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
 
@@ -275,7 +298,7 @@ describe("validering av totalviktsläget", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).toBeNull();
     });
@@ -295,7 +318,7 @@ describe("validering av totalviktsläget", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).toBeNull();
     });
@@ -318,7 +341,7 @@ describe("validering av totalviktsläget", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
         expect(result!.sizes[0].finishedWeightTotal).toBeCloseTo(200);
@@ -345,7 +368,7 @@ describe("validering av totalviktsläget", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).toBeNull();
     });
@@ -372,7 +395,7 @@ describe("validering av totalviktsläget", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).toBeNull();
     });
@@ -425,7 +448,7 @@ describe("ingredienser i totalviktsläget", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
 

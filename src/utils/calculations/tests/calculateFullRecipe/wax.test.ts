@@ -5,6 +5,7 @@ import type {
     CandleSize,
     SizesRecipe,
 } from "../../../../types/recipe.types";
+import type { MaterialDensities } from "../../calculatePartWaxWeights";
 
 function createPart(
     overrides: Partial<CandlePart> = {},
@@ -70,6 +71,19 @@ function createRecipe(
     };
 }
 
+const emptyDensities: MaterialDensities = {
+    fragrance: null,
+    dyes: {},
+    waxes: {},
+};
+
+function calculateRecipe(
+    recipe: SizesRecipe,
+    densities: MaterialDensities = emptyDensities,
+) {
+    return calculateFullRecipe(recipe, densities, []);
+}
+
 describe("sammanställning av vax", () => {
     it("sammanställer samma vaxtyp från flera storlekar", () => {
         const recipe = createRecipe({
@@ -87,7 +101,7 @@ describe("sammanställning av vax", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result?.wax).toHaveLength(1);
         expect(result?.wax[0].materialId).toBe("sojavax");
@@ -132,7 +146,7 @@ describe("sammanställning av vax", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
         expect(result!.wax).toHaveLength(2);
@@ -194,7 +208,7 @@ describe("sammanställning av vax", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
         expect(result!.wax).toHaveLength(2);
@@ -213,7 +227,7 @@ describe("sammanställning av vax", () => {
     it("omvandlar vaxmängder till milliliter med materialets densitet", () => {
         const recipe = createRecipe();
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: null,
             dyes: {},
             waxes: {
@@ -241,7 +255,7 @@ describe("sammanställning av vax", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: null,
             dyes: {},
             waxes: {
@@ -285,7 +299,7 @@ describe("sammanställning av vax", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
 
@@ -333,7 +347,7 @@ describe("sammanställning av vax", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: null,
             dyes: {},
             waxes: {
@@ -373,7 +387,7 @@ describe("sammanställning av vax", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
         expect(result!.wax).toHaveLength(2);
@@ -433,7 +447,7 @@ describe("sammanställning av flera ingredienser", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: 0.9,
             dyes: {
                 rosa: 0.8,
