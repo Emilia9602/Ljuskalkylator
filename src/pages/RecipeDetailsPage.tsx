@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -16,6 +16,7 @@ import StatBox from "../components/recipes/details/StatBox";
 
 import { getRecipeWithDetails } from "../services/recipe.service";
 import useMaterials from "../hooks/materials/useMaterials";
+import { useRefreshMaterialPrices } from "../hooks/recipes/useRecipeMutations";
 
 import { useRecipeDetailsCalculations } from "../hooks/recipes/useRecipeDetailsCalculations";
 import { useRecipeDetailsState } from "../hooks/recipes/useRecipeDetailsState";
@@ -26,10 +27,27 @@ import {
     formatMoney,
     formatNumber,
 } from "../utils/formatters/recipeDetailsFormatters";
+import {
+    calculateRecipePriceComparison,
+    type RecipeContainerVolume,
+} from "../utils/calculations/calculateRecipePriceComparison";
+import type { MaterialCostSource } from "../utils/calculations/calculateCosts";
+
+function getErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    return "Ett oväntat fel uppstod när materialpriserna skulle uppdateras.";
+}
 
 function RecipeDetailsPage() {
     const navigate = useNavigate();
     const { id } = useParams();
+
+    const [updatePricesError, setUpdatePricesError] = useState<string | null>(
+        null,
+    );
 
     const recipeId = Number(id);
 
@@ -50,6 +68,8 @@ function RecipeDetailsPage() {
         data: currentMaterials = [],
         isLoading: isLoadingMaterials,
     } = useMaterials();
+
+    const refreshMaterialPrices = useRefreshMaterialPrices();
 
     const data = recipeQuery.data;
     const isDraft = data?.status === "draft";
@@ -82,6 +102,7 @@ function RecipeDetailsPage() {
         recipeSizes,
         recipePartSizes,
         costSizes,
+        materialSources,
         totalMaterialCost,
         hasCompleteCosts,
         totalWeight: calculatedTotalWeight,
@@ -90,6 +111,66 @@ function RecipeDetailsPage() {
         currentMaterials,
         isDraft,
     });
+
+    // Skapa en lista med materialregistrets aktuella priser.
+    const currentMaterialSources = useMemo<MaterialCostSource[]>(
+        () =>
+            currentMaterials.map((material) => ({
+                material_id: String(material.id),
+                name: material.name,
+                type: material.type,
+                price_per_unit: null,
+                purchase_price: material.purchase_price,
+                purchase_quantity: material.purchase_quantity,
+                purchase_unit: material.purchase_unit,
+                density: material.density,
+            })),
+        [currentMaterials],
+    );
+
+    // Behållarnas sparade volymer används i jämförelsen med nya priser.
+    const savedContainerVolumes = useMemo<RecipeContainerVolume[]>(() => {
+        if (!data || isDraft) return [];
+
+        return data.recipe_material_snapshots
+            .filter((snapshot) => snapshot.type === "container")
+            .map((snapshot) => ({
+                id: snapshot.material_id,
+                volume: snapshot.container_volume,
+            }));
+    }, [data, isDraft]);
+
+    // Behållarnas aktuella volymer från materialregistret.
+    const currentContainerVolumes = useMemo<RecipeContainerVolume[]>(
+        () =>
+            currentMaterials
+                .filter((material) => material.type === "container")
+                .map((material) => ({
+                    id: String(material.id),
+                    volume: material.container_volume,
+                })),
+        [currentMaterials],
+    );
+
+    // Jämför sparade materialpriser med aktuella priser.
+    const priceComparison = useMemo(() => {
+        if (!calculationInput || isDraft) return null;
+
+        return calculateRecipePriceComparison({
+            recipe: calculationInput,
+            savedMaterialSources: materialSources,
+            currentMaterialSources,
+            savedContainerVolumes,
+            currentContainerVolumes,
+        });
+    }, [
+        calculationInput,
+        isDraft,
+        materialSources,
+        currentMaterialSources,
+        savedContainerVolumes,
+        currentContainerVolumes,
+    ]);
 
     // Sidans tillstånd.
     const {
@@ -146,6 +227,33 @@ function RecipeDetailsPage() {
 
     const totalWeight =
         hasValidWeight ? calculatedTotalWeight : null;
+
+    // Uppdatera materialpriserna först efter användarens bekräftelse.
+    async function handleUpdatePrices() {
+        if (
+            !data ||
+            isDraft ||
+            isArchived ||
+            !priceComparison ||
+            refreshMaterialPrices.isPending
+        ) {
+            return;
+        }
+
+        setUpdatePricesError(null);
+
+        try {
+            await refreshMaterialPrices.mutateAsync(recipeId);
+            closeModal();
+        } catch (error) {
+            setUpdatePricesError(getErrorMessage(error));
+        }
+    }
+
+    function openPriceModal() {
+        setUpdatePricesError(null);
+        setModalType("prices");
+    }
 
     // Visa laddnings- och felmeddelanden.
     if (!hasValidRecipeId) {
@@ -326,6 +434,7 @@ function RecipeDetailsPage() {
                     isArchived={isArchived}
                     isOpen={openSections.includes("recipe-costs")}
                     onToggle={() => toggleSection("recipe-costs")}
+                    onUpdatePrices={openPriceModal}
                 />
 
                 <RecipePricingSection
@@ -348,6 +457,11 @@ function RecipeDetailsPage() {
                 onRestore={handleRestore}
                 onDelete={handleDelete}
                 onCopy={handleCopy}
+                priceComparison={priceComparison}
+                sizes={calculationInput?.sizes ?? []}
+                isUpdatingPrices={refreshMaterialPrices.isPending}
+                updatePricesError={updatePricesError}
+                onUpdatePrices={handleUpdatePrices}
             />
         </main>
     );

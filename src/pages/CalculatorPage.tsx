@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 
 import PageHeader from "../components/ui/PageHeader";
-import SectionCard from "../components/calculator/SectionCard";
 import PreviewPanel from "../components/calculator/PreviewPanel";
-import RecipeInfoSection from "../components/calculator/RecipeInfoSection";
-import SizesSection from "../components/calculator/SizesSection";
-import PartsSection from "../components/calculator/PartsSection";
-import IngredientsSection from "../components/calculator/IngredientsSection";
-import WicksSection from "../components/calculator/WicksSection";
-import PriceSection from "../components/calculator/PriceSection";
+import CalculatorSections from "../components/calculator/CalculatorSections";
+import CalculatorSaveStatus from "../components/calculator/CalculatorSaveStatus";
+import CalculatorPreviewButton from "../components/calculator/CalculatorPreviewButton";
 
 import type { SizesRecipe } from "../types/recipe.types";
 import type { Material } from "../types/material.types";
@@ -22,7 +18,6 @@ import { buildPreviewData } from "../utils/buildPreviewData";
 import { getRecipeWithDetails } from "../services/recipe.service";
 import { mapRecipeToSizesRecipe } from "../utils/recipes/mapRecipeToSizesRecipe";
 import { createDefaultSizesRecipe } from "../utils/recipes/createDefaultSizesRecipe";
-import { getCalculatorRecipeSummary } from "../utils/recipes/getCalculatorRecipeSummary";
 import { validateRecipe } from "../utils/validation/validateRecipe";
 
 import useMaterials from "../hooks/materials/useMaterials";
@@ -31,16 +26,8 @@ import useSettingWaxRatios from "../hooks/settings/useSettingWaxRatios";
 import { useCalculatorRecipeCalculations } from "../hooks/recipes/useCalculatorRecipeCalculations";
 import { useCalculatorRecipeValidation } from "../hooks/recipes/useCalculatorRecipeValidation";
 import { useCalculatorSave } from "../hooks/recipes/useCalculatorSave";
-import { useCalculatorSectionNavigation } from "../hooks/recipes/useCalculatorSectionNavigation";
-
-const sections = [
-    { id: "sec1", number: 1, title: "Receptinformation" },
-    { id: "sec2", number: 2, title: "Ljus och behållare" },
-    { id: "sec3", number: 3, title: "Lager och dekorationer" },
-    { id: "sec4", number: 4, title: "Ingredienser" },
-    { id: "sec5", number: 5, title: "Vekar" },
-    { id: "sec6", number: 6, title: "Material, kostnader och pris" },
-];
+import { useCalculatorSectionNavigation } from "../hooks/calculator/useCalculatorSectionNavigation";
+import { useCalculatorPreviewVisibility } from "../hooks/calculator/useCalculatorPreviewVisibility";
 
 // Tillfälliga värden som används internt medan inställningarna laddas.
 // De visas inte i formuläret och ersätts innan ett nytt recept kan användas.
@@ -63,43 +50,17 @@ function CalculatorPage() {
     const isEditMode = recipeIdParam !== null;
 
     // Håll reda på om förhandsvisningen är synlig på skärmen.
-    const [isPreviewVisible, setIsPreviewVisible] = useState(false);
+    const {
+        isPreviewVisible,
+        setPreviewElement,
+    } = useCalculatorPreviewVisibility();
 
-    // Förhandsvisningens element. Sätts via ref när det har ritats ut,
-    // så att observern startar även om sidan först visar en laddningstext.
-    const [previewElement, setPreviewElement] =
-        useState<HTMLDivElement | null>(null);
-
-    useEffect(() => {
-        if (!previewElement) {
-            return;
-        }
-
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                setIsPreviewVisible(entry.isIntersecting);
-            },
-            {
-                threshold: 0,
-                // Räkna förhandsvisningen som synlig först när den har
-                // kommit upp ovanför mobilknappen längst ned.
-                rootMargin: "0px 0px -80px 0px",
-            },
-        );
-
-        observer.observe(previewElement);
-
-        return () => {
-            observer.disconnect();
-        };
-    }, [previewElement]);
-
+    // Hämta receptet om ett giltigt ID finns i URL:en.
     const isValidRecipeId =
         parsedRecipeId !== null &&
         Number.isInteger(parsedRecipeId) &&
         parsedRecipeId > 0;
 
-    // Hämta receptet om ett giltigt ID finns i URL:en.
     const recipeQuery = useQuery({
         queryKey: ["recipe", parsedRecipeId],
         queryFn: () => getRecipeWithDetails(parsedRecipeId!),
@@ -136,21 +97,12 @@ function CalculatorPage() {
     const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
     // Hantera navigering mellan sektioner och storlekar.
-    // Hantera navigering mellan sektioner och storlekar.
+    const navigationData = useCalculatorSectionNavigation({ sizesRecipe });
+
     const {
-        selectedSizeId,
-        setSelectedSizeId,
-        openPanels,
-        setOpenPanels,
-        openSections,
-        allOpen,
-        toggleSection,
-        toggleAllSections,
-        openIngredients,
-        openNextSection,
         openValidationError,
         openValidationErrors,
-    } = useCalculatorSectionNavigation({ sizesRecipe });
+    } = navigationData;
 
     // Håll reda på vilket recept som redan har lästs in.
     const loadedRecipeId = useRef<number | null>(null);
@@ -175,13 +127,15 @@ function CalculatorPage() {
         );
 
         setSizesRecipe(mapRecipeToSizesRecipe(recipe));
-        setSelectedSizeId(recipe.recipe_sizes[0]?.id ?? "");
+        navigationData.setSelectedSizeId(
+            recipe.recipe_sizes[0]?.id ?? "",
+        );
 
         setHasUnsavedChanges(false);
         setHasAttemptedSubmit(false);
 
         loadedRecipeId.current = recipe.id;
-    }, [recipeQuery.data, setSelectedSizeId]);
+    }, [recipeQuery.data, navigationData.setSelectedSizeId]);
 
     // Initiera ett nytt recept när inställningarna har hämtats.
     useEffect(() => {
@@ -201,7 +155,7 @@ function CalculatorPage() {
         const defaultRecipe = createDefaultSizesRecipe(settings, waxRatios);
 
         setSizesRecipe(defaultRecipe);
-        setSelectedSizeId(defaultRecipe.sizes[0]?.id ?? "");
+        navigationData.setSelectedSizeId(defaultRecipe.sizes[0]?.id ?? "");
 
         setHasUnsavedChanges(false);
         setHasAttemptedSubmit(false);
@@ -215,7 +169,7 @@ function CalculatorPage() {
         waxRatios,
         waxRatiosQuery.isLoading,
         waxRatiosQuery.isError,
-        setSelectedSizeId,
+        navigationData.setSelectedSizeId,
     ]);
 
     // Markera receptet som ändrat när information eller inställningar uppdateras.
@@ -240,13 +194,7 @@ function CalculatorPage() {
     };
 
     // Beräkna ingredienser, materialkostnader och valideringsunderlag.
-    const {
-        materialDensities,
-        containers,
-        validationMaterials,
-        calculatedRecipe,
-        recipeCosts,
-    } = useCalculatorRecipeCalculations({
+    const calculationData = useCalculatorRecipeCalculations({
         sizesRecipe,
         materials: materials as Material[],
         isEditMode,
@@ -254,11 +202,15 @@ function CalculatorPage() {
             recipeQuery.data?.recipe_material_snapshots ?? [],
     });
 
-    // Validera receptet och kontrollera att ingredienssektionen är komplett.
     const {
-        validationResult,
-        ingredientsComplete,
-    } = useCalculatorRecipeValidation({
+        containers,
+        validationMaterials,
+        calculatedRecipe,
+        recipeCosts,
+    } = calculationData;
+
+    // Validera receptet och kontrollera att ingredienssektionen är komplett.
+    const validationData = useCalculatorRecipeValidation({
         recipeName,
         sizesRecipe,
         validationMaterials,
@@ -267,6 +219,8 @@ function CalculatorPage() {
         materialsError,
         calculatedRecipe,
     });
+
+    const { validationResult } = validationData;
 
     // Hantera vad som ska uppdateras när en sparning lyckas.
     const handleSaved = (
@@ -298,15 +252,6 @@ function CalculatorPage() {
         sizesRecipe,
         onSaved: handleSaved,
     });
-
-    // Sammanfattningar och status för receptets sektioner.
-    const {
-        sizesSummary,
-        sizesComplete,
-        wickStats,
-        wicksSummary,
-        pricingComplete,
-    } = getCalculatorRecipeSummary(sizesRecipe);
 
     // Spara receptet som utkast utan fullständig validering.
     const handleSaveDraft = async () => {
@@ -428,11 +373,11 @@ function CalculatorPage() {
     const toggleAllButton = (
         <button
             type="button"
-            onClick={toggleAllSections}
-            aria-expanded={allOpen}
+            onClick={navigationData.toggleAllSections}
+            aria-expanded={navigationData.allOpen}
             className="inline-flex min-h-10 items-center gap-2 rounded-full border border-accent-light bg-transparent px-3.5 text-[13px] font-semibold text-accent transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-            {allOpen ? (
+            {navigationData.allOpen ? (
                 <>
                     <ChevronUp size={16} aria-hidden="true" />
                     Fäll ihop alla<span className="hidden sm:inline"> fält</span>
@@ -448,68 +393,12 @@ function CalculatorPage() {
 
     return (
         <section id="toppen" className="pb-[120px] lg:pb-10">
-            {/* Bekräftelse när receptet har sparats. */}
-            {saveSuccess && (
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="fixed left-4 right-4 top-4 z-[100] mx-auto flex max-w-2xl items-start gap-3 rounded-xl border border-success-border bg-success-bg p-4 shadow-lg"
-                >
-                    <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-success">
-                            Sparat!
-                        </p>
-
-                        <p className="mt-1 text-sm text-success">
-                            {saveSuccess}
-                        </p>
-
-                        <Link
-                            to="/recipes"
-                            className="mt-2 inline-block text-sm font-semibold text-success underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-success"
-                        >
-                            Gå till Mina recept
-                        </Link>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={() => setSaveSuccess(null)}
-                        aria-label="Stäng bekräftelsen"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-success transition hover:bg-success-soft focus-visible:outline-2 focus-visible:outline-success"
-                    >
-                        <X size={18} aria-hidden="true" />
-                    </button>
-                </div>
-            )}
-
-            {/* Felmeddelande när sparningen misslyckas. */}
-            {saveError && (
-                <div
-                    role="alert"
-                    aria-live="assertive"
-                    className="fixed left-4 right-4 top-4 z-[100] mx-auto flex max-w-2xl items-start gap-3 rounded-xl border border-danger-border bg-danger-bg p-4 shadow-lg"
-                >
-                    <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-danger">
-                            Receptet kunde inte sparas
-                        </p>
-
-                        <p className="mt-1 text-sm text-danger">
-                            {saveError}
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={() => setSaveError(null)}
-                        aria-label="Stäng felmeddelandet"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-danger transition hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-danger"
-                    >
-                        <X size={18} aria-hidden="true" />
-                    </button>
-                </div>
-            )}
+            <CalculatorSaveStatus
+                saveSuccess={saveSuccess}
+                saveError={saveError}
+                onDismissSuccess={() => setSaveSuccess(null)}
+                onDismissError={() => setSaveError(null)}
+            />
 
             {/* Status och sidhuvud. */}
             <div className="mb-6 flex flex-col gap-4 lg:mb-2 lg:flex-row lg:items-start lg:justify-between">
@@ -576,9 +465,7 @@ function CalculatorPage() {
                 </div>
             </div>
 
-            {/* Dator: text och knapp på samma höjd som tidigare, men i samma
-                kolumner som sektionerna och förhandsvisningen, så att knappen
-                linjerar med sektionernas högerkant. */}
+            {/* Dator: text och knapp på samma höjd som tidigare. */}
             <div className="mb-6 hidden lg:grid lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
                 <div className="flex items-center justify-between gap-3">
                     <p className="text-xs text-muted">
@@ -591,159 +478,26 @@ function CalculatorPage() {
                 </div>
             </div>
 
-            {/* Felmeddelande även i formuläret. */}
-            {saveError && (
-                <p
-                    role="alert"
-                    className="mb-4 rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-sm text-danger"
-                >
-                    {saveError}
-                </p>
-            )}
-
             <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_350px] lg:gap-6">
-                <div className="flex flex-col gap-3 lg:gap-4">
-                    {sections.map((section) => (
-                        <SectionCard
-                            key={section.id}
-                            id={section.id}
-                            number={section.number}
-                            title={section.title}
-                            summary={
-                                section.number === 1
-                                    ? recipeName.trim() || "Receptnamn ej angivet"
-                                    : section.number === 2
-                                        ? sizesSummary
-                                        : section.number === 3
-                                            ? `${sizesRecipe.sizes.reduce(
-                                                (total, size) =>
-                                                    total + size.parts.length,
-                                                0,
-                                            )} delar`
-                                            : section.number === 4
-                                                ? ingredientsComplete
-                                                    ? "Ingredienser ifyllda"
-                                                    : "Ej påbörjad"
-                                                : section.number === 5
-                                                    ? wicksSummary
-                                                    : section.number === 6
-                                                        ? recipeCosts?.costTotal != null
-                                                            ? `${recipeCosts.costTotal.toFixed(2)} kr i materialkostnad`
-                                                            : "Materialkostnad kan inte beräknas"
-                                                        : "Ej påbörjad"
-                            }
-                            status={
-                                section.number === 1
-                                    ? recipeName.trim()
-                                        ? "done"
-                                        : "neutral"
-                                    : section.number === 2
-                                        ? sizesComplete
-                                            ? "done"
-                                            : "neutral"
-                                        : section.number === 3
-                                            ? sizesRecipe.sizes.every((size) =>
-                                                size.parts.every(
-                                                    (part) => Number(part.amount) > 0,
-                                                ),
-                                            ) &&
-                                                sizesRecipe.sizes.some(
-                                                    (size) => size.parts.length > 0,
-                                                )
-                                                ? "done"
-                                                : "neutral"
-                                            : section.number === 4
-                                                ? ingredientsComplete
-                                                    ? "done"
-                                                    : "neutral"
-                                                : section.number === 5
-                                                    ? wickStats.allComplete
-                                                        ? "done"
-                                                        : "neutral"
-                                                    : section.number === 6
-                                                        ? pricingComplete
-                                                            ? "done"
-                                                            : "neutral"
-                                                        : "neutral"
-                            }
-                            errorCount={
-                                hasAttemptedSubmit
-                                    ? validationResult.errors.filter(
-                                        (error) => error.section === section.number,
-                                    ).length
-                                    : 0
-                            }
-                            open={openSections[section.number]}
-                            onToggle={() => toggleSection(section.number)}
-                            onNext={
-                                section.number < 6
-                                    ? () => openNextSection(section.number)
-                                    : undefined
-                            }
-                            nextLabel={sections[section.number]?.title}
-                            isLast={section.number === 6}
-                        >
-                            {section.number === 1 ? (
-                                <RecipeInfoSection
-                                    name={recipeName}
-                                    notes={recipeNotes}
-                                    nameError={
-                                        validationResult.errors.find(
-                                            (error) => error.id === "recipe-name",
-                                        )?.text
-                                    }
-                                    onNameChange={handleNameChange}
-                                    onNotesChange={handleNotesChange}
-                                />
-                            ) : section.number === 2 ? (
-                                <SizesSection
-                                    recipe={sizesRecipe}
-                                    densities={materialDensities}
-                                    onRecipeChange={handleSizesRecipeChange}
-                                />
-                            ) : section.number === 3 ? (
-                                <PartsSection
-                                    recipe={sizesRecipe}
-                                    calculatedRecipe={calculatedRecipe}
-                                    onRecipeChange={handleSizesRecipeChange}
-                                    selectedSizeId={selectedSizeId}
-                                    setSelectedSizeId={setSelectedSizeId}
-                                    openIngredients={openIngredients}
-                                />
-                            ) : section.number === 4 ? (
-                                <IngredientsSection
-                                    recipe={sizesRecipe}
-                                    calculatedRecipe={calculatedRecipe}
-                                    recipeCosts={recipeCosts}
-                                    densities={materialDensities}
-                                    containers={containers}
-                                    onRecipeChange={handleSizesRecipeChange}
-                                    selectedSizeId={selectedSizeId}
-                                    setSelectedSizeId={setSelectedSizeId}
-                                    openPanels={openPanels}
-                                    setOpenPanels={setOpenPanels}
-                                />
-                            ) : section.number === 5 ? (
-                                <WicksSection
-                                    recipe={sizesRecipe}
-                                    onRecipeChange={handleSizesRecipeChange}
-                                />
-                            ) : (
-                                <PriceSection
-                                    recipe={sizesRecipe}
-                                    onRecipeChange={handleSizesRecipeChange}
-                                    calculatedRecipe={calculatedRecipe}
-                                    materials={materials as Material[]}
-                                    materialSnapshots={
-                                        recipeQuery.data?.recipe_material_snapshots ?? []
-                                    }
-                                    materialPricesSavedAt={materialPricesSavedAt}
-                                    isEditMode={isEditMode}
-                                />
-                            )}
-                        </SectionCard>
-                    ))}
-                </div>
+                <CalculatorSections
+                    recipeName={recipeName}
+                    recipeNotes={recipeNotes}
+                    sizesRecipe={sizesRecipe}
+                    onRecipeChange={handleSizesRecipeChange}
+                    onNameChange={handleNameChange}
+                    onNotesChange={handleNotesChange}
+                    calculationData={calculationData}
+                    validationData={validationData}
+                    navigationData={navigationData}
+                    materialPricesSavedAt={materialPricesSavedAt}
+                    materialSnapshots={
+                        recipeQuery.data?.recipe_material_snapshots ?? []
+                    }
+                    materials={materials as Material[]}
+                    isEditMode={isEditMode}
+                    hasAttemptedSubmit={hasAttemptedSubmit}
+                    onValidationErrorClick={handleValidationErrorClick}
+                />
 
                 <div
                     id="forhandsvisning"
@@ -761,23 +515,10 @@ function CalculatorPage() {
                 </div>
             </div>
 
-            {/* Mobilknapp: visas bara när förhandsvisningen inte syns. */}
-            <a
-                href="#forhandsvisning"
-                aria-hidden={isPreviewVisible}
-                tabIndex={isPreviewVisible ? -1 : 0}
-                className={`fixed bottom-4 left-4 right-4 z-50 flex min-h-[52px] items-center justify-between rounded-[14px] bg-accent px-5 text-[15px] font-semibold text-surface shadow-[0_6px_18px_rgba(52,45,38,0.25)] transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden ${isPreviewVisible
-                    ? "pointer-events-none translate-y-4 opacity-0"
-                    : "translate-y-0 opacity-100"
-                    }`}
-            >
-                <span>Visa förhandsvisning</span>
-
-                <span className="flex items-center gap-2">
-                    {preview.fabText}
-                    <ChevronDown size={18} aria-hidden="true" />
-                </span>
-            </a>
+            <CalculatorPreviewButton
+                isPreviewVisible={isPreviewVisible}
+                fabText={preview.fabText}
+            />
         </section>
     );
 }

@@ -59,15 +59,32 @@ const densities: MaterialDensities = {
     },
 };
 
+const containerVolumes: Record<string, number> = {
+    "glasburk-120": 120,
+    "glasburk-200": 200,
+};
+
+function calculateSuggestedWeight(
+    size: CandleSize,
+    materialDensities: MaterialDensities = densities,
+): number | null {
+    const containerVolume = size.containerId
+        ? containerVolumes[size.containerId] ?? null
+        : null;
+
+    return calculateSuggestedCandleWeight(
+        size,
+        materialDensities,
+        containerVolume,
+    );
+}
+
 describe("calculateSuggestedCandleWeight", () => {
     describe("grundberäkningar", () => {
         it("beräknar vikten utifrån behållarens volym och vaxets densitet", () => {
             const size = createSize();
 
-            const result = calculateSuggestedCandleWeight(
-                size,
-                densities,
-            );
+            const result = calculateSuggestedWeight(size);
 
             expect(result).toBeCloseTo(96);
         });
@@ -77,10 +94,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 fillPercentage: "50",
             });
 
-            const result = calculateSuggestedCandleWeight(
-                size,
-                densities,
-            );
+            const result = calculateSuggestedWeight(size);
 
             expect(result).toBeCloseTo(48);
         });
@@ -115,10 +129,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 ],
             });
 
-            const result = calculateSuggestedCandleWeight(
-                size,
-                densities,
-            );
+            const result = calculateSuggestedWeight(size);
 
             expect(result).toBeCloseTo(77.4193548);
         });
@@ -167,10 +178,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 ],
             });
 
-            const result = calculateSuggestedCandleWeight(
-                size,
-                densities,
-            );
+            const result = calculateSuggestedWeight(size);
 
             expect(result).toBeCloseTo(73.8461538);
         });
@@ -180,10 +188,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 containerId: "glasburk-200",
             });
 
-            const result = calculateSuggestedCandleWeight(
-                size,
-                densities,
-            );
+            const result = calculateSuggestedWeight(size);
 
             expect(result).toBeCloseTo(160);
         });
@@ -195,9 +200,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 containerId: null,
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när behållaren saknar registrerad volym", () => {
@@ -205,9 +208,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 containerId: "glasburk-utan-volym",
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när fyllnadsgraden är ogiltig", () => {
@@ -215,9 +216,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 fillPercentage: "120",
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när fyllnadsgraden är noll", () => {
@@ -225,9 +224,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 fillPercentage: "0",
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när storleken saknar delar", () => {
@@ -235,9 +232,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 parts: [],
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när en del saknar vax", () => {
@@ -250,9 +245,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 ],
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när en vaxtyp saknar densitet", () => {
@@ -267,10 +260,7 @@ describe("calculateSuggestedCandleWeight", () => {
             };
 
             expect(
-                calculateSuggestedCandleWeight(
-                    size,
-                    missingDensity,
-                ),
+                calculateSuggestedWeight(size, missingDensity),
             ).toBeNull();
         });
 
@@ -290,9 +280,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 ],
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när delarnas proportioner inte summerar till 100 procent", () => {
@@ -305,9 +293,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 ],
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
 
         it("returnerar null när en del inte använder procent som enhet", () => {
@@ -320,9 +306,7 @@ describe("calculateSuggestedCandleWeight", () => {
                 ],
             });
 
-            expect(
-                calculateSuggestedCandleWeight(size, densities),
-            ).toBeNull();
+            expect(calculateSuggestedWeight(size)).toBeNull();
         });
     });
 });

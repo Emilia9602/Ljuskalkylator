@@ -1,10 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { calculateFullRecipe } from "../../calculateFullRecipe";
+import type { MaterialDensities } from "../../calculatePartWaxWeights";
+import type { SizeWeightContainer } from "../../calculateSizeWeights";
 import type {
     CandlePart,
     CandleSize,
     SizesRecipe,
 } from "../../../../types/recipe.types";
+
+const containers: SizeWeightContainer[] = [
+    {
+        id: "glasburk-120",
+        volume: 120,
+    },
+    {
+        id: "glasburk-200",
+        volume: 200,
+    },
+];
+
+const emptyDensities: MaterialDensities = {
+    fragrance: null,
+    dyes: {},
+    waxes: {},
+};
+
+function calculateRecipe(
+    recipe: SizesRecipe,
+    densities: MaterialDensities = emptyDensities,
+) {
+    return calculateFullRecipe(recipe, densities, containers);
+}
 
 function createPart(
     overrides: Partial<CandlePart> = {},
@@ -77,7 +103,7 @@ describe("sammanställning av doft", () => {
             fragranceMaterialId: "golden-amber",
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: 0.9,
             dyes: {},
             waxes: {},
@@ -111,7 +137,7 @@ describe("sammanställning av doft", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: 0.9,
             dyes: {},
             waxes: {},
@@ -153,7 +179,7 @@ describe("sammanställning av doft", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: null,
             dyes: {},
             waxes: {},
@@ -190,7 +216,7 @@ describe("sammanställning av doft", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
 
@@ -235,7 +261,7 @@ describe("sammanställning av doft", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
 
@@ -283,7 +309,7 @@ describe("sammanställning av doft", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: 0.8,
             dyes: {},
             waxes: {},
@@ -332,7 +358,7 @@ describe("recept med och utan doft", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: 0.9,
             dyes: {},
             waxes: {},
@@ -357,7 +383,7 @@ describe("recept med och utan doft", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe);
+        const result = calculateRecipe(recipe);
 
         expect(result).not.toBeNull();
         expect(result!.fragrance).not.toBeNull();
@@ -391,7 +417,7 @@ describe("validering av doftdensitet", () => {
             ],
         });
 
-        const result = calculateFullRecipe(recipe, {
+        const result = calculateRecipe(recipe, {
             fragrance: null,
             dyes: {},
             waxes: {},

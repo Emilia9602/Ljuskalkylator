@@ -6,7 +6,8 @@ import type { CostStatus, SizeCost } from "./calculateCosts";
 
 export type PricingCalculationStatus =
     | "complete"
-    | "incomplete";
+    | "incomplete"
+    | "invalid";
 
 export interface PricingCalculation {
     status: PricingCalculationStatus;
@@ -39,6 +40,8 @@ interface ParsedPricing {
     customBasis: CandlePricing["customBasis"];
     recommendationIsValid: boolean;
     customPriceIsValid: boolean;
+    hasInvalidInput: boolean;
+    error: string | null;
 }
 
 function parseNumber(value: string): number | null {
@@ -55,6 +58,44 @@ function parsePricing(pricing: CandlePricing): ParsedPricing {
     const vatValue = parseNumber(pricing.vat);
     const customPrice = parseNumber(pricing.customPrice);
 
+    const hasMarkupInput = pricing.markup.trim() !== "";
+    const hasMarginInput = pricing.margin.trim() !== "";
+    const hasVatInput = pricing.vat.trim() !== "";
+    const hasCustomPriceInput = pricing.customPrice.trim() !== "";
+
+    const invalidMarkup =
+        pricing.method === "markup" &&
+        hasMarkupInput &&
+        (markup === null || markup < 0);
+
+    const invalidMargin =
+        pricing.method === "margin" &&
+        hasMarginInput &&
+        (margin === null || margin < 0 || margin >= 100);
+
+    const invalidVat =
+        hasVatInput &&
+        (vatValue === null || vatValue < 0);
+
+    const customPriceIsValid =
+        hasCustomPriceInput &&
+        customPrice !== null &&
+        customPrice > 0;
+
+    const invalidCustomPrice =
+        hasCustomPriceInput && !customPriceIsValid;
+
+    const error =
+        invalidMarkup
+            ? "Påslaget måste vara ett giltigt, icke-negativt tal."
+            : invalidMargin
+                ? "Marginalen måste vara ett giltigt tal mellan 0 och 100 %."
+                : invalidVat
+                    ? "Momsen måste vara ett giltigt, icke-negativt tal."
+                    : invalidCustomPrice
+                        ? "Det manuella försäljningspriset måste vara större än 0."
+                        : null;
+
     const vat =
         vatValue !== null && vatValue >= 0
             ? vatValue
@@ -65,11 +106,6 @@ function parsePricing(pricing: CandlePricing): ParsedPricing {
             ? markup !== null && markup >= 0
             : margin !== null && margin >= 0 && margin < 100;
 
-    const customPriceIsValid =
-        pricing.customPrice.trim() !== "" &&
-        customPrice !== null &&
-        customPrice > 0;
-
     return {
         method: pricing.method,
         markup,
@@ -79,6 +115,12 @@ function parsePricing(pricing: CandlePricing): ParsedPricing {
         customBasis: pricing.customBasis,
         recommendationIsValid,
         customPriceIsValid,
+        hasInvalidInput:
+            invalidMarkup ||
+            invalidMargin ||
+            invalidVat ||
+            invalidCustomPrice,
+        error,
     };
 }
 
@@ -250,10 +292,17 @@ export function calculatePricing(
             sellingPriceExclVat,
         );
 
+    const status: PricingCalculationStatus =
+        parsedPricing.hasInvalidInput
+            ? "invalid"
+            : complete
+                ? "complete"
+                : "incomplete";
+
     return {
-        status: complete ? "complete" : "incomplete",
+        status,
         incomplete: !complete,
-        error: null,
+        error: parsedPricing.error,
 
         costPerCandle,
 
