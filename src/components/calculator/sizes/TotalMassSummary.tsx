@@ -19,11 +19,15 @@ interface TotalMassSummaryProps {
 }
 
 function formatAmount(value: number | null | undefined) {
-    return value === null || value === undefined || !Number.isFinite(value)
-        ? "–"
-        : value.toLocaleString("sv-SE", {
-            maximumFractionDigits: 2,
-        })
+    if (value === null || value === undefined || !Number.isFinite(value)) {
+        return "–"
+    }
+
+    const rounded = Math.round((value + Number.EPSILON) * 100) / 100
+
+    return rounded.toLocaleString("sv-SE", {
+        maximumFractionDigits: 2,
+    })
 }
 
 function TotalMassSummary({

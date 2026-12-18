@@ -45,8 +45,7 @@ interface IngredientsSectionProps {
 
 function formatGrams(value: number): string {
     return `${value.toLocaleString("sv-SE", {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
+        maximumFractionDigits: 2,
     })} g`
 }
 
@@ -199,11 +198,21 @@ function IngredientsSection({
                     ? "bg-[#F3E3DE] text-[#8A5248]"
                     : "bg-[#EFE4D2] text-[#5C4630]"
 
+    // Vikt per ljus som tal, eller null om den saknas eller är ogiltig.
+    const weightPerCandleValue = Number(selectedSize.weightPerCandle)
+    const hasWeightPerCandle =
+        selectedSize.weightPerCandle.trim() !== "" &&
+        Number.isFinite(weightPerCandleValue)
+
     const applySuggestedWeight = () => {
         if (suggestedWeight === null) return
 
+        // Avrunda till två decimaler innan vikten sparas, så att
+        // avrundningsfel som 161.99999999999997 inte hamnar i receptet.
         updateSize(selectedSize.id, {
-            weightPerCandle: String(suggestedWeight),
+            weightPerCandle: String(
+                Math.round((suggestedWeight + Number.EPSILON) * 100) / 100,
+            ),
         })
 
         if (suggestionTimer.current !== null) {
@@ -253,8 +262,8 @@ function IngredientsSection({
                         </h3>
 
                         <p className="mt-1 text-xs text-muted">
-                            {selectedSize.weightPerCandle
-                                ? `${selectedSize.weightPerCandle} g per ljus`
+                            {hasWeightPerCandle
+                                ? `${formatGrams(weightPerCandleValue)} per ljus`
                                 : "Vikt per ljus: –"}
                             {" · "}
                             {recipe.hasFragrance
@@ -356,16 +365,18 @@ function IngredientsSection({
                                             : suggestedWeightError.type === "missing-parts"
                                                 ? "Lägg till minst ett lager eller en del."
                                                 : suggestedWeightError.type === "invalid-part-unit"
-                                                    ? "Alla lager och delar behöver anges i procent."
-                                                    : suggestedWeightError.type === "invalid-part-amount"
-                                                        ? "Kontrollera procentfördelningen för lagren och delarna."
-                                                        : suggestedWeightError.type === "invalid-wax-ratio"
-                                                            ? "Kontrollera att vaxfördelningen summerar till 100 %."
-                                                            : suggestedWeightError.type === "missing-wax-material"
-                                                                ? "Välj ett vaxmaterial för varje vaxrad med en fördelning över 0 %."
-                                                                : suggestedWeightError.type === "invalid-part-distribution"
-                                                                    ? "Fördelningen mellan lagren och delarna behöver summera till 100 %."
-                                                                    : "Viktförslaget kunde inte beräknas. Kontrollera behållare, lager och vaxfördelning."}
+                                                    ? "Lager och delar behöver anges i procent eller gram."
+                                                    : suggestedWeightError.type === "parts-exceed-volume"
+                                                        ? "Delarna i gram får inte plats i behållaren. Minska mängden eller välj en större behållare."
+                                                        : suggestedWeightError.type === "invalid-part-amount"
+                                                            ? "Kontrollera procentfördelningen för lagren och delarna."
+                                                            : suggestedWeightError.type === "invalid-wax-ratio"
+                                                                ? "Kontrollera att vaxfördelningen summerar till 100 %."
+                                                                : suggestedWeightError.type === "missing-wax-material"
+                                                                    ? "Välj ett vaxmaterial för varje vaxrad med en fördelning över 0 %."
+                                                                    : suggestedWeightError.type === "invalid-part-distribution"
+                                                                        ? "Fördelningen mellan lagren och delarna behöver summera till 100 %."
+                                                                        : "Viktförslaget kunde inte beräknas. Kontrollera behållare, lager och vaxfördelning."}
                                     </p>
                                 )}
                             </div>

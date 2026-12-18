@@ -16,17 +16,13 @@ interface PartIngredientPanelProps {
 }
 
 function formatAmount(value: number | null | undefined): string {
-    if (
-        value === null ||
-        value === undefined ||
-        !Number.isFinite(value)
-    ) {
-        return "–";
+    if (value === null || value === undefined || !Number.isFinite(value)) {
+        return "–"
     }
 
-    return value.toLocaleString("sv-SE", {
+    return Number(value.toFixed(2)).toLocaleString("sv-SE", {
         maximumFractionDigits: 2,
-    });
+    })
 }
 
 function formatCost(value: number): string {

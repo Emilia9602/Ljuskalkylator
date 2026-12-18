@@ -8,6 +8,7 @@ import ModalAlert, { type ModalAlertData } from "../ui/ModalAlert"
 import CandleSizeSelector from "./shared/CandleSizeSelector"
 import PartCard from "./parts/PartCard"
 import PartsSummary from "./parts/PartsSummary"
+import PartsPercentageSummary from "./parts/PartsPercentageSummary"
 import useTemplates from "../../hooks/templates/useTemplates"
 import type {
     CandlePart,
@@ -15,6 +16,8 @@ import type {
 } from "../../types/recipe.types"
 import type { TemplateWithIngredients } from "../../types/template.types"
 import type { CalculatedRecipeIngredients } from "../../utils/calculations/calculateRecipeIngredients"
+import type { SizeWeightContainer } from "../../utils/calculations/calculateSizeWeights"
+import type { MaterialDensities } from "../../utils/calculations/calculatePartWaxWeights"
 import TemplateForm from "../recipes/templates/TemplateForm"
 import TemplateFormModal from "../recipes/templates/TemplateFormModal"
 import TemplateSavedBanner from "../recipes/templates/TemplateSavedBanner"
@@ -24,6 +27,8 @@ import type { TemplateFormValues } from "../recipes/templates/template-form.type
 interface PartsSectionProps {
     recipe: SizesRecipe
     calculatedRecipe: CalculatedRecipeIngredients | null
+    containers: readonly SizeWeightContainer[]
+    densities: MaterialDensities
     onRecipeChange: (recipe: SizesRecipe) => void
     selectedSizeId: string
     setSelectedSizeId: (sizeId: string) => void
@@ -85,6 +90,8 @@ function createPartFromTemplate(
 function PartsSection({
     recipe,
     calculatedRecipe,
+    containers,
+    densities,
     onRecipeChange,
     selectedSizeId,
     setSelectedSizeId,
@@ -123,20 +130,6 @@ function PartsSection({
     const calculatedSize = calculatedRecipe?.sizes.find(
         (size) => size.sizeId === selectedSizeId,
     ) ?? null
-
-    const totalPercentage =
-        calculatedSize && calculatedSize.finishedWeightPerCandle > 0
-            ? (
-                calculatedSize.parts.reduce(
-                    (total, part) => total + part.finishedWeight,
-                    0,
-                ) / calculatedSize.finishedWeightPerCandle
-            ) * 100
-            : null
-
-    const isTotalValid =
-        totalPercentage !== null &&
-        Math.abs(totalPercentage - 100) < 0.005
 
     const updateParts = (updatedParts: CandlePart[]) => {
         if (!selectedSize) return
@@ -327,18 +320,12 @@ function PartsSection({
                         </p>
                     </div>
 
-                    {parts.length > 0 && (
-                        <span
-                            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold tabular-nums ${isTotalValid
-                                    ? "bg-success/10 text-success"
-                                    : totalPercentage !== null && totalPercentage > 100
-                                        ? "bg-danger-bg text-danger"
-                                        : "bg-status-pending-bg text-status-pending-text"
-                                }`}
-                        >
-                            Summa: {formatAmount(totalPercentage)} %
-                        </span>
-                    )}
+                    <PartsPercentageSummary
+                        recipe={recipe}
+                        selectedSizeId={selectedSizeId}
+                        containers={containers}
+                        densities={densities}
+                    />
                 </div>
 
                 {parts.length > 0 ? (

@@ -13,7 +13,7 @@ interface WaxRowsProps {
 }
 
 function formatAmount(value: number): string {
-    return value.toLocaleString("sv-SE", {
+    return Number(value.toFixed(2)).toLocaleString("sv-SE", {
         maximumFractionDigits: 2,
     })
 }

@@ -77,7 +77,7 @@ function RecipeInformationSection({
         >
             <div className="flex flex-col gap-[18px]">
                 {/* Uppgifter */}
-                <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 md:grid-cols-4">
+                <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 pl-6 md:grid-cols-4">
                     <RecipeInfoItem
                         label="Status"
                         value={statusLabel}

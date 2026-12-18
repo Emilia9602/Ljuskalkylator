@@ -20,7 +20,7 @@ function StatCard({
     return (
         <Card className="max-sm:p-4">
             <div className="mb-1 flex flex-col items-start gap-2.5 sm:mb-3 sm:flex-row sm:gap-2.5">
-                <div className="flex w-full items-center">
+                <div className="flex w-full items-center sm:w-auto">
                     {icon && (
                         <IconBox
                             size="md"
@@ -35,12 +35,12 @@ function StatCard({
                     </p>
                 </div>
 
-                <div className="flex w-full flex-col items-center gap-1 sm:w-auto sm:items-start sm:gap-4">
-                    <p className="order-2 mt-1 text-center text-xs font-semibold uppercase tracking-[0.07em] text-accent sm:order-1 sm:mt-0 sm:text-left sm:text-sm sm:font-medium sm:normal-case sm:tracking-normal">
+                <div className="flex flex-col items-center gap-2 sm:items-start sm:gap-4">
+                    <p className="order-2 text-center text-xs font-semibold uppercase tracking-[0.07em] text-accent sm:order-1 sm:text-left sm:text-sm sm:font-medium sm:normal-case sm:tracking-normal">
                         {title}
                     </p>
 
-                    <p className="hidden text-left text-3xl font-semibold leading-none text-foreground sm:order-2 sm:block">
+                    <p className="order-1 hidden text-center text-3xl font-semibold leading-none text-foreground sm:block sm:text-left">
                         {value}
                     </p>
                 </div>

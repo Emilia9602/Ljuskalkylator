@@ -13,6 +13,7 @@ type SuggestedWeightError =
     | { type: "missing-wax-material" }
     | { type: "missing-wax-density"; materialIds: string[] }
     | { type: "invalid-part-distribution" }
+    | { type: "parts-exceed-volume" }
     | { type: "invalid-calculation" };
 
 export type SuggestedCandleWeightResult =
@@ -149,19 +150,23 @@ export function calculateSuggestedCandleWeightDetailed(
         };
     }
 
-    const parts: { percentage: number; density: number }[] = [];
+    // Delar i procent räknas som andel av ljusets vikt.
+    // Delar i gram har en fast vikt och tar en fast volym i behållaren.
+    const percentageParts: { percentage: number; density: number }[] = [];
+    let fixedWeight = 0;
+    let fixedVolume = 0;
 
     for (const part of size.parts) {
-        if (part.unit !== "pct") {
+        if (part.unit !== "pct" && part.unit !== "g") {
             return {
                 weight: null,
                 error: { type: "invalid-part-unit" },
             };
         }
 
-        const percentage = parsePositiveNumber(part.amount);
+        const amount = parsePositiveNumber(part.amount);
 
-        if (percentage === null) {
+        if (amount === null) {
             return {
                 weight: null,
                 error: { type: "invalid-part-amount" },
@@ -180,49 +185,56 @@ export function calculateSuggestedCandleWeightDetailed(
             };
         }
 
-        parts.push({
-            percentage,
-            density: blendResult.density,
-        });
+        if (part.unit === "pct") {
+            percentageParts.push({
+                percentage: amount,
+                density: blendResult.density,
+            });
+        } else {
+            fixedWeight += amount;
+            fixedVolume += amount / blendResult.density;
+        }
     }
 
-    const totalPercentage = parts.reduce(
-        (sum, part) => sum + part.percentage,
-        0,
-    );
-
-    if (
-        Math.abs(totalPercentage - 100) >
-        DISTRIBUTION_TOLERANCE
-    ) {
-        return {
-            weight: null,
-            error: { type: "invalid-part-distribution" },
-        };
-    }
-
-    const combinedVolumePerWeight = parts.reduce(
-        (sum, part) =>
-            sum + (part.percentage / 100) / part.density,
-        0,
-    );
-
-    if (
-        !Number.isFinite(combinedVolumePerWeight) ||
-        combinedVolumePerWeight <= 0
-    ) {
-        return {
-            weight: null,
-            error: { type: "invalid-calculation" },
-        };
-    }
-
-    const combinedDensity = 1 / combinedVolumePerWeight;
     const effectiveVolume =
         containerVolume * (fillPercentage / 100);
 
-    const suggestedWeight =
-        effectiveVolume * combinedDensity;
+    // Volymen som blir kvar till delarna i procent.
+    const remainingVolume = effectiveVolume - fixedVolume;
+
+    if (remainingVolume <= DISTRIBUTION_TOLERANCE) {
+        return {
+            weight: null,
+            error: { type: "parts-exceed-volume" },
+        };
+    }
+
+    let suggestedWeight: number;
+
+    if (percentageParts.length === 0) {
+        // Bara delar i gram: ljusets vikt är summan av delarna.
+        suggestedWeight = fixedWeight;
+    } else {
+        // Volym per gram ljus för delarna i procent.
+        const percentageVolumePerWeight = percentageParts.reduce(
+            (sum, part) =>
+                sum + (part.percentage / 100) / part.density,
+            0,
+        );
+
+        if (
+            !Number.isFinite(percentageVolumePerWeight) ||
+            percentageVolumePerWeight <= 0
+        ) {
+            return {
+                weight: null,
+                error: { type: "invalid-calculation" },
+            };
+        }
+
+        // Vikten där delarna i procent fyller den volym som blir kvar.
+        suggestedWeight = remainingVolume / percentageVolumePerWeight;
+    }
 
     if (
         !Number.isFinite(suggestedWeight) ||
@@ -231,6 +243,22 @@ export function calculateSuggestedCandleWeightDetailed(
         return {
             weight: null,
             error: { type: "invalid-calculation" },
+        };
+    }
+
+    // Delarna ska tillsammans bli 100 % av ljuset:
+    // procentdelarna plus gramdelarnas andel av vikten.
+    const totalPercentage =
+        percentageParts.reduce(
+            (sum, part) => sum + part.percentage,
+            0,
+        ) +
+        (fixedWeight / suggestedWeight) * 100;
+
+    if (Math.abs(totalPercentage - 100) > 0.01) {
+        return {
+            weight: null,
+            error: { type: "invalid-part-distribution" },
         };
     }
 
@@ -253,4 +281,49 @@ export function calculateSuggestedCandleWeight(
         densities,
         containerVolume,
     ).weight;
+}
+/**
+ * Ungefärlig vikt för ett fyllt ljus: behållarens volym × fyllnadsgrad ×
+ * genomsnittlig densitet för delarnas vaxblandningar. Används som
+ * referens för summan i sektion 3 när ingen vikt per ljus är angiven.
+ */
+export function calculateContainerFillWeight(
+    size: CandleSize,
+    densities: MaterialDensities,
+    containerVolume: number | null,
+): number | null {
+    if (
+        containerVolume === null ||
+        !Number.isFinite(containerVolume) ||
+        containerVolume <= 0
+    ) {
+        return null;
+    }
+
+    const fillPercentage = parsePositiveNumber(size.fillPercentage);
+
+    if (fillPercentage === null || fillPercentage > 100) {
+        return null;
+    }
+
+    const partDensities: number[] = [];
+
+    for (const part of size.parts) {
+        const blendResult = calculateWaxBlendDensity(part.wax, densities);
+
+        if (blendResult.error === null) {
+            partDensities.push(blendResult.density);
+        }
+    }
+
+    if (partDensities.length === 0) return null;
+
+    const averageDensity =
+        partDensities.reduce((sum, density) => sum + density, 0) /
+        partDensities.length;
+
+    const weight =
+        containerVolume * (fillPercentage / 100) * averageDensity;
+
+    return Number.isFinite(weight) && weight > 0 ? weight : null;
 }

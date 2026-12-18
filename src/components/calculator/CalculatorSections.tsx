@@ -209,6 +209,8 @@ function CalculatorSections({
                         <PartsSection
                             recipe={sizesRecipe}
                             calculatedRecipe={calculatedRecipe}
+                            containers={containers}
+                            densities={materialDensities}
                             onRecipeChange={onRecipeChange}
                             selectedSizeId={selectedSizeId}
                             setSelectedSizeId={setSelectedSizeId}
