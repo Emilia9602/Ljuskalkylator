@@ -1,31 +1,55 @@
 import { ChevronDown } from "lucide-react";
+import Button from "../ui/Button";
 
 interface CalculatorPreviewButtonProps {
-    isPreviewVisible: boolean;
-    fabText: string;
+    onSaveDraft: () => void;
+    onSubmitForTesting: () => void;
+    isSaving: boolean;
 }
 
 function CalculatorPreviewButton({
-    isPreviewVisible,
-    fabText,
+    onSaveDraft,
+    onSubmitForTesting,
+    isSaving,
 }: CalculatorPreviewButtonProps) {
     return (
-        <a
-            href="#forhandsvisning"
-            aria-hidden={isPreviewVisible}
-            tabIndex={isPreviewVisible ? -1 : 0}
-            className={`fixed bottom-4 left-4 right-4 z-50 flex min-h-[52px] items-center justify-between rounded-[14px] bg-accent px-5 text-[15px] font-semibold text-surface shadow-[0_6px_18px_rgba(52,45,38,0.25)] transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden ${isPreviewVisible
-                    ? "pointer-events-none translate-y-4 opacity-0"
-                    : "translate-y-0 opacity-100"
-                }`}
-        >
-            <span>Visa förhandsvisning</span>
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface/95 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(52,45,38,0.08)] backdrop-blur-sm lg:hidden">
+            <div className="mx-auto grid max-w-xl grid-cols-3 gap-2">
+                <a
+                    href="#forhandsvisning"
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-accent-light bg-surface px-3 text-center text-sm font-semibold leading-tight text-accent transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                    <span>
+                        Förhands-
+                        <wbr />
+                        visning
+                    </span>
+                    <ChevronDown
+                        size={14}
+                        className="shrink-0"
+                        aria-hidden="true"
+                    />
+                </a>
 
-            <span className="flex items-center gap-2">
-                {fabText}
-                <ChevronDown size={18} aria-hidden="true" />
-            </span>
-        </a>
+                <Button
+                    variant="secondary"
+                    className="min-h-12 w-full px-1 text-xs leading-tight"
+                    onClick={onSaveDraft}
+                    disabled={isSaving}
+                >
+                    {isSaving ? "Sparar..." : "Spara utkast"}
+                </Button>
+
+                <Button
+                    variant="primary"
+                    className="min-h-12 w-full px-1 text-xs leading-tight"
+                    onClick={onSubmitForTesting}
+                    disabled={isSaving}
+                >
+                    {isSaving ? "Sparar..." : "Spara som Ej testat"}
+                </Button>
+            </div>
+        </div>
     );
 }
 

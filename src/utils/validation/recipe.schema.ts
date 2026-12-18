@@ -3,6 +3,9 @@ import type { Material } from "../../types/material.types";
 import { calculatePartFinishedWeights } from "../calculations/calculatePartFinishedWeights";
 import { calculateSizeWeights } from "../calculations/calculateSizeWeights";
 import { calculateFullRecipe } from "../calculations/calculateFullRecipe";
+import {
+    calculateFragranceDistribution,
+} from "../calculations/calculateFragranceDistribution";
 import type { MaterialDensities } from "../calculations/calculatePartWaxWeights";
 
 // Grundläggande hjälp för numeriska formulärvärden.
@@ -467,30 +470,6 @@ export function createCompleteRecipeSchema(
                 }
             });
 
-            // Procentuell doftfördelning får inte överstiga 100 %.
-            if (recipe.hasFragrance) {
-                const percentageDistribution = size.parts.reduce(
-                    (total, part) => {
-                        if (part.fragranceMode !== "pct") {
-                            return total;
-                        }
-
-                        const value = getNumber(part.fragranceValue);
-
-                        return total + (value ?? 0);
-                    },
-                    0,
-                );
-
-                if (percentageDistribution > 100.0001) {
-                    addIssue(
-                        ctx,
-                        [...sizePath, "parts"],
-                        "Den procentuella doftfördelningen får inte överstiga 100 %.",
-                    );
-                }
-            }
-
             // Delarnas sammanlagda färdiga vikt måste motsvara
             // 100 % av ljusets vikt.
             const calculatedSize = calculatedSizes?.find(
@@ -694,6 +673,51 @@ export function createCompleteRecipeSchema(
                     ["sizes"],
                     "Ingrediensberäkningen kunde inte genomföras. Kontrollera vax, doft, färgämnen och mängder.",
                 );
+            } else if (recipe.hasFragrance) {
+                // Kontrollera att delarnas faktiska doftmängd
+                // motsvarar storlekens totala doftbehov.
+                recipe.sizes.forEach((size, sizeIndex) => {
+                    const calculatedSize = calculatedRecipe.sizes.find(
+                        (item) => item.sizeId === size.id,
+                    );
+
+                    const distribution = calculateFragranceDistribution(
+                        size.fragrancePercentage,
+                        calculatedSize?.parts ?? null,
+                        size.parts.length,
+                    );
+
+                    if (
+                        !distribution ||
+                        distribution.status === "complete"
+                    ) {
+                        return;
+                    }
+
+                    const differenceText =
+                        distribution.difference.toLocaleString(
+                            "sv-SE",
+                            {
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1,
+                            },
+                        );
+
+                    const errorText =
+                        distribution.status === "under"
+                            ? `${differenceText} g kvar att fördela`
+                            : `${differenceText} g för mycket`;
+
+                    addIssue(
+                        ctx,
+                        [
+                            "sizes",
+                            sizeIndex,
+                            "fragrancePercentage",
+                        ],
+                        `${size.name}: doftfördelningen går inte ihop (${errorText}).`,
+                    );
+                });
             }
         }
     });

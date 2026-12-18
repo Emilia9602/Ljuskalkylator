@@ -11,6 +11,7 @@ interface PreviewPanelProps {
     onSubmitForTesting?: () => void;
     onErrorClick?: (error: RecipeValidationError) => void;
     isSaving?: boolean;
+    setSaveButtonsElement: (element: HTMLDivElement | null) => void;
 }
 
 function PreviewPanel({
@@ -21,6 +22,7 @@ function PreviewPanel({
     onSubmitForTesting,
     onErrorClick,
     isSaving = false,
+    setSaveButtonsElement,
 }: PreviewPanelProps) {
     return (
         <section
@@ -111,11 +113,11 @@ function PreviewPanel({
 
                                 <div className="flex flex-col gap-2 text-sm">
                                     <div className="flex items-baseline justify-between gap-3">
-                                        <span className="text-muted">
+                                        <span className="min-w-0 text-muted">
                                             Kostnad per ljus
                                         </span>
                                         <span
-                                            className={`text-right font-medium tabular-nums ${size.incomplete
+                                            className={`shrink-0 whitespace-nowrap text-right font-medium tabular-nums ${size.incomplete
                                                     ? "text-danger"
                                                     : "text-foreground"
                                                 }`}
@@ -128,30 +130,30 @@ function PreviewPanel({
                                     </div>
 
                                     <div className="flex items-baseline justify-between gap-3">
-                                        <span className="text-muted">
+                                        <span className="min-w-0 text-muted">
                                             Prisförslag
                                         </span>
-                                        <span className="text-right font-medium tabular-nums text-foreground">
+                                        <span className="shrink-0 whitespace-nowrap text-right font-medium tabular-nums text-foreground">
                                             {size.suggestion}
                                         </span>
                                     </div>
 
                                     {size.custom && (
                                         <div className="flex items-baseline justify-between gap-3">
-                                            <span className="text-muted">
+                                            <span className="min-w-0 text-muted">
                                                 Eget pris
                                             </span>
-                                            <span className="text-right font-semibold tabular-nums text-foreground">
+                                            <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">
                                                 {size.custom}
                                             </span>
                                         </div>
                                     )}
 
                                     <div className="flex items-baseline justify-between gap-3">
-                                        <span className="text-muted">
+                                        <span className="min-w-0 text-muted">
                                             Belopp kvar per ljus
                                         </span>
-                                        <span className="text-right font-semibold tabular-nums text-foreground">
+                                        <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">
                                             {size.incomplete &&
                                                 hasKnownRemainingAmount &&
                                                 "Högst "}
@@ -281,8 +283,11 @@ function PreviewPanel({
                 )}
             </div>
 
-            {/* Sparrad */}
-            <div className="flex flex-col gap-3 border-t border-border pt-4 lg:mt-4">
+            {/* Sparrad – bevakas för att styra den fasta mobilraden */}
+            <div
+                ref={setSaveButtonsElement}
+                className="flex flex-col gap-3 border-t border-border pt-4 lg:mt-4"
+            >
                 <Button
                     variant="secondary"
                     className="min-h-12 w-full"

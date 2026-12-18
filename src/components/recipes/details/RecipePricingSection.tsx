@@ -244,7 +244,7 @@ function RecipePricingSection({
 
                                 {hasRemainingAmount ? (
                                     <>
-                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                        <div className="flex items-baseline justify-between gap-2">
                                             <span className="text-sm text-muted">
                                                 Per ljus
                                             </span>
@@ -258,40 +258,47 @@ function RecipePricingSection({
                                                 {formatMoney(
                                                     calculation.remainingAmount!,
                                                 )}{" "}
-                                                (
-                                                {formatNumber(
-                                                    calculation.remainingPercentage!,
-                                                )}{" "}
-                                                %)
+                                                <span className="font-normal">
+                                                    (
+                                                    {formatNumber(
+                                                        calculation.remainingPercentage!,
+                                                    )}{" "}
+                                                    %)
+                                                </span>
                                             </span>
                                         </div>
 
-                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                        <div className="flex flex-col gap-1">
                                             <span className="text-sm text-muted">
-                                                För hela storleken (
-                                                {formatNumber(
-                                                    Number(size.quantity),
-                                                    0,
-                                                )}{" "}
-                                                ljus)
+                                                För hela storleken
                                             </span>
 
-                                            <span
-                                                className={`whitespace-nowrap text-sm font-bold tabular-nums ${calculation.remainingAmount! < 0
-                                                        ? "text-danger"
-                                                        : "text-foreground"
-                                                    }`}
-                                            >
-                                                {formatMoney(
-                                                    calculation.remainingAmount! *
-                                                    sizeCost.quantity,
-                                                )}
-                                            </span>
+                                            <div className="flex items-baseline justify-between gap-2">
+                                                <span className="text-sm text-muted">
+                                                    {formatNumber(
+                                                        Number(size.quantity),
+                                                        0,
+                                                    )}{" "}
+                                                    ljus
+                                                </span>
+
+                                                <span
+                                                    className={`whitespace-nowrap text-sm font-bold tabular-nums ${calculation.remainingAmount! < 0
+                                                            ? "text-danger"
+                                                            : "text-foreground"
+                                                        }`}
+                                                >
+                                                    {formatMoney(
+                                                        calculation.remainingAmount! *
+                                                        sizeCost.quantity,
+                                                    )}
+                                                </span>
+                                            </div>
                                         </div>
                                     </>
                                 ) : hasKnownRemainingAmount ? (
                                     <>
-                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                        <div className="flex items-baseline justify-between gap-2">
                                             <span className="text-sm text-muted">
                                                 Per ljus
                                             </span>
@@ -301,11 +308,13 @@ function RecipePricingSection({
                                                 {formatMoney(
                                                     calculation.knownRemainingAmount!,
                                                 )}{" "}
-                                                (
-                                                {formatNumber(
-                                                    calculation.knownRemainingPercentage!,
-                                                )}{" "}
-                                                %)
+                                                <span className="font-normal">
+                                                    (
+                                                    {formatNumber(
+                                                        calculation.knownRemainingPercentage!,
+                                                    )}{" "}
+                                                    %)
+                                                </span>
                                             </span>
                                         </div>
 

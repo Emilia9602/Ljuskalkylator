@@ -19,11 +19,14 @@ interface SizePricingCardProps {
 interface PricingDisplayResult {
     costPerText: string;
     hasKnownCost: boolean;
-    suggestionText: string;
     incomplete: boolean;
-    leftPerText: string;
+    suggestionMainText: string;
+    suggestionSubText: string;
+    customPriceMainText: string;
+    customPriceSubText: string;
+    leftMainText: string;
+    leftSubText: string;
     leftTotalText: string;
-    customPriceText: string;
     leftIsNegative: boolean;
 }
 
@@ -41,25 +44,6 @@ function formatPercentage(value: number): string {
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,
     }).format(value);
-}
-
-function formatPricePair(
-    inclVat: number | null,
-    exclVat: number | null,
-): string {
-    if (inclVat !== null && exclVat !== null) {
-        return `${formatCurrency(inclVat)} inkl. · ${formatCurrency(exclVat)} exkl. moms`;
-    }
-
-    if (exclVat !== null) {
-        return `${formatCurrency(exclVat)} exkl. moms`;
-    }
-
-    if (inclVat !== null) {
-        return `${formatCurrency(inclVat)} inkl. moms`;
-    }
-
-    return "Kan inte beräknas än";
 }
 
 function parseInputNumber(value: string): number {
@@ -106,11 +90,14 @@ function SizePricingCard({
     const result: PricingDisplayResult = {
         costPerText: "–",
         hasKnownCost: false,
-        suggestionText: "Kan inte beräknas än",
         incomplete: false,
-        leftPerText: "Kan inte beräknas än",
-        leftTotalText: "–",
-        customPriceText: "Kan inte beräknas än",
+        suggestionMainText: "Kan inte beräknas än",
+        suggestionSubText: "",
+        customPriceMainText: "Kan inte beräknas än",
+        customPriceSubText: "",
+        leftMainText: "Kan inte beräknas än",
+        leftSubText: "",
+        leftTotalText: "Kan inte beräknas än",
         leftIsNegative: false,
     };
 
@@ -135,44 +122,88 @@ function SizePricingCard({
                 formatCurrency(sizeCost.knownCostPerCandle);
         }
 
-        result.suggestionText = formatPricePair(
-            pricingResult.recommendedPriceInclVat,
-            pricingResult.recommendedPriceExclVat,
-        );
+        // Prisförslag
+        if (
+            pricingResult.recommendedPriceInclVat !== null &&
+            pricingResult.recommendedPriceExclVat !== null
+        ) {
+            result.suggestionMainText =
+                `${formatCurrency(pricingResult.recommendedPriceInclVat)} inkl. moms`;
 
-        if (pricingResult.usesCustomPrice) {
-            result.customPriceText = formatPricePair(
-                pricingResult.sellingPriceInclVat,
-                pricingResult.sellingPriceExclVat,
-            );
+            result.suggestionSubText =
+                `${formatCurrency(pricingResult.recommendedPriceExclVat)} exkl. moms`;
+        } else if (pricingResult.recommendedPriceInclVat !== null) {
+            result.suggestionMainText =
+                `${formatCurrency(pricingResult.recommendedPriceInclVat)} inkl. moms`;
+        } else if (pricingResult.recommendedPriceExclVat !== null) {
+            result.suggestionMainText =
+                `${formatCurrency(pricingResult.recommendedPriceExclVat)} exkl. moms`;
         }
 
+        // Eget försäljningspris
+        if (pricingResult.usesCustomPrice) {
+            const inclVat = pricingResult.sellingPriceInclVat;
+            const exclVat = pricingResult.sellingPriceExclVat;
+
+            if (pricing.customBasis === "exclVat") {
+                if (exclVat !== null) {
+                    result.customPriceMainText =
+                        `${formatCurrency(exclVat)} exkl. moms`;
+                    result.customPriceSubText =
+                        inclVat !== null
+                            ? `${formatCurrency(inclVat)} inkl. moms`
+                            : "";
+                } else if (inclVat !== null) {
+                    result.customPriceMainText =
+                        `${formatCurrency(inclVat)} inkl. moms`;
+                }
+            } else {
+                if (inclVat !== null) {
+                    result.customPriceMainText =
+                        `${formatCurrency(inclVat)} inkl. moms`;
+                    result.customPriceSubText =
+                        exclVat !== null
+                            ? `${formatCurrency(exclVat)} exkl. moms`
+                            : "";
+                } else if (exclVat !== null) {
+                    result.customPriceMainText =
+                        `${formatCurrency(exclVat)} exkl. moms`;
+                }
+            }
+        }
+
+        // Belopp kvar per ljus
         if (pricingResult.remainingAmount !== null) {
             const amount = pricingResult.remainingAmount;
             const percentage = pricingResult.remainingPercentage;
 
-            result.leftPerText =
+            result.leftMainText = formatCurrency(amount);
+
+            result.leftSubText =
                 percentage !== null
-                    ? `${formatCurrency(amount)} (${formatPercentage(percentage)} %)`
-                    : formatCurrency(amount);
+                    ? `${formatPercentage(percentage)} % av priset`
+                    : "";
 
             result.leftIsNegative = amount < 0;
 
-            result.leftTotalText =
-                `${formatCurrency(amount * sizeCost.quantity)} för ${sizeCost.quantity} ljus`;
+            result.leftTotalText = formatCurrency(
+                amount * sizeCost.quantity,
+            );
         } else if (pricingResult.knownRemainingAmount !== null) {
             const amount = pricingResult.knownRemainingAmount;
             const percentage = pricingResult.knownRemainingPercentage;
 
-            result.leftPerText =
+            result.leftMainText = `Högst ${formatCurrency(amount)}`;
+
+            result.leftSubText =
                 percentage !== null
-                    ? `Högst ${formatCurrency(amount)} (högst ${formatPercentage(percentage)} %)`
-                    : `Högst ${formatCurrency(amount)}`;
+                    ? `högst ${formatPercentage(percentage)} % av priset`
+                    : "";
 
             result.leftIsNegative = amount < 0;
 
             result.leftTotalText =
-                `Högst ${formatCurrency(amount * sizeCost.quantity)} för ${sizeCost.quantity} ljus`;
+                `Högst ${formatCurrency(amount * sizeCost.quantity)}`;
         }
     }
 
@@ -229,9 +260,17 @@ function SizePricingCard({
     const errorClassName =
         "mt-1.5 text-[13px] font-semibold text-danger";
 
-    const leftValueClassName =
-        `max-w-[45%] text-right text-sm font-semibold tabular-nums ${result.leftIsNegative ? "text-danger" : "text-foreground"
-        }`;
+    const resultRowClassName =
+        "flex items-start justify-between gap-3 text-sm";
+
+    const resultValueClassName =
+        "flex shrink-0 flex-col items-end text-right";
+
+    const mainValueClassName =
+        "whitespace-nowrap text-sm font-semibold tabular-nums text-foreground";
+
+    const secondaryValueClassName =
+        "whitespace-nowrap text-xs tabular-nums text-muted";
 
     return (
         <div className="flex min-w-0 flex-col gap-2.5 rounded-[14px] border border-[#EADBC2] bg-surface p-3.5">
@@ -373,7 +412,7 @@ function SizePricingCard({
                         </div>
                     </div>
 
-                    <div className="flex min-h-11 shrink-0 items-center">
+                    <div className="grid min-h-11 w-full grid-cols-2 [&>*]:col-span-2 [&>*]:w-full [&_button]:whitespace-nowrap">
                         <SegmentedControl
                             value={pricing.customBasis}
                             onChange={(value) =>
@@ -394,30 +433,55 @@ function SizePricingCard({
 
             {/* Prisresultat */}
             <div className="flex flex-col gap-2 border-t border-[#EADBC2] pt-2.5">
-                <div className="flex items-baseline justify-between gap-3">
-                    <span className="max-w-[55%] text-sm text-foreground">
+                {/* Prisförslag */}
+                <div className={resultRowClassName}>
+                    <span className="min-w-0 text-foreground">
                         Prisförslag
                     </span>
 
-                    <span className="max-w-[45%] text-right text-sm font-semibold tabular-nums text-foreground">
-                        {result.suggestionText}
-                    </span>
+                    <div className={resultValueClassName}>
+                        <span className={mainValueClassName}>
+                            {result.suggestionMainText}
+                        </span>
+
+                        {result.suggestionSubText && (
+                            <span className={secondaryValueClassName}>
+                                {result.suggestionSubText}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
-                {pricingResult?.usesCustomPrice && (
-                    <div className="-mx-1 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px] bg-[#F1E8DA] px-2.5 py-2">
-                        <span className="text-sm font-semibold text-foreground">
-                            Eget pris{" "}
-                            <span className="text-xs font-normal text-muted">
-                                används
-                            </span>
+                {/* Eget pris */}
+                <div className="mx-[-4px] flex flex-col gap-1 rounded-xl bg-[#F1E8DA] px-3 py-2.5 text-sm">
+                    <div className="flex items-baseline gap-1.5">
+                        <span className="font-semibold text-foreground">
+                            Eget pris
                         </span>
 
-                        <span className="text-right text-sm font-semibold tabular-nums text-foreground">
-                            {result.customPriceText}
+                        <span className="text-xs text-muted">
+                            används
                         </span>
                     </div>
-                )}
+
+                    {pricingResult?.usesCustomPrice ? (
+                        <div className="flex flex-col items-start">
+                            <span className={mainValueClassName}>
+                                {result.customPriceMainText}
+                            </span>
+
+                            {result.customPriceSubText && (
+                                <span className={secondaryValueClassName}>
+                                    {result.customPriceSubText}
+                                </span>
+                            )}
+                        </div>
+                    ) : (
+                        <span className="text-xs text-muted">
+                            Inget – prisförslaget används
+                        </span>
+                    )}
+                </div>
 
                 {result.incomplete && (
                     <p className="text-xs text-danger">
@@ -425,29 +489,53 @@ function SizePricingCard({
                     </p>
                 )}
 
-                <div className="flex items-baseline justify-between gap-3">
-                    <span className="max-w-[55%] text-sm font-bold text-foreground">
-                        Belopp kvar efter materialkostnad, per ljus
+                {/* Belopp kvar per ljus */}
+                <div
+                    className={`${resultRowClassName} border-t border-[#EADBC2] pt-2.5`}
+                >
+                    <span className="min-w-0 font-bold text-foreground">
+                        Belopp kvar per ljus
                     </span>
 
-                    <span className={leftValueClassName}>
-                        {result.leftPerText}
-                    </span>
+                    <div className={resultValueClassName}>
+                        <span
+                            className={`whitespace-nowrap text-sm font-semibold tabular-nums ${result.leftIsNegative
+                                    ? "text-danger"
+                                    : "text-foreground"
+                                }`}
+                        >
+                            {result.leftMainText}
+                        </span>
+
+                        {result.leftSubText && (
+                            <span
+                                className={`whitespace-nowrap text-xs tabular-nums ${result.leftIsNegative
+                                        ? "text-danger"
+                                        : "text-muted"
+                                    }`}
+                            >
+                                {result.leftSubText}
+                            </span>
+                        )}
+                    </div>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-3">
-                    <span className="max-w-[55%] text-sm text-foreground">
-                        För hela storleken
+                {/* För hela storleken */}
+                <div className={resultRowClassName}>
+                    <span className="min-w-0 text-foreground">
+                        För hela storleken ({sizeCost?.quantity ?? 0} ljus)
                     </span>
 
-                    <span
-                        className={`max-w-[45%] text-right text-sm font-semibold tabular-nums ${result.leftIsNegative
-                            ? "text-danger"
-                            : "text-foreground"
-                            }`}
-                    >
-                        {result.leftTotalText}
-                    </span>
+                    <div className={resultValueClassName}>
+                        <span
+                            className={`whitespace-nowrap text-sm font-semibold tabular-nums ${result.leftIsNegative
+                                    ? "text-danger"
+                                    : "text-foreground"
+                                }`}
+                        >
+                            {result.leftTotalText}
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>

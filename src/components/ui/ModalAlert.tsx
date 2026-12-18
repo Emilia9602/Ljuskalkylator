@@ -21,6 +21,17 @@ export default function ModalAlert({ modal, onClose }: Props) {
     useEffect(() => {
         if (!modal) return
 
+        const originalOverflow = document.body.style.overflow
+        document.body.style.overflow = "hidden"
+
+        return () => {
+            document.body.style.overflow = originalOverflow
+        }
+    }, [modal])
+
+    useEffect(() => {
+        if (!modal) return
+
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape" && !modal.isLoading) {
                 onClose()

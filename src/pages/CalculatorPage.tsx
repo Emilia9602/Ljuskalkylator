@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { ChevronDown, LoaderCircle } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import PageHeader from "../components/ui/PageHeader";
+import UnsavedChangesModal from "../components/ui/UnsavedChangesModal";
 import PreviewPanel from "../components/calculator/PreviewPanel";
 import CalculatorSections from "../components/calculator/CalculatorSections";
 import CalculatorSaveStatus from "../components/calculator/CalculatorSaveStatus";
@@ -41,6 +42,12 @@ const initialSettingsFallback = {
 } as Settings;
 
 function CalculatorPage() {
+    const navigate = useNavigate();
+
+    const [pendingNavigation, setPendingNavigation] = useState<string | null>(
+        null,
+    );
+
     // Läs receptets ID från URL:en.
     const [searchParams] = useSearchParams();
 
@@ -49,10 +56,10 @@ function CalculatorPage() {
 
     const isEditMode = recipeIdParam !== null;
 
-    // Håll reda på om förhandsvisningen är synlig på skärmen.
+    // Håll reda på de vanliga sparknapparnas position på skärmen.
     const {
-        isPreviewVisible,
-        setPreviewElement,
+        areSaveButtonsVisible,
+        setSaveButtonsElement,
     } = useCalculatorPreviewVisibility();
 
     // Hämta receptet om ett giltigt ID finns i URL:en.
@@ -253,6 +260,70 @@ function CalculatorPage() {
         onSaved: handleSaved,
     });
 
+    // Fånga försök att navigera till en annan sida i applikationen.
+    useEffect(() => {
+        if (!hasUnsavedChanges || isSaving) {
+            return;
+        }
+
+        const handleNavigationClick = (event: MouseEvent) => {
+            if (
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+            ) {
+                return;
+            }
+
+            const target = event.target;
+
+            if (!(target instanceof Element)) {
+                return;
+            }
+
+            const link = target.closest<HTMLAnchorElement>("a[href]");
+
+            if (
+                !link ||
+                link.target ||
+                link.hasAttribute("download")
+            ) {
+                return;
+            }
+
+            const destination = new URL(link.href, window.location.href);
+            const current = new URL(window.location.href);
+
+            if (
+                destination.origin !== current.origin ||
+                (destination.pathname === current.pathname &&
+                    destination.search === current.search &&
+                    destination.hash === current.hash)
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+
+            setPendingNavigation(
+                destination.pathname + destination.search + destination.hash,
+            );
+        };
+
+        document.addEventListener("click", handleNavigationClick, true);
+
+        return () => {
+            document.removeEventListener(
+                "click",
+                handleNavigationClick,
+                true,
+            );
+        };
+    }, [hasUnsavedChanges, isSaving]);
+
     // Spara receptet som utkast utan fullständig validering.
     const handleSaveDraft = async () => {
         await saveRecipe("draft");
@@ -377,22 +448,39 @@ function CalculatorPage() {
             aria-expanded={navigationData.allOpen}
             className="inline-flex min-h-10 items-center gap-2 rounded-full border border-accent-light bg-transparent px-3.5 text-[13px] font-semibold text-accent transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
+            <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className={`transition-transform duration-300 ease-in-out ${navigationData.allOpen ? "rotate-180" : "rotate-0"
+                    }`}
+            />
             {navigationData.allOpen ? (
                 <>
-                    <ChevronUp size={16} aria-hidden="true" />
-                    Fäll ihop alla<span className="hidden sm:inline"> fält</span>
+                    Fäll ihop alla
+                    <span className="hidden sm:inline"> fält</span>
                 </>
             ) : (
                 <>
-                    <ChevronDown size={16} aria-hidden="true" />
-                    Visa alla<span className="hidden sm:inline"> fält</span>
+                    Visa alla
+                    <span className="hidden sm:inline"> fält</span>
                 </>
             )}
         </button>
     );
 
     return (
-        <section id="toppen" className="pb-[120px] lg:pb-10">
+        <section id="toppen" className="pb-20 lg:pb-10">
+            <UnsavedChangesModal
+                isOpen={pendingNavigation !== null}
+                onStay={() => setPendingNavigation(null)}
+                onLeave={() => {
+                    if (pendingNavigation) {
+                        navigate(pendingNavigation);
+                        setPendingNavigation(null);
+                    }
+                }}
+            />
+
             {/* Överläggning som visas medan receptet sparas. */}
             {isSaving && (
                 <div
@@ -530,7 +618,6 @@ function CalculatorPage() {
 
                 <div
                     id="forhandsvisning"
-                    ref={setPreviewElement}
                     className="lg:sticky lg:top-6 lg:self-start"
                 >
                     <PreviewPanel
@@ -541,14 +628,19 @@ function CalculatorPage() {
                         onSubmitForTesting={handleSubmitForTesting}
                         onErrorClick={handleValidationErrorClick}
                         isSaving={isSaving}
+                        setSaveButtonsElement={setSaveButtonsElement}
                     />
                 </div>
             </div>
 
-            <CalculatorPreviewButton
-                isPreviewVisible={isPreviewVisible}
-                fabText={preview.fabText}
-            />
+            {/* Sticky-knapparna visas bara när de vanliga sparknapparna inte syns. */}
+            {!areSaveButtonsVisible && (
+                <CalculatorPreviewButton
+                    onSaveDraft={handleSaveDraft}
+                    onSubmitForTesting={handleSubmitForTesting}
+                    isSaving={isSaving}
+                />
+            )}
         </section>
     );
 }

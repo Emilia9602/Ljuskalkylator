@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react"
 import { Info } from "lucide-react"
 import { Link } from "react-router-dom"
 
@@ -21,6 +22,9 @@ import type { RecipeCost } from "../../utils/calculations/calculateCosts"
 import {
     calculateSuggestedCandleWeightDetailed,
 } from "../../utils/calculations/calculateSuggestedCandleWeight"
+import {
+    calculateFragranceDistribution,
+} from "../../utils/calculations/calculateFragranceDistribution"
 
 interface IngredientsSectionProps {
     recipe: SizesRecipe
@@ -36,6 +40,14 @@ interface IngredientsSectionProps {
     setOpenPanels: React.Dispatch<
         React.SetStateAction<Record<string, boolean>>
     >
+    hasAttemptedSubmit: boolean
+}
+
+function formatGrams(value: number): string {
+    return `${value.toLocaleString("sv-SE", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+    })} g`
 }
 
 function IngredientsSection({
@@ -50,7 +62,19 @@ function IngredientsSection({
     setSelectedSizeId,
     openPanels,
     setOpenPanels,
+    hasAttemptedSubmit,
 }: IngredientsSectionProps) {
+    const [suggestionApplied, setSuggestionApplied] = useState(false)
+    const suggestionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    useEffect(() => {
+        return () => {
+            if (suggestionTimer.current !== null) {
+                clearTimeout(suggestionTimer.current)
+            }
+        }
+    }, [])
+
     const selectedSize = recipe.sizes.find(
         (size) => size.id === selectedSizeId,
     )
@@ -143,6 +167,57 @@ function IngredientsSection({
             )
             : []
 
+    const fragranceDistribution = recipe.hasFragrance
+        ? calculateFragranceDistribution(
+            selectedSize.fragrancePercentage,
+            calculatedSize?.parts ?? null,
+            selectedSize.parts.length,
+        )
+        : null
+
+    const fragranceDistributionText =
+        !fragranceDistribution
+            ? "Fördelning kan inte beräknas än"
+            : fragranceDistribution.status === "complete"
+                ? `✓ Fördelat 100 % · ${formatGrams(
+                    fragranceDistribution.targetWeight,
+                )}`
+                : fragranceDistribution.status === "under"
+                    ? `Kvar att fördela: ${formatGrams(
+                        fragranceDistribution.difference,
+                    )}`
+                    : `${formatGrams(
+                        fragranceDistribution.difference,
+                    )} för mycket`
+
+    const fragranceDistributionClassName =
+        !fragranceDistribution
+            ? "border border-dashed border-[#D9BE95] bg-transparent text-[#8C6843]"
+            : fragranceDistribution.status === "complete"
+                ? "bg-[#DCE3D0] text-[#3F5434]"
+                : hasAttemptedSubmit
+                    ? "bg-[#F3E3DE] text-[#8A5248]"
+                    : "bg-[#EFE4D2] text-[#5C4630]"
+
+    const applySuggestedWeight = () => {
+        if (suggestedWeight === null) return
+
+        updateSize(selectedSize.id, {
+            weightPerCandle: String(suggestedWeight),
+        })
+
+        if (suggestionTimer.current !== null) {
+            clearTimeout(suggestionTimer.current)
+        }
+
+        setSuggestionApplied(true)
+
+        suggestionTimer.current = setTimeout(() => {
+            setSuggestionApplied(false)
+            suggestionTimer.current = null
+        }, 2000)
+    }
+
     return (
         <div className="flex flex-col gap-5">
             {/* Hjälptext */}
@@ -189,8 +264,11 @@ function IngredientsSection({
                     </div>
 
                     {recipe.hasFragrance && (
-                        <span className="rounded-full border border-dashed border-accent-light bg-surface px-3 py-1 text-xs font-medium text-accent">
-                            Fördelning: –
+                        <span
+                            role="status"
+                            className={`whitespace-nowrap rounded-full px-[10px] py-1 text-xs font-semibold ${fragranceDistributionClassName}`}
+                        >
+                            {fragranceDistributionText}
                         </span>
                     )}
                 </div>
@@ -220,15 +298,11 @@ function IngredientsSection({
                         <Button
                             variant="secondary"
                             disabled={suggestedWeight === null}
-                            onClick={() => {
-                                if (suggestedWeight === null) return
-
-                                updateSize(selectedSize.id, {
-                                    weightPerCandle: String(suggestedWeight),
-                                })
-                            }}
+                            onClick={applySuggestedWeight}
                         >
-                            Använd förslaget
+                            {suggestionApplied
+                                ? "✓ Förslag använt"
+                                : "Använd förslaget"}
                         </Button>
                     </div>
 

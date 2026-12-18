@@ -99,7 +99,7 @@ function RecipeDetailsHeader({
                     </span>
 
                     {isArchived && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-banner-archived px-2.5 py-1 text-xs font-semibold text-banner-archived-text">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-icon-default-bg px-2.5 py-1 text-xs font-semibold text-muted">
                             <Archive size={12} aria-hidden="true" />
                             Arkiverat
                         </span>

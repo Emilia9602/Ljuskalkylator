@@ -42,25 +42,6 @@ function formatCurrency(value: number | null | undefined): string {
     }).format(value);
 }
 
-function formatPricePair(
-    inclVat: number | null,
-    exclVat: number | null,
-): string {
-    if (inclVat !== null && exclVat !== null) {
-        return `${formatCurrency(inclVat)} inkl. · ${formatCurrency(exclVat)} exkl. moms`;
-    }
-
-    if (inclVat !== null) {
-        return `${formatCurrency(inclVat)} inkl. moms`;
-    }
-
-    if (exclVat !== null) {
-        return `${formatCurrency(exclVat)} exkl. moms`;
-    }
-
-    return "Kan inte beräknas än";
-}
-
 function hasKnownSizeCost(sizeCost: SizeCost): boolean {
     return sizeCost.materials.some(
         (material) => material.costPerCandle !== null,
@@ -102,14 +83,10 @@ function buildSizeCostDisplay(
             ? formatCurrency(pricingResult.recommendedPriceInclVat)
             : "Kan inte beräknas än";
 
-    let custom: string | null = null;
-
-    if (pricingResult.usesCustomPrice) {
-        custom = formatPricePair(
-            pricingResult.sellingPriceInclVat,
-            pricingResult.sellingPriceExclVat,
-        );
-    }
+    const custom =
+        pricingResult.usesCustomPrice
+            ? formatCurrency(pricingResult.sellingPriceInclVat)
+            : null;
 
     const remainingAmount = incomplete
         ? pricingResult.knownRemainingAmount

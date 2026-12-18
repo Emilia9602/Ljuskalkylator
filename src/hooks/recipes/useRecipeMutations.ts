@@ -16,10 +16,20 @@ export function useSaveRecipe() {
 
     return useMutation({
         mutationFn: (input: SaveRecipeInput) => saveRecipe(input),
-        onSuccess: () =>
-            queryClient.invalidateQueries({
-                queryKey: recipesQueryKey,
-            }),
+        onSuccess: async (_data, input) => {
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: recipesQueryKey,
+                }),
+                ...(input.recipeId !== null
+                    ? [
+                        queryClient.invalidateQueries({
+                            queryKey: ["recipe", input.recipeId],
+                        }),
+                    ]
+                    : []),
+            ])
+        },
     })
 }
 
