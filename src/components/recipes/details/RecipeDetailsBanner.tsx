@@ -93,7 +93,7 @@ function RecipeDetailsBanner({
                         <button
                             type="button"
                             onClick={onSecondaryAction}
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors hover:bg-background/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-accent-light bg-surface px-4 py-2 text-sm font-semibold transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                             {secondaryLabel}
                             <ExternalLink size={15} aria-hidden="true" />

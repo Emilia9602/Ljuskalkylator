@@ -1,52 +1,20 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { Archive, Droplet, Info, Tag } from "lucide-react"
 import PageHeader from "../components/ui/PageHeader"
 import Card from "../components/ui/Card"
 import ErrorState from "../components/ui/ErrorState"
+import UnsavedChangesModal from "../components/ui/UnsavedChangesModal"
 import FragranceSettings from "../components/settings/FragranceSettings"
 import WaxDistributionSettings from "../components/settings/WaxDistributionSettings"
 import CandleSettings from "../components/settings/CandleSettings"
 import PricingSettings from "../components/settings/PricingSettings"
 import VatSettings from "../components/settings/VatSettings"
 import SettingsSaveBar from "../components/settings/SettingsSaveBar"
-import type { WaxRow } from "../components/settings/WaxDistributionSettings"
 import useSettings from "../hooks/settings/useSettings"
 import useSettingWaxRatios from "../hooks/settings/useSettingWaxRatios"
-import useSettingsMutations from "../hooks/settings/useSettingsMutations"
+import useSettingsForm from "../hooks/settings/useSettingsForm"
 import useMaterials from "../hooks/materials/useMaterials"
-import type { PricingMethod } from "../types/settings.types"
-
-type SettingsFormValues = {
-    default_fragrance_percentage: string
-    default_fill_percentage: string
-    pricing_method: PricingMethod
-    default_markup: string
-    default_margin: string
-    default_vat: string
-}
-
-const inputClass =
-    "min-h-12 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
-
-function parseNumber(value: string): number {
-    return Number(value.trim().replace(",", "."))
-}
-
-function isValidNumber(
-    value: string,
-    min: number,
-    max: number,
-    maxExclusive = false
-): boolean {
-    if (value.trim() === "") return false
-
-    const number = parseNumber(value)
-
-    if (!Number.isFinite(number)) return false
-    if (number < min) return false
-
-    return maxExclusive ? number < max : number <= max
-}
 
 function formatPrice(value: number): string {
     return new Intl.NumberFormat("sv-SE", {
@@ -56,6 +24,11 @@ function formatPrice(value: number): string {
 }
 
 function SettingsPage() {
+    const navigate = useNavigate()
+
+    const [pendingNavigation, setPendingNavigation] =
+        useState<string | null>(null)
+
     const {
         data: settings,
         isLoading: isLoadingSettings,
@@ -80,43 +53,6 @@ function SettingsPage() {
         refetch: refetchMaterials,
     } = useMaterials()
 
-    const {
-        updateSettingsMutation,
-        saveSettingWaxRatiosMutation,
-    } = useSettingsMutations()
-
-    const [formValues, setFormValues] =
-        useState<SettingsFormValues | null>(null)
-    const [waxRows, setWaxRows] = useState<WaxRow[]>([])
-    const [saveError, setSaveError] = useState("")
-    const [hasSaved, setHasSaved] = useState(false)
-
-    useEffect(() => {
-        if (!settings) return
-
-        setFormValues({
-            default_fragrance_percentage: String(
-                settings.default_fragrance_percentage
-            ),
-            default_fill_percentage: String(
-                settings.default_fill_percentage
-            ),
-            pricing_method: settings.pricing_method as PricingMethod,
-            default_markup: String(settings.default_markup),
-            default_margin: String(settings.default_margin),
-            default_vat: String(settings.default_vat),
-        })
-
-        setWaxRows(
-            waxRatios.map((ratio) => ({
-                wax_material_id: ratio.wax_material_id,
-                percentage: String(ratio.percentage),
-            }))
-        )
-
-        setHasSaved(false)
-    }, [settings, waxRatios])
-
     const isLoading =
         isLoadingSettings ||
         isLoadingWaxRatios ||
@@ -138,205 +74,94 @@ function SettingsPage() {
             !material.is_archived
     )
 
-    const waxById = useMemo(
-        () => new Map(materials.map((material) => [material.id, material])),
-        [materials]
-    )
-
-    const waxTotal = waxRows.reduce((total, row) => {
-        const percentage = parseNumber(row.percentage)
-
-        return total + (
-            Number.isFinite(percentage) ? percentage : 0
-        )
-    }, 0)
-
-    const archivedWaxExists = waxRows.some((row) => {
-        const material = waxById.get(row.wax_material_id)
-
-        return (
-            !material ||
-            material.type !== "wax" ||
-            material.is_archived
-        )
+    const {
+        formValues,
+        waxRows,
+        waxTotal,
+        waxDistributionValid,
+        hasDuplicateWaxes,
+        formValid,
+        isDirty,
+        isSaving,
+        saveError,
+        hasSaved,
+        parseNumber,
+        isValidNumber,
+        updateField,
+        updateWaxRow,
+        addWaxRow,
+        removeWaxRow,
+        handleSave,
+    } = useSettingsForm({
+        settings,
+        waxRatios,
+        materials,
+        activeWaxes,
     })
 
-    const waxIds = waxRows.map((row) => row.wax_material_id)
+    useEffect(() => {
+        if (!isDirty || isSaving) {
+            return
+        }
 
-    const hasDuplicateWaxes = waxIds.some(
-        (id, index) =>
-            id !== "" &&
-            waxIds.indexOf(id) !== index
-    )
+        const handleNavigationClick = (event: MouseEvent) => {
+            if (
+                event.defaultPrevented ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+            ) {
+                return
+            }
 
-    const waxRowsValid = waxRows.length > 0 && waxRows.every((row) => {
-        return (
-            row.wax_material_id !== "" &&
-            isValidNumber(row.percentage, 0, 100)
-        )
-    })
+            const target = event.target
 
-    const waxDistributionValid =
-        waxRowsValid &&
-        !archivedWaxExists &&
-        !hasDuplicateWaxes &&
-        Math.abs(waxTotal - 100) < 0.000001
+            if (!(target instanceof Element)) {
+                return
+            }
 
-    const pricingValuesValid = formValues !== null && (
-        isValidNumber(formValues.default_markup, 0, Infinity) &&
-        isValidNumber(formValues.default_margin, 0, 100, true)
-    )
+            const link = target.closest<HTMLAnchorElement>("a[href]")
 
-    const formValid = formValues !== null && (
-        isValidNumber(
-            formValues.default_fragrance_percentage,
-            0,
-            100
-        ) &&
-        isValidNumber(
-            formValues.default_fill_percentage,
-            1,
-            100
-        ) &&
-        pricingValuesValid &&
-        isValidNumber(formValues.default_vat, 0, 100) &&
-        waxDistributionValid
-    )
+            if (!link || link.target || link.hasAttribute("download")) {
+                return
+            }
 
-    const isSaving =
-        updateSettingsMutation.isPending ||
-        saveSettingWaxRatiosMutation.isPending
+            const destination = new URL(link.href, window.location.href)
+            const current = new URL(window.location.href)
 
-    const isDirty = useMemo(() => {
-        if (!settings || !formValues) return false
+            if (
+                destination.origin !== current.origin ||
+                (destination.pathname === current.pathname &&
+                    destination.search === current.search &&
+                    destination.hash === current.hash)
+            ) {
+                return
+            }
 
-        const settingsChanged =
-            parseNumber(formValues.default_fragrance_percentage) !==
-            settings.default_fragrance_percentage ||
-            parseNumber(formValues.default_fill_percentage) !==
-            settings.default_fill_percentage ||
-            formValues.pricing_method !== settings.pricing_method ||
-            parseNumber(formValues.default_markup) !== settings.default_markup ||
-            parseNumber(formValues.default_margin) !== settings.default_margin ||
-            parseNumber(formValues.default_vat) !== settings.default_vat
+            event.preventDefault()
 
-        const ratiosChanged =
-            waxRows.length !== waxRatios.length ||
-            waxRows.some((row, index) => {
-                const original = waxRatios[index]
-
-                return (
-                    !original ||
-                    row.wax_material_id !== original.wax_material_id ||
-                    parseNumber(row.percentage) !== original.percentage
-                )
-            })
-
-        return settingsChanged || ratiosChanged
-    }, [settings, formValues, waxRows, waxRatios])
-
-    const updateField = <K extends keyof SettingsFormValues>(
-        field: K,
-        value: SettingsFormValues[K]
-    ) => {
-        setFormValues((current) =>
-            current
-                ? { ...current, [field]: value }
-                : current
-        )
-        setHasSaved(false)
-        setSaveError("")
-    }
-
-    const updateWaxRow = (
-        index: number,
-        field: keyof WaxRow,
-        value: string
-    ) => {
-        setWaxRows((current) =>
-            current.map((row, rowIndex) =>
-                rowIndex === index
-                    ? { ...row, [field]: value }
-                    : row
+            setPendingNavigation(
+                destination.pathname + destination.search + destination.hash
             )
-        )
-        setHasSaved(false)
-        setSaveError("")
-    }
+        }
 
-    const addWaxRow = () => {
-        const availableWax = activeWaxes.find(
-            (wax) =>
-                !waxRows.some(
-                    (row) => row.wax_material_id === wax.id
-                )
-        )
+        document.addEventListener("click", handleNavigationClick, true)
 
-        if (!availableWax) return
-
-        setWaxRows((current) => [
-            ...current,
-            {
-                wax_material_id: availableWax.id,
-                percentage: "0",
-            },
-        ])
-
-        setHasSaved(false)
-        setSaveError("")
-    }
-
-    const removeWaxRow = (index: number) => {
-        setWaxRows((current) =>
-            current.filter((_, rowIndex) => rowIndex !== index)
-        )
-        setHasSaved(false)
-        setSaveError("")
-    }
+        return () => {
+            document.removeEventListener(
+                "click",
+                handleNavigationClick,
+                true
+            )
+        }
+    }, [isDirty, isSaving])
 
     const handleRetry = () => {
         void refetchSettings()
         void refetchWaxRatios()
         void refetchMaterials()
-    }
-
-    const handleSave = async () => {
-        if (!settings || !formValues || !formValid || !isDirty) return
-
-        setSaveError("")
-        setHasSaved(false)
-
-        try {
-            await updateSettingsMutation.mutateAsync({
-                id: settings.id,
-                updates: {
-                    default_fragrance_percentage: parseNumber(
-                        formValues.default_fragrance_percentage
-                    ),
-                    default_fill_percentage: parseNumber(
-                        formValues.default_fill_percentage
-                    ),
-                    pricing_method: formValues.pricing_method,
-                    default_markup: parseNumber(formValues.default_markup),
-                    default_margin: parseNumber(formValues.default_margin),
-                    default_vat: parseNumber(formValues.default_vat),
-                },
-            })
-
-            await saveSettingWaxRatiosMutation.mutateAsync(
-                waxRows.map((row, index) => ({
-                    wax_material_id: row.wax_material_id,
-                    percentage: parseNumber(row.percentage),
-                    sort_order: index,
-                }))
-            )
-
-            setHasSaved(true)
-        } catch {
-            setSaveError(
-                "Inställningarna kunde inte sparas. Kontrollera anslutningen och försök igen."
-            )
-        }
     }
 
     if (isLoading || !formValues) {
@@ -377,6 +202,17 @@ function SettingsPage() {
 
     return (
         <section className="mx-auto flex w-full max-w-[800px] flex-col gap-5 pb-20">
+            <UnsavedChangesModal
+                isOpen={pendingNavigation !== null}
+                onStay={() => setPendingNavigation(null)}
+                onLeave={() => {
+                    if (pendingNavigation) {
+                        navigate(pendingNavigation)
+                        setPendingNavigation(null)
+                    }
+                }}
+            />
+
             <header className="mb-0">
                 <h1 className="text-[26px] font-bold leading-tight text-foreground sm:text-[30px]">
                     Inställningar
@@ -429,7 +265,7 @@ function SettingsPage() {
                         onChange={(value) =>
                             updateField("default_fragrance_percentage", value)
                         }
-                        inputClass={inputClass}
+                        inputClass="min-h-12 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
 
                     <WaxDistributionSettings
@@ -439,7 +275,7 @@ function SettingsPage() {
                         waxTotal={waxTotal}
                         waxDistributionValid={waxDistributionValid}
                         hasDuplicateWaxes={hasDuplicateWaxes}
-                        inputClass={inputClass}
+                        inputClass="min-h-12 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                         onUpdateWaxRow={updateWaxRow}
                         onAddWaxRow={addWaxRow}
                         onRemoveWaxRow={removeWaxRow}
@@ -473,7 +309,7 @@ function SettingsPage() {
                     onChange={(value) =>
                         updateField("default_fill_percentage", value)
                     }
-                    inputClass={inputClass}
+                    inputClass="min-h-12 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     isValidNumber={isValidNumber}
                     parseNumber={parseNumber}
                     formatPrice={formatPrice}
@@ -505,7 +341,7 @@ function SettingsPage() {
                     pricingMethod={formValues.pricing_method}
                     markup={formValues.default_markup}
                     margin={formValues.default_margin}
-                    inputClass={inputClass}
+                    inputClass="min-h-12 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     onPricingMethodChange={(value) =>
                         updateField("pricing_method", value)
                     }
@@ -526,7 +362,7 @@ function SettingsPage() {
                     onChange={(value) =>
                         updateField("default_vat", value)
                     }
-                    inputClass={inputClass}
+                    inputClass="min-h-12 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     isValidNumber={isValidNumber}
                 />
             </Card>

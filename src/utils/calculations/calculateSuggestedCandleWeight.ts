@@ -1,6 +1,8 @@
 import type { CandleSize } from "../../types/recipe.types";
 import type { MaterialDensities } from "./calculatePartWaxWeights";
 
+const DISTRIBUTION_TOLERANCE = 0.0001;
+
 type SuggestedWeightError =
     | { type: "missing-container-volume" }
     | { type: "invalid-fill-percentage" }
@@ -40,13 +42,19 @@ function calculateWaxBlendDensity(
     const ratios = wax.map((item) => Number(item.ratio));
 
     if (ratios.some((ratio) => !Number.isFinite(ratio) || ratio < 0)) {
-        return { density: null, error: { type: "invalid-wax-ratio" } };
+        return {
+            density: null,
+            error: { type: "invalid-wax-ratio" },
+        };
     }
 
     const totalRatio = ratios.reduce((sum, ratio) => sum + ratio, 0);
 
-    if (totalRatio !== 100) {
-        return { density: null, error: { type: "invalid-wax-ratio" } };
+    if (Math.abs(totalRatio - 100) > DISTRIBUTION_TOLERANCE) {
+        return {
+            density: null,
+            error: { type: "invalid-wax-ratio" },
+        };
     }
 
     let totalVolumePerWeight = 0;
@@ -160,7 +168,10 @@ export function calculateSuggestedCandleWeightDetailed(
             };
         }
 
-        const blendResult = calculateWaxBlendDensity(part.wax, densities);
+        const blendResult = calculateWaxBlendDensity(
+            part.wax,
+            densities,
+        );
 
         if (blendResult.error !== null) {
             return {
@@ -180,7 +191,10 @@ export function calculateSuggestedCandleWeightDetailed(
         0,
     );
 
-    if (totalPercentage !== 100) {
+    if (
+        Math.abs(totalPercentage - 100) >
+        DISTRIBUTION_TOLERANCE
+    ) {
         return {
             weight: null,
             error: { type: "invalid-part-distribution" },
@@ -204,10 +218,16 @@ export function calculateSuggestedCandleWeightDetailed(
     }
 
     const combinedDensity = 1 / combinedVolumePerWeight;
-    const effectiveVolume = containerVolume * (fillPercentage / 100);
-    const suggestedWeight = effectiveVolume * combinedDensity;
+    const effectiveVolume =
+        containerVolume * (fillPercentage / 100);
 
-    if (!Number.isFinite(suggestedWeight) || suggestedWeight <= 0) {
+    const suggestedWeight =
+        effectiveVolume * combinedDensity;
+
+    if (
+        !Number.isFinite(suggestedWeight) ||
+        suggestedWeight <= 0
+    ) {
         return {
             weight: null,
             error: { type: "invalid-calculation" },

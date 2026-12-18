@@ -40,7 +40,7 @@ function TotalMassSummary({
         <div className="flex flex-col gap-4">
             <div className="max-w-[320px]">
                 <SizeField
-                    label="Total mängd ljusmassa"
+                    label="Total mängd ljusmassa *"
                     id="total-mass"
                     value={totalMass}
                     onChange={onTotalMassChange}
@@ -48,7 +48,6 @@ function TotalMassSummary({
                     type="number"
                     error={totalMassError}
                 />
-                <p className="mt-2 text-xs text-danger">*</p>
             </div>
 
             <p className="text-xs leading-relaxed text-muted">

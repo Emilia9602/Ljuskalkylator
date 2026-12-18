@@ -20,21 +20,27 @@ function StatCard({
     return (
         <Card className="max-sm:p-4">
             <div className="mb-1 flex flex-col items-start gap-2.5 sm:mb-3 sm:flex-row sm:gap-2.5">
-                {icon && (
-                    <IconBox
-                        size="md"
-                        className="max-sm:h-8 max-sm:w-8 max-sm:rounded-[10px] max-sm:[&>svg]:h-4 max-sm:[&>svg]:w-4"
-                    >
-                        {icon}
-                    </IconBox>
-                )}
+                <div className="flex w-full items-center">
+                    {icon && (
+                        <IconBox
+                            size="md"
+                            className="max-sm:h-8 max-sm:w-8 max-sm:shrink-0 max-sm:rounded-[10px] max-sm:[&>svg]:h-4 max-sm:[&>svg]:w-4"
+                        >
+                            {icon}
+                        </IconBox>
+                    )}
 
-                <div className="flex flex-col items-center gap-2 sm:items-start sm:gap-4">
-                    <p className="order-2 text-center text-xs font-semibold uppercase tracking-[0.07em] text-accent sm:order-1 sm:text-left sm:text-sm sm:font-medium sm:normal-case sm:tracking-normal">
+                    <p className="flex-1 text-center text-[30px] font-bold leading-none text-foreground sm:hidden">
+                        {value}
+                    </p>
+                </div>
+
+                <div className="flex w-full flex-col items-center gap-1 sm:w-auto sm:items-start sm:gap-4">
+                    <p className="order-2 mt-1 text-center text-xs font-semibold uppercase tracking-[0.07em] text-accent sm:order-1 sm:mt-0 sm:text-left sm:text-sm sm:font-medium sm:normal-case sm:tracking-normal">
                         {title}
                     </p>
 
-                    <p className="order-1 text-center text-[30px] font-bold leading-none text-foreground sm:order-2 sm:text-left sm:text-3xl sm:font-semibold">
+                    <p className="hidden text-left text-3xl font-semibold leading-none text-foreground sm:order-2 sm:block">
                         {value}
                     </p>
                 </div>

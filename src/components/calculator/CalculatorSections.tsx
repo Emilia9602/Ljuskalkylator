@@ -227,6 +227,7 @@ function CalculatorSections({
                             setSelectedSizeId={setSelectedSizeId}
                             openPanels={openPanels}
                             setOpenPanels={setOpenPanels}
+                            hasAttemptedSubmit={hasAttemptedSubmit}
                         />
                     ) : section.number === 5 ? (
                         <WicksSection
