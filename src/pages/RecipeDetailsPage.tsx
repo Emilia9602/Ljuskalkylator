@@ -106,6 +106,7 @@ function RecipeDetailsPage() {
         totalMaterialCost,
         hasCompleteCosts,
         totalWeight: calculatedTotalWeight,
+        totalFragranceWeight,
     } = useRecipeDetailsCalculations({
         data,
         currentMaterials,
@@ -228,6 +229,14 @@ function RecipeDetailsPage() {
     const totalWeight =
         hasValidWeight ? calculatedTotalWeight : null;
 
+    // Uppdatera receptinformationen med den beräknade doftmängden.
+    const recipeWithCalculatedFragrance = recipe
+        ? {
+            ...recipe,
+            fragranceAmount: totalFragranceWeight ?? 0,
+        }
+        : null;
+
     // Uppdatera materialpriserna först efter användarens bekräftelse.
     async function handleUpdatePrices() {
         if (
@@ -276,7 +285,7 @@ function RecipeDetailsPage() {
         );
     }
 
-    if (recipeQuery.isError || !recipe) {
+    if (recipeQuery.isError || !recipe || !recipeWithCalculatedFragrance) {
         return (
             <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-8">
                 <p className="text-sm text-muted">
@@ -407,7 +416,7 @@ function RecipeDetailsPage() {
             {/* Receptets olika avsnitt */}
             <div className="flex flex-col gap-5">
                 <RecipeInformationSection
-                    recipe={recipe}
+                    recipe={recipeWithCalculatedFragrance}
                     sizes={recipePartSizes}
                     status={status}
                     isOpen={openSections.includes("recipe-info")}

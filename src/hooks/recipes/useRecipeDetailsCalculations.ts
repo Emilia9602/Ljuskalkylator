@@ -287,6 +287,40 @@ export function useRecipeDetailsCalculations({
         );
     }, [calculationInput, materialDensities, containers]);
 
+    // Beräkna receptets totala doftmängd för samtliga ljus.
+    const totalFragranceWeight = useMemo<number | null>(() => {
+        if (!calculationInput?.hasFragrance) return 0;
+        if (!calculatedRecipe) return null;
+
+        let total = 0;
+
+        for (const calculatedSize of calculatedRecipe.sizes) {
+            const inputSize = calculationInput.sizes.find(
+                (size) => String(size.id) === calculatedSize.sizeId,
+            );
+
+            if (!inputSize || inputSize.quantity.trim() === "") {
+                return null;
+            }
+
+            const quantity = Number(inputSize.quantity);
+
+            if (!Number.isFinite(quantity) || quantity < 0) {
+                return null;
+            }
+
+            for (const part of calculatedSize.parts) {
+                if (!Number.isFinite(part.fragranceWeight)) {
+                    return null;
+                }
+
+                total += part.fragranceWeight * quantity;
+            }
+        }
+
+        return total;
+    }, [calculationInput, calculatedRecipe]);
+
     const currentMaterialSources = useMemo<MaterialCostSource[]>(
         () =>
             currentMaterials.map((material) => ({
@@ -692,5 +726,6 @@ export function useRecipeDetailsCalculations({
         costsIncomplete,
         hasCompleteCosts,
         totalWeight,
+        totalFragranceWeight,
     };
 }
