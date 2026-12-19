@@ -89,6 +89,10 @@ export function useCalculatorSectionNavigation({
     const openNextSection = (number: number) => {
         const nextNumber = number + 1;
 
+        if (!ALL_SECTIONS.includes(nextNumber)) {
+            return;
+        }
+
         setOpenSections((current) => ({
             ...current,
             [number]: false,

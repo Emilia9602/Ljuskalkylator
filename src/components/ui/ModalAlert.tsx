@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import Button from "./Button"
 import IconBox from "./IconBox"
+import useBodyScrollLock from "../../hooks/useBodyScrollLock"
 
 export type ModalAlertData = {
     type: "success" | "error" | "info" | "confirm"
@@ -18,16 +19,7 @@ type Props = {
 }
 
 export default function ModalAlert({ modal, onClose }: Props) {
-    useEffect(() => {
-        if (!modal) return
-
-        const originalOverflow = document.body.style.overflow
-        document.body.style.overflow = "hidden"
-
-        return () => {
-            document.body.style.overflow = originalOverflow
-        }
-    }, [modal])
+    useBodyScrollLock(Boolean(modal))
 
     useEffect(() => {
         if (!modal) return

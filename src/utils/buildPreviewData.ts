@@ -59,6 +59,8 @@ function buildSizeCostDisplay(
             custom: null,
             leftPer: "Kan inte beräknas än",
             incomplete: false,
+            hasKnownCost: false,
+            hasKnownRemainingAmount: false,
         };
     }
 
@@ -92,6 +94,8 @@ function buildSizeCostDisplay(
         ? pricingResult.knownRemainingAmount
         : pricingResult.remainingAmount;
 
+    const hasKnownRemainingAmount = remainingAmount !== null;
+
     const leftPer =
         remainingAmount !== null
             ? formatCurrency(remainingAmount)
@@ -103,6 +107,8 @@ function buildSizeCostDisplay(
         custom,
         leftPer,
         incomplete,
+        hasKnownCost,
+        hasKnownRemainingAmount,
     };
 }
 

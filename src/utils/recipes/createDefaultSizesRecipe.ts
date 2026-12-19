@@ -5,6 +5,16 @@ import type {
     PricingMethod,
 } from "../../types/settings.types";
 
+type DefaultRecipeSettings = Pick<
+    Settings,
+    | "default_fill_percentage"
+    | "default_fragrance_percentage"
+    | "pricing_method"
+    | "default_markup"
+    | "default_margin"
+    | "default_vat"
+>;
+
 function createDefaultPart(waxRatios: SettingWaxRatio[]): CandlePart {
     return {
         id: crypto.randomUUID(),
@@ -26,7 +36,7 @@ function createDefaultPart(waxRatios: SettingWaxRatio[]): CandlePart {
 }
 
 export function createDefaultSizesRecipe(
-    settings: Settings,
+    settings: DefaultRecipeSettings,
     waxRatios: SettingWaxRatio[]
 ): SizesRecipe {
     return {

@@ -6,6 +6,8 @@ export interface PreviewSize {
     custom: string | null;
     leftPer: string;
     incomplete: boolean;
+    hasKnownCost: boolean;
+    hasKnownRemainingAmount: boolean;
 }
 
 export interface PreviewStatus {

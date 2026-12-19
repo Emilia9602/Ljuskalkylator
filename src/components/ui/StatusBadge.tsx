@@ -42,7 +42,7 @@ function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
         godkant: "godkant",
     } as const
 
-    const normalizedStatus = statusMap[status] ?? "utkast"
+    const normalizedStatus = statusMap[status]
     const config = STATUS_STYLES[normalizedStatus]
 
     return (

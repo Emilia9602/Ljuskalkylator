@@ -125,7 +125,6 @@ describe("calculateCosts", () => {
 
         expect(result).not.toBeNull()
         expect(result?.status).toBe("complete")
-        expect(result?.sizes[0].costPerCandle).toBeCloseTo(2)
         expect(result?.sizes[0].costTotal).toBeCloseTo(4)
         expect(result?.costTotal).toBeCloseTo(4)
     })

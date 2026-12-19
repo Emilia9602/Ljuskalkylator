@@ -502,6 +502,7 @@ function RecipesPage() {
 
                             <div className="mt-6 flex justify-end gap-2">
                                 <Button
+                                    type="button"
                                     variant="secondary"
                                     onClick={() => setCopyingRecipe(null)}
                                 >

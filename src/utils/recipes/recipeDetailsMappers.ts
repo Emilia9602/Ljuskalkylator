@@ -148,7 +148,7 @@ export function mapRecipeToDetailsData(
         fragranceName: data.has_fragrance
             ? fragranceSnapshot?.name ?? currentFragrance?.name ?? ""
             : "",
-        fragranceAmount: 0,
+        fragranceAmount: null,
         notes: data.notes ?? "",
         materialPricesSavedAt:
             latestSnapshot?.created_at ?? data.updated_at,

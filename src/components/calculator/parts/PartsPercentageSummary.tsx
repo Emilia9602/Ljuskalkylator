@@ -3,7 +3,10 @@ import {
     calculateSizeWeights,
     type SizeWeightContainer,
 } from "../../../utils/calculations/calculateSizeWeights"
-import { calculateContainerFillWeight } from "../../../utils/calculations/calculateSuggestedCandleWeight"
+import {
+    calculateContainerFillWeight,
+    calculateSuggestedCandleWeightDetailed,
+} from "../../../utils/calculations/calculateSuggestedCandleWeight"
 import type { MaterialDensities } from "../../../utils/calculations/calculatePartWaxWeights"
 
 interface PartsPercentageSummaryProps {
@@ -41,7 +44,6 @@ function PartsPercentageSummary({
 
     if (!selectedSize) return null
 
-    // Summera delarna var för sig: procent och gram.
     let percentageTotal = 0
     let gramTotal = 0
     let hasInvalidAmount = false
@@ -49,7 +51,6 @@ function PartsPercentageSummary({
     for (const part of selectedSize.parts) {
         const value = part.amount.trim()
 
-        // En tom del har ännu inte tilldelats någon andel.
         if (value === "") continue
 
         const amount = Number(value)
@@ -66,8 +67,6 @@ function PartsPercentageSummary({
         }
     }
 
-    // Vikt per ljus för den valda storleken. Behövs för att räkna om
-    // gram till procent och för att visa hur många gram som återstår.
     const weightPerCandle = (() => {
         if (recipe.calculationMode === "perCandle") {
             return parsePositiveNumber(selectedSize.weightPerCandle)
@@ -80,22 +79,37 @@ function PartsPercentageSummary({
         )
     })()
 
-    // Saknas vikt per ljus används en ungefärlig vikt för ett fyllt ljus,
-    // räknad från behållarens volym, fyllnadsgrad och vaxets densitet.
     const containerVolume =
         containers.find((item) => item.id === selectedSize.containerId)
             ?.volume ?? null
 
-    const estimatedWeight =
+    // Försök först med den detaljerade beräkningen.
+    // Den fungerar när alla delar och vaxfördelningar är giltiga.
+    const detailedWeightResult =
         weightPerCandle === null && gramTotal > 0
-            ? calculateContainerFillWeight(
+            ? calculateSuggestedCandleWeightDetailed(
                 selectedSize,
                 densities,
                 containerVolume,
             )
             : null
 
-    const isEstimate = weightPerCandle === null && estimatedWeight !== null
+    // Om receptet ännu inte är komplett används den befintliga
+    // ungefärliga uppskattningen som fallback.
+    const estimatedWeight =
+        weightPerCandle === null && gramTotal > 0
+            ? detailedWeightResult?.weight ??
+            calculateContainerFillWeight(
+                selectedSize,
+                densities,
+                containerVolume,
+            )
+            : null
+
+    const isEstimate =
+        weightPerCandle === null &&
+        estimatedWeight !== null &&
+        detailedWeightResult?.weight === null
 
     const referenceWeight = weightPerCandle ?? estimatedWeight
 
@@ -113,10 +127,8 @@ function PartsPercentageSummary({
     const difference =
         totalPercentage !== null ? totalPercentage - 100 : null
 
-    const isComplete =
-        difference !== null && Math.abs(difference) < 0.005
+    const isComplete = difference !== null && Math.abs(difference) < 0.005
 
-    // Hur många gram som återstår eller är för mycket.
     const differenceInGrams =
         difference !== null && hasWeight
             ? Math.abs(difference / 100) * referenceWeight
@@ -125,14 +137,12 @@ function PartsPercentageSummary({
     const text = (() => {
         if (hasInvalidAmount) return "Summa: –"
 
-        // Gram kan inte räknas om utan vikt per ljus.
         if (totalPercentage === null) {
             return percentageTotal > 0
                 ? `Summa: ${formatAmount(percentageTotal)} % + ${formatAmount(gramTotal)} g`
                 : `Summa: ${formatAmount(gramTotal)} g`
         }
 
-        // "ca" när summan bygger på en ungefärlig vikt från behållaren.
         const about = isEstimate ? "ca " : ""
 
         if (isComplete) {

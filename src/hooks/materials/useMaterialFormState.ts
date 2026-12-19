@@ -42,6 +42,29 @@ function isPurchaseUnit(value: unknown): value is PurchaseUnit {
     return value === "g" || value === "ml" || value === "pcs";
 }
 
+function getDefaultPurchaseUnit(type: MaterialType): PurchaseUnit {
+    return type === "wick" || type === "container" ? "pcs" : "g";
+}
+
+function isPurchaseUnitValidForType(
+    type: MaterialType,
+    unit: PurchaseUnit,
+): boolean {
+    if (type === "wick" || type === "container") {
+        return unit === "pcs";
+    }
+
+    return unit === "g" || unit === "ml";
+}
+
+function clearStoredFormState() {
+    try {
+        sessionStorage.removeItem(MATERIAL_FORM_PAGE_DRAFT_KEY);
+    } catch {
+        // sessionStorage kan vara otillgängligt.
+    }
+}
+
 function readMaterialFormState(): MaterialFormPageState {
     try {
         const storedState = sessionStorage.getItem(
@@ -55,7 +78,7 @@ function readMaterialFormState(): MaterialFormPageState {
         const parsed: unknown = JSON.parse(storedState);
 
         if (typeof parsed !== "object" || parsed === null) {
-            sessionStorage.removeItem(MATERIAL_FORM_PAGE_DRAFT_KEY);
+            clearStoredFormState();
             return DEFAULT_MATERIAL_FORM_STATE;
         }
 
@@ -68,9 +91,13 @@ function readMaterialFormState(): MaterialFormPageState {
                 typeof state.selectedMaterialId === "string"
             ) ||
             !isMaterialType(state.formMaterialType) ||
-            !isPurchaseUnit(state.purchaseUnit)
+            !isPurchaseUnit(state.purchaseUnit) ||
+            !isPurchaseUnitValidForType(
+                state.formMaterialType,
+                state.purchaseUnit,
+            )
         ) {
-            sessionStorage.removeItem(MATERIAL_FORM_PAGE_DRAFT_KEY);
+            clearStoredFormState();
             return DEFAULT_MATERIAL_FORM_STATE;
         }
 
@@ -81,6 +108,7 @@ function readMaterialFormState(): MaterialFormPageState {
             purchaseUnit: state.purchaseUnit,
         };
     } catch {
+        clearStoredFormState();
         return DEFAULT_MATERIAL_FORM_STATE;
     }
 }
@@ -166,11 +194,20 @@ export function useMaterialFormState({
 
     // Öppna formuläret för redigering.
     const openEditForm = (material: MaterialListItem) => {
+        const materialPurchaseUnit = material.purchaseUnit;
+
         setMaterialFormState({
             isFormOpen: true,
             selectedMaterialId: material.id,
             formMaterialType: material.type,
-            purchaseUnit: material.purchaseUnit ?? "g",
+            purchaseUnit:
+                materialPurchaseUnit &&
+                    isPurchaseUnitValidForType(
+                        material.type,
+                        materialPurchaseUnit,
+                    )
+                    ? materialPurchaseUnit
+                    : getDefaultPurchaseUnit(material.type),
         });
     };
 
@@ -187,10 +224,7 @@ export function useMaterialFormState({
         setMaterialFormState((current) => ({
             ...current,
             formMaterialType: type,
-            purchaseUnit:
-                type === "wick" || type === "container"
-                    ? "pcs"
-                    : "g",
+            purchaseUnit: getDefaultPurchaseUnit(type),
         }));
     };
 

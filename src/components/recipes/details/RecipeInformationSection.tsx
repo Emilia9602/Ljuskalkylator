@@ -37,7 +37,7 @@ function RecipeInformationSection({
     const hasFragrance = Boolean(recipe.fragranceName.trim())
 
     const fragranceText = hasFragrance
-        ? recipe.fragranceAmount > 0
+        ? recipe.fragranceAmount !== null
             ? `${recipe.fragranceName} · totalt ${formatNumber(recipe.fragranceAmount)} g`
             : `${recipe.fragranceName} · mängd ej beräknad`
         : "Doftfritt"

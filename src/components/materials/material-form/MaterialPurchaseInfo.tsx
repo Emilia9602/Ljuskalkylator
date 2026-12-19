@@ -83,7 +83,7 @@ function MaterialPurchaseInfo({
                     <input
                         id="material-quantity"
                         type="number"
-                        min="0"
+                        min="0.01"
                         step="0.01"
                         value={purchaseQuantity}
                         onChange={(event) =>
@@ -131,11 +131,16 @@ function MaterialPurchaseInfo({
                             <select
                                 id="material-unit"
                                 value={purchaseUnit}
-                                onChange={(event) =>
-                                    onPurchaseUnitChange(
-                                        event.target.value as PurchaseUnit
-                                    )
-                                }
+                                onChange={(event) => {
+                                    const selectedUnit = event.target.value
+
+                                    if (
+                                        selectedUnit === "g" ||
+                                        selectedUnit === "ml"
+                                    ) {
+                                        onPurchaseUnitChange(selectedUnit)
+                                    }
+                                }}
                                 className={selectClass()}
                             >
                                 <option value="g">Gram (g)</option>

@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import type { ReactNode } from "react"
 import { X } from "lucide-react"
+import useBodyScrollLock from "../../../hooks/useBodyScrollLock"
 
 interface TemplateFormModalProps {
     title: string
@@ -13,11 +14,9 @@ function TemplateFormModal({
     children,
     onClose,
 }: TemplateFormModalProps) {
+    useBodyScrollLock()
+
     useEffect(() => {
-        const originalOverflow = document.body.style.overflow
-
-        document.body.style.overflow = "hidden"
-
         function handleKeyDown(event: KeyboardEvent) {
             if (event.key === "Escape") {
                 onClose()
@@ -27,7 +26,6 @@ function TemplateFormModal({
         window.addEventListener("keydown", handleKeyDown)
 
         return () => {
-            document.body.style.overflow = originalOverflow
             window.removeEventListener("keydown", handleKeyDown)
         }
     }, [onClose])

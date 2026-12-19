@@ -318,6 +318,9 @@ export function calculatePricing(
 
         knownRemainingAmount,
         knownRemainingPercentage,
-        remainingIsUpperBound: !complete,
+        remainingIsUpperBound:
+            !complete &&
+            hasKnownCost &&
+            knownRemainingAmount !== null,
     };
 }

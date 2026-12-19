@@ -123,11 +123,13 @@ function PriceComparisonContent({
     comparison: RecipePriceComparison;
     sizes: CandleSize[];
 }) {
+    const totalDifference = getRecipeCostDifference(
+        comparison.savedCosts,
+        comparison.currentCosts,
+    );
+
     const hasChanges =
-        getRecipeCostDifference(
-            comparison.savedCosts,
-            comparison.currentCosts,
-        ) !== 0;
+        totalDifference !== null && totalDifference !== 0;
 
     return (
         <div className="mt-5 flex flex-col gap-5">
@@ -210,8 +212,9 @@ function PriceComparisonContent({
                             Nuvarande materialkostnad
                         </span>
                         <span className="whitespace-nowrap font-semibold tabular-nums text-foreground">
-                            {comparison.savedCosts.status === "complete"
-                                ? formatMoney(comparison.savedCosts.costTotal!)
+                            {comparison.savedCosts.status === "complete" &&
+                                comparison.savedCosts.costTotal !== null
+                                ? formatMoney(comparison.savedCosts.costTotal)
                                 : `Minst ${formatMoney(comparison.savedCosts.knownCostTotal)}`}
                         </span>
                     </div>
@@ -221,8 +224,9 @@ function PriceComparisonContent({
                             Ny materialkostnad
                         </span>
                         <span className="whitespace-nowrap font-semibold tabular-nums text-foreground">
-                            {comparison.currentCosts.status === "complete"
-                                ? formatMoney(comparison.currentCosts.costTotal!)
+                            {comparison.currentCosts.status === "complete" &&
+                                comparison.currentCosts.costTotal !== null
+                                ? formatMoney(comparison.currentCosts.costTotal)
                                 : `Minst ${formatMoney(comparison.currentCosts.knownCostTotal)}`}
                         </span>
                     </div>
@@ -232,17 +236,9 @@ function PriceComparisonContent({
                             Total skillnad
                         </span>
                         <span className="whitespace-nowrap font-bold tabular-nums text-foreground">
-                            {getRecipeCostDifference(
-                                comparison.savedCosts,
-                                comparison.currentCosts,
-                            ) === null
+                            {totalDifference === null
                                 ? "Kan inte jämföras"
-                                : getSignedDifference(
-                                    getRecipeCostDifference(
-                                        comparison.savedCosts,
-                                        comparison.currentCosts,
-                                    )!,
-                                )}
+                                : getSignedDifference(totalDifference)}
                         </span>
                     </div>
                 </div>
@@ -285,6 +281,14 @@ function PriceComparisonContent({
                             sizeCost,
                         );
 
+                        const materialCostText =
+                            sizeCost.status === "complete" &&
+                                sizeCost.costPerCandle !== null
+                                ? `${formatMoney(sizeCost.costPerCandle)} per ljus i material`
+                                : sizeCost.status === "incomplete"
+                                    ? `Minst ${formatMoney(sizeCost.knownCostPerCandle)} per ljus i material`
+                                    : "Kan inte beräknas";
+
                         return (
                             <div
                                 key={size.id}
@@ -295,9 +299,7 @@ function PriceComparisonContent({
                                         {size.name}
                                     </p>
                                     <p className="mt-1 text-xs text-muted">
-                                        {sizeCost.status === "complete"
-                                            ? `${formatMoney(sizeCost.costPerCandle ?? 0)} per ljus i material`
-                                            : `Minst ${formatMoney(sizeCost.knownCostPerCandle)} per ljus i material`}
+                                        {materialCostText}
                                     </p>
                                 </div>
 
@@ -325,7 +327,7 @@ function PriceComparisonContent({
                 </div>
             </section>
 
-            {!hasChanges && (
+            {!hasChanges && totalDifference !== null && (
                 <p className="rounded-xl bg-background p-3 text-sm text-muted">
                     Materialpriserna verkar redan vara aktuella.
                 </p>

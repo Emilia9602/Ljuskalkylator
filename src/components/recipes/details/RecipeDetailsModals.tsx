@@ -1,27 +1,27 @@
-import { useEffect } from "react";
-import type { CandleSize } from "../../../types/recipe.types";
-import type { ModalType } from "../../../types/recipe-details.types";
-import type { RecipePriceComparison } from "../../../utils/calculations/calculateRecipePriceComparison";
-import RecipeActionModal from "./modal/RecipeActionModal";
-import RecipePriceModal from "./modal/RecipePriceModal";
+import type { CandleSize } from "../../../types/recipe.types"
+import type { ModalType } from "../../../types/recipe-details.types"
+import type { RecipePriceComparison } from "../../../utils/calculations/calculateRecipePriceComparison"
+import useBodyScrollLock from "../../../hooks/useBodyScrollLock"
+import RecipeActionModal from "./modal/RecipeActionModal"
+import RecipePriceModal from "./modal/RecipePriceModal"
 
 type RecipeDetailsModalsProps = {
-    modalType: ModalType;
-    recipeName: string;
-    copyName: string;
-    onCopyNameChange: (value: string) => void;
-    onClose: () => void;
-    onApprove: () => void;
-    onArchive: () => void;
-    onRestore: () => void;
-    onDelete: () => void;
-    onCopy: () => void;
-    priceComparison: RecipePriceComparison | null;
-    sizes: CandleSize[];
-    isUpdatingPrices: boolean;
-    updatePricesError: string | null;
-    onUpdatePrices: () => void;
-};
+    modalType: ModalType
+    recipeName: string
+    copyName: string
+    onCopyNameChange: (value: string) => void
+    onClose: () => void
+    onApprove: () => void
+    onArchive: () => void
+    onRestore: () => void
+    onDelete: () => void
+    onCopy: () => void
+    priceComparison: RecipePriceComparison | null
+    sizes: CandleSize[]
+    isUpdatingPrices: boolean
+    updatePricesError: string | null
+    onUpdatePrices: () => void
+}
 
 function RecipeDetailsModals({
     modalType,
@@ -40,18 +40,9 @@ function RecipeDetailsModals({
     updatePricesError,
     onUpdatePrices,
 }: RecipeDetailsModalsProps) {
-    useEffect(() => {
-        if (!modalType) return;
+    useBodyScrollLock(Boolean(modalType))
 
-        const originalOverflow = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-
-        return () => {
-            document.body.style.overflow = originalOverflow;
-        };
-    }, [modalType]);
-
-    if (!modalType) return null;
+    if (!modalType) return null
 
     if (modalType === "prices") {
         return (
@@ -64,7 +55,7 @@ function RecipeDetailsModals({
                 updatePricesError={updatePricesError}
                 onUpdatePrices={onUpdatePrices}
             />
-        );
+        )
     }
 
     return (
@@ -80,7 +71,7 @@ function RecipeDetailsModals({
             onDelete={onDelete}
             onCopy={onCopy}
         />
-    );
+    )
 }
 
-export default RecipeDetailsModals;
+export default RecipeDetailsModals

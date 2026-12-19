@@ -38,11 +38,11 @@ function getMaterialGroupCost(materials: MaterialCost[]): {
     knownCost: number;
     status: CostStatus;
 } {
-    const status: CostStatus = materials.every(
-        (material) => material.status === "complete",
-    )
-        ? "complete"
-        : "incomplete";
+    const status: CostStatus =
+        materials.length > 0 &&
+            materials.every((material) => material.status === "complete")
+            ? "complete"
+            : "incomplete";
 
     const knownCost = materials.reduce(
         (total, material) => total + (material.costPerCandle ?? 0),

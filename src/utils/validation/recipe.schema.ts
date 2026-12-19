@@ -114,9 +114,6 @@ const recipeStructureSchema = z.object({
     fragranceMaterialId: z.string().nullable(),
 });
 
-// Tillåter ofärdiga recept medan användaren arbetar med dem.
-export const recipeDraftSchema = recipeStructureSchema;
-
 // Material som används vid valideringen.
 // Listorna hämtas från samma materialregister som formuläret använder.
 export type RecipeValidationMaterials = {
@@ -129,6 +126,15 @@ export type RecipeValidationMaterials = {
     fragrances: Material[];
     waxes: Material[];
     wicks: Material[];
+
+    // Separat beräkningsunderlag.
+    // I redigeringsläget hämtas dessa värden från receptets snapshots.
+    calculationContainers?: (
+        Pick<Material, "id"> & {
+            volume: Material["container_volume"];
+        }
+    )[];
+    calculationDensities?: MaterialDensities;
 };
 
 // Hämtar densiteter från materialregistret till beräkningarna.
@@ -164,16 +170,23 @@ export function createCompleteRecipeSchema(
     materials: RecipeValidationMaterials,
 ) {
     return recipeStructureSchema.superRefine((recipe, ctx) => {
+        // Använd snapshots för beräkningar när ett separat
+        // beräkningsunderlag har skickats in.
+        const calculationContainers =
+            materials.calculationContainers ?? materials.containers;
+
+        const densities =
+            materials.calculationDensities ??
+            getMaterialDensities(
+                materials,
+                recipe.fragranceMaterialId,
+            );
+
         // Beräknade storleksvikter använder samma behållarlista
-        // som den övriga valideringen.
+        // som den övriga beräkningen.
         const calculatedSizes = calculateSizeWeights(
             recipe,
-            materials.containers,
-        );
-
-        const densities = getMaterialDensities(
-            materials,
-            recipe.fragranceMaterialId,
+            calculationContainers,
         );
 
         // Receptet måste innehålla minst en storlek.
@@ -231,7 +244,7 @@ export function createCompleteRecipeSchema(
                 );
             }
 
-            // Behållare måste vara vald och finnas i materialregistret.
+            // Behållaren måste fortfarande finnas i materialregistret.
             const container = materials.containers.find(
                 (material) => material.id === size.containerId,
             );
@@ -244,6 +257,15 @@ export function createCompleteRecipeSchema(
                 );
             }
 
+            // Volymen hämtas från beräkningsunderlaget.
+            // Om snapshots används och en snapshot saknas
+            // ska vi inte tyst falla tillbaka till aktuell volym.
+            const calculationContainer = materials.calculationContainers
+                ? materials.calculationContainers.find(
+                    (material) => material.id === size.containerId,
+                )
+                : container;
+
             // Behållarens volym behövs vid automatisk fördelning
             // av totalvikten mellan ljusstorlekarna.
             const usesAutomaticWeight =
@@ -255,10 +277,10 @@ export function createCompleteRecipeSchema(
 
             if (
                 usesAutomaticWeight &&
-                (!container ||
-                    container.volume === null ||
-                    !Number.isFinite(container.volume) ||
-                    container.volume <= 0)
+                (!calculationContainer ||
+                    calculationContainer.volume === null ||
+                    !Number.isFinite(calculationContainer.volume) ||
+                    calculationContainer.volume <= 0)
             ) {
                 addIssue(
                     ctx,
@@ -325,7 +347,7 @@ export function createCompleteRecipeSchema(
                     size.parts.some(
                         (part) => part.fragranceMode === "ml",
                     ) &&
-                    !isValidDensity(fragrance.density)
+                    !isValidDensity(densities.fragrance)
                 ) {
                     addIssue(
                         ctx,
@@ -445,7 +467,9 @@ export function createCompleteRecipeSchema(
                     if (
                         dye.unit === "ml" &&
                         selectedDye &&
-                        !isValidDensity(selectedDye.density)
+                        !isValidDensity(
+                            densities.dyes[selectedDye.id] ?? null,
+                        )
                     ) {
                         addIssue(
                             ctx,
@@ -664,7 +688,7 @@ export function createCompleteRecipeSchema(
             const calculatedRecipe = calculateFullRecipe(
                 recipe,
                 densities,
-                materials.containers,
+                calculationContainers,
             );
 
             if (!calculatedRecipe) {

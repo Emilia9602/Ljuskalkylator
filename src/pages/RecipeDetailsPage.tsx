@@ -67,6 +67,7 @@ function RecipeDetailsPage() {
     const {
         data: currentMaterials = [],
         isLoading: isLoadingMaterials,
+        isError: isMaterialsError,
     } = useMaterials();
 
     const refreshMaterialPrices = useRefreshMaterialPrices();
@@ -179,7 +180,6 @@ function RecipeDetailsPage() {
         setStatus,
         isArchived,
         setIsArchived,
-        isCopy,
         openSections,
         allOpen,
         toggleSection,
@@ -233,7 +233,7 @@ function RecipeDetailsPage() {
     const recipeWithCalculatedFragrance = recipe
         ? {
             ...recipe,
-            fragranceAmount: totalFragranceWeight ?? 0,
+            fragranceAmount: totalFragranceWeight,
         }
         : null;
 
@@ -320,6 +320,17 @@ function RecipeDetailsPage() {
             </button>
 
             {/* Informationsmeddelanden */}
+            {isMaterialsError && (
+                <p
+                    role="status"
+                    className="m-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted"
+                >
+                    Materialregistret kunde inte hämtas. Receptets sparade
+                    uppgifter visas, men aktuella materialpriser och
+                    materialuppgifter kan saknas.
+                </p>
+            )}
+
             {isArchived && (
                 <RecipeDetailsBanner
                     type="archived"
@@ -330,21 +341,10 @@ function RecipeDetailsPage() {
                 />
             )}
 
-            {isCopy && (
-                <RecipeDetailsBanner
-                    type="copy"
-                    originalRecipeName={recipe.name}
-                    primaryLabel="Visa originalet"
-                    onPrimaryAction={() =>
-                        navigate(`/recipes/${recipe.id}`)
-                    }
-                />
-            )}
-
             {/* Huvudkort */}
             <section className="flex flex-col gap-[18px] rounded-[20px] border border-border bg-surface p-[18px] shadow-sm sm:p-6">
                 <RecipeDetailsHeader
-                    name={isCopy ? copyName : recipe.name}
+                    name={recipe.name}
                     status={status}
                     updatedAt={recipe.updatedAt}
                     editTo={editTo}
@@ -439,7 +439,6 @@ function RecipeDetailsPage() {
                     sizes={costSizes}
                     materialPricesSavedAt={recipe.materialPricesSavedAt}
                     usesCurrentPrices={isDraft}
-                    isCopy={isCopy}
                     isArchived={isArchived}
                     isOpen={openSections.includes("recipe-costs")}
                     onToggle={() => toggleSection("recipe-costs")}
