@@ -182,6 +182,9 @@ function MaterialFormModal({
 
         setFormError(null)
         setFieldErrors({})
+        // Fyll bara formuläret när modalen öppnas eller ett annat material väljs,
+        // så att inmatningen inte skrivs över när materialdatan hämtas om.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen, material?.id])
 
     // Spara formulärfälten löpande i den aktuella webbläsarfliken.
