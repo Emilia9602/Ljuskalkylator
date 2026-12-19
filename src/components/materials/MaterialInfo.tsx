@@ -1,6 +1,9 @@
 import type { ReactNode } from "react"
 import { CircleAlert } from "lucide-react"
-import type { MaterialType } from "../../types/material.types"
+import type {
+    MaterialType,
+    PurchaseUnit,
+} from "../../types/material.types"
 
 export type MaterialListItem = {
     id: string
@@ -8,7 +11,7 @@ export type MaterialListItem = {
     type: MaterialType
     purchasePrice: number | null
     purchaseQuantity: number | null
-    purchaseUnit: "g" | "ml" | "pcs" | null
+    purchaseUnit: PurchaseUnit | null
     density: number | null
     containerVolume: number | null
     isArchived: boolean
@@ -111,14 +114,15 @@ export function getMissingInfo(
 
     if (
         ["wax", "fragrance", "dye"].includes(material.type) &&
-        material.density === null
+        (material.density === null || material.density <= 0)
     ) {
         missing.push(MISSING_INFO_LABELS.density)
     }
 
     if (
         material.type === "container" &&
-        material.containerVolume === null
+        (material.containerVolume === null ||
+            material.containerVolume <= 0)
     ) {
         missing.push(MISSING_INFO_LABELS.volume)
     }

@@ -633,6 +633,10 @@ export type Database = {
         Args: { p_name: string; p_recipe_id: number }
         Returns: number
       }
+      create_template_with_ingredients: {
+        Args: { p_ingredients: Json; p_template: Json }
+        Returns: string
+      }
       has_role: { Args: { required_role: string }; Returns: boolean }
       refresh_recipe_material_snapshots: {
         Args: { p_recipe_id: number }
@@ -641,6 +645,10 @@ export type Database = {
       save_recipe: {
         Args: { p_recipe: Json; p_recipe_id: number; p_status: string }
         Returns: number
+      }
+      update_template_with_ingredients: {
+        Args: { p_ingredients: Json; p_template: Json; p_template_id: string }
+        Returns: string
       }
     }
     Enums: {

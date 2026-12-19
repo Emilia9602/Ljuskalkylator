@@ -1,6 +1,7 @@
 import Card from "../ui/Card"
 import type { MaterialListItem } from "./MaterialInfo"
 import type { MaterialView } from "./MaterialsFilters"
+import { formatMoney } from "../../utils/formatters/recipeDetailsFormatters"
 import EmptyState from "./materials-list/EmptyState"
 import DesktopTable from "./materials-list/DesktopTable"
 import MobileMaterialRow from "./materials-list/MobileMaterialRow"
@@ -21,10 +22,7 @@ interface MaterialsListProps {
 function formatPrice(value: number | null): string {
     if (value === null) return "Saknas"
 
-    return `${value.toLocaleString("sv-SE", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-    })} kr`
+    return formatMoney(value)
 }
 
 function getUnitLabel(unit: MaterialListItem["purchaseUnit"]): string {
@@ -79,7 +77,9 @@ function formatUnitCost(material: MaterialListItem): string {
         maximumFractionDigits: decimals,
     })
 
-    return unit ? `${formattedCost} kr/${unit}` : `${formattedCost} kr`
+    return unit
+        ? `${formattedCost}\u00A0kr/${unit}`
+        : `${formattedCost}\u00A0kr`
 }
 
 function MaterialsList({

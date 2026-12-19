@@ -108,6 +108,11 @@ function SizePricingCard({
             isComplete ||
             sizeCost.materials.some(
                 (material) => material.costPerCandle !== null,
+            ) ||
+            sizeCost.parts.some((part) =>
+                part.materials.some(
+                    (material) => material.costPerCandle !== null,
+                ),
             );
 
         result.incomplete = !isComplete && result.hasKnownCost;
@@ -500,8 +505,8 @@ function SizePricingCard({
                     <div className={resultValueClassName}>
                         <span
                             className={`whitespace-nowrap text-sm font-semibold tabular-nums ${result.leftIsNegative
-                                    ? "text-danger"
-                                    : "text-foreground"
+                                ? "text-danger"
+                                : "text-foreground"
                                 }`}
                         >
                             {result.leftMainText}
@@ -510,8 +515,8 @@ function SizePricingCard({
                         {result.leftSubText && (
                             <span
                                 className={`whitespace-nowrap text-xs tabular-nums ${result.leftIsNegative
-                                        ? "text-danger"
-                                        : "text-muted"
+                                    ? "text-danger"
+                                    : "text-muted"
                                     }`}
                             >
                                 {result.leftSubText}
@@ -523,14 +528,14 @@ function SizePricingCard({
                 {/* För hela storleken */}
                 <div className={resultRowClassName}>
                     <span className="min-w-0 text-foreground">
-                        För hela storleken ({sizeCost?.quantity ?? 0} ljus)
+                        För hela storleken ({sizeCost?.quantity ?? "–"} ljus)
                     </span>
 
                     <div className={resultValueClassName}>
                         <span
                             className={`whitespace-nowrap text-sm font-semibold tabular-nums ${result.leftIsNegative
-                                    ? "text-danger"
-                                    : "text-foreground"
+                                ? "text-danger"
+                                : "text-foreground"
                                 }`}
                         >
                             {result.leftTotalText}

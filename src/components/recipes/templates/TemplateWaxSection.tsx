@@ -36,12 +36,27 @@ function TemplateWaxSection({
 }: TemplateWaxSectionProps) {
     const [rowToRemove, setRowToRemove] = useState<number | null>(null)
 
-    const totalPercentage = rows.reduce(
-        (total, row) => total + (Number(row.amount) || 0),
-        0
-    )
+    const totalPercentage = rows.reduce((total, row) => {
+        const amount = Number(row.amount)
 
-    const isComplete = Math.abs(totalPercentage - 100) < 0.005
+        return total + (Number.isFinite(amount) ? amount : 0)
+    }, 0)
+
+    const hasValidRows =
+        rows.length > 0 &&
+        rows.every((row) => {
+            const amount = Number(row.amount)
+
+            return (
+                Boolean(row.materialId) &&
+                Boolean(row.amount.trim()) &&
+                Number.isFinite(amount) &&
+                amount > 0
+            )
+        })
+
+    const isComplete =
+        hasValidRows && Math.abs(totalPercentage - 100) < 0.005
 
     const selectedRow = rows.find(
         (row) => row.rowId === rowToRemove
@@ -104,7 +119,7 @@ function TemplateWaxSection({
                             <input
                                 id={`template-wax-amount-${row.rowId}`}
                                 type="number"
-                                min="0"
+                                min="0.01"
                                 step="any"
                                 value={row.amount}
                                 onChange={(event) =>

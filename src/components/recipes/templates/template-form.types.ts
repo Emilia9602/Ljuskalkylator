@@ -46,7 +46,7 @@ export interface TemplateFormProps {
         input: TemplateSaveInput,
         ingredients: TemplateIngredientInput[]
     ) => Promise<void>
-    onRename: (name: string) => Promise<void>
+    onRename?: (name: string) => Promise<void>
     onCancel: () => void
 }
 

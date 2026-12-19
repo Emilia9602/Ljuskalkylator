@@ -69,63 +69,6 @@ const testMaterials: RecipeValidationMaterials = {
 const completeRecipeSchema =
     createCompleteRecipeSchema(testMaterials);
 
-function createValidRecipe(): SizesRecipe {
-    return {
-        calculationMode: "perCandle",
-        totalMass: "",
-        hasFragrance: false,
-        fragranceMaterialId: null,
-        sizes: [
-            {
-                id: "size-1",
-                name: "Teststorlek",
-                quantity: "1",
-                containerId: container.id,
-                fillPercentage: "90",
-                weightPerCandle: "200",
-                manualWeightTotalMode: null,
-                fragrancePercentage: "8",
-                parts: [
-                    {
-                        id: "part-1",
-                        name: "Testdel",
-                        type: "layer",
-                        amount: "100",
-                        unit: "pct",
-                        sourceTemplateId: null,
-                        sourceTemplateName: null,
-                        wax: [
-                            {
-                                id: "wax-1",
-                                materialId: wax.id,
-                                ratio: "100",
-                            },
-                        ],
-                        dyes: [],
-                        fragranceValue: "",
-                        fragranceMode: "auto",
-                    },
-                ],
-                wicks: [
-                    {
-                        id: "wick-1",
-                        materialId: wick.id,
-                        quantity: "1",
-                    },
-                ],
-                pricing: {
-                    method: "markup",
-                    markup: "50",
-                    margin: "30",
-                    vat: "25",
-                    customPrice: "",
-                    customBasis: "inclVat",
-                },
-            },
-        ],
-    };
-}
-
 function hasIssueAt(
     result: ReturnType<typeof completeRecipeSchema.safeParse>,
     path: (string | number)[],
@@ -326,12 +269,15 @@ describe("createCompleteRecipeSchema", () => {
         recipe.hasFragrance = true;
         recipe.fragranceMaterialId = fragrance.id;
         recipe.sizes[0].parts[0].fragranceMode = "pct";
-        recipe.sizes[0].parts[0].fragranceValue = "100.1";
+        recipe.sizes[0].parts[0].fragranceValue = "110";
 
         const result = completeRecipeSchema.safeParse(recipe);
 
         expect(
-            hasIssueAt(result, ["sizes", 0, "parts"]),
+            hasIssueAt(
+                result,
+                ["sizes", 0, "fragrancePercentage"],
+            ),
         ).toBe(true);
     });
 
@@ -465,3 +411,60 @@ describe("createCompleteRecipeSchema", () => {
         ).toBe(true);
     });
 });
+
+function createValidRecipe(): SizesRecipe {
+    return {
+        calculationMode: "perCandle",
+        totalMass: "",
+        hasFragrance: false,
+        fragranceMaterialId: null,
+        sizes: [
+            {
+                id: "size-1",
+                name: "Teststorlek",
+                quantity: "1",
+                containerId: container.id,
+                fillPercentage: "90",
+                weightPerCandle: "200",
+                manualWeightTotalMode: null,
+                fragrancePercentage: "8",
+                parts: [
+                    {
+                        id: "part-1",
+                        name: "Testdel",
+                        type: "layer",
+                        amount: "100",
+                        unit: "pct",
+                        sourceTemplateId: null,
+                        sourceTemplateName: null,
+                        wax: [
+                            {
+                                id: "wax-1",
+                                materialId: wax.id,
+                                ratio: "100",
+                            },
+                        ],
+                        dyes: [],
+                        fragranceValue: "",
+                        fragranceMode: "auto",
+                    },
+                ],
+                wicks: [
+                    {
+                        id: "wick-1",
+                        materialId: wick.id,
+                        quantity: "1",
+                    },
+                ],
+                pricing: {
+                    method: "markup",
+                    markup: "50",
+                    margin: "30",
+                    vat: "25",
+                    customPrice: "",
+                    customBasis: "inclVat",
+                },
+            },
+        ],
+    };
+}

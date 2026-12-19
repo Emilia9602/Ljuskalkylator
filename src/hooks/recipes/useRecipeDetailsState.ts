@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import type {
-    ModalType,
-    RecipeStatus,
-} from "../../types/recipe-details.types";
+import type { ModalType, RecipeStatus } from "../../types/recipe-details.types";
 
 const SECTION_IDS = [
     "recipe-info",
@@ -31,7 +28,6 @@ export function useRecipeDetailsState({
 }: UseRecipeDetailsStateProps) {
     const [status, setStatus] = useState<RecipeStatus>("utkast");
     const [isArchived, setIsArchived] = useState(false);
-    const [isCopy] = useState(false);
     const [openSections, setOpenSections] = useState<string[]>([]);
     const [modalType, setModalType] = useState<ModalType>(null);
     const [copyName, setCopyName] = useState("");
@@ -105,7 +101,6 @@ export function useRecipeDetailsState({
         setStatus,
         isArchived,
         setIsArchived,
-        isCopy,
         openSections,
         setOpenSections,
         allOpen,

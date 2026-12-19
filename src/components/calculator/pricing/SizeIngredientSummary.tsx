@@ -98,15 +98,10 @@ function SizeIngredientSummary({
 
     const hasKnownCosts = knownCostMaterials.length > 0;
 
-    const knownCostPerCandle = allCostsComplete
-        ? partCosts.reduce(
-            (total, partCost) => total + (partCost.costPerCandle ?? 0),
-            0,
-        )
-        : knownCostMaterials.reduce(
-            (total, material) => total + (material.costPerCandle ?? 0),
-            0,
-        );
+    const knownCostPerCandle = knownCostMaterials.reduce(
+        (total, material) => total + (material.costPerCandle ?? 0),
+        0,
+    );
 
     const costPerCandleText =
         allCostsComplete
@@ -115,12 +110,28 @@ function SizeIngredientSummary({
                 ? `Minst ${formatCost(knownCostPerCandle)}`
                 : "–";
 
+    // Summera ingrediensernas faktiska kostnad för hela storleken.
+    // Vekar och behållare ingår inte här eftersom de visas i sektion 6.
+    const knownCostTotalMaterials = partCosts
+        .flatMap((partCost) => partCost.materials)
+        .filter((material) => material.costTotal !== null);
+
+    const hasKnownTotalCosts = knownCostTotalMaterials.length > 0;
+
+    const knownCostTotal = knownCostTotalMaterials.reduce(
+        (total, material) => total + (material.costTotal ?? 0),
+        0,
+    );
+
     const quantity = sizeCost?.quantity ?? Number(size.quantity);
 
+    const hasValidQuantity =
+        Number.isFinite(quantity) && quantity > 0;
+
     const costTotalText =
-        hasKnownCosts && Number.isFinite(quantity) && quantity > 0
+        hasKnownTotalCosts && hasValidQuantity
             ? `${allCostsComplete ? "" : "Minst "}${formatCost(
-                knownCostPerCandle * quantity,
+                knownCostTotal,
             )}`
             : "–";
 
@@ -179,8 +190,8 @@ function SizeIngredientSummary({
                         {hasCalculatedWeight && hasTargetWeight && (
                             <span
                                 className={`ml-2 ${weightMatches
-                                        ? "text-[#3F5434]"
-                                        : "text-[#9B6257]"
+                                    ? "text-[#3F5434]"
+                                    : "text-[#9B6257]"
                                     }`}
                             >
                                 {weightMatches

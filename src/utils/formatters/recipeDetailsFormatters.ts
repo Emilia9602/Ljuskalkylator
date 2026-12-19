@@ -9,7 +9,7 @@ export function formatMoney(value: number): string {
     return `${new Intl.NumberFormat("sv-SE", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
-    }).format(value)} kr`
+    }).format(value)}\u00A0kr`
 }
 
 export function formatDate(value: string | null | undefined): string {

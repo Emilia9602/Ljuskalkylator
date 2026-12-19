@@ -16,13 +16,21 @@ function LoginPage() {
         setError("")
         setLoading(true)
 
-        const result = await signIn(email, password)
+        try {
+            const result = await signIn(email, password)
 
-        if (result.error) {
-            setError("Inloggningen misslyckades. Kontrollera e-postadress och lösenord.")
+            if (result.error) {
+                setError(
+                    "Inloggningen misslyckades. Kontrollera e-postadress och lösenord.",
+                )
+            }
+        } catch {
+            setError(
+                "Inloggningen misslyckades. Kontrollera anslutningen och försök igen.",
+            )
+        } finally {
+            setLoading(false)
         }
-
-        setLoading(false)
     }
 
     return (

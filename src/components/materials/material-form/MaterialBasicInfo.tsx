@@ -66,11 +66,16 @@ function MaterialBasicInfo({
                         <select
                             id="material-type"
                             value={materialType}
-                            onChange={(event) =>
-                                onMaterialTypeChange(
-                                    event.target.value as MaterialType
+                            onChange={(event) => {
+                                const selectedType = MATERIAL_TYPES.find(
+                                    (type) =>
+                                        type.value === event.target.value
                                 )
-                            }
+
+                                if (selectedType) {
+                                    onMaterialTypeChange(selectedType.value)
+                                }
+                            }}
                             className={selectClass()}
                         >
                             {MATERIAL_TYPES.map((type) => (

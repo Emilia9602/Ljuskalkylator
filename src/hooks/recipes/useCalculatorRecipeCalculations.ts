@@ -37,59 +37,79 @@ export function useCalculatorRecipeCalculations({
     isEditMode,
     materialSnapshots,
 }: UseCalculatorRecipeCalculationsProps): CalculatorRecipeCalculations {
-    // Hämta densiteter från materialregistret.
+    // Använd snapshots för beräkningar i redigeringsläget.
+    // Nya recept använder alltid aktuella materialuppgifter.
+    const calculationMaterials = useMemo(
+        () =>
+            isEditMode
+                ? materialSnapshots.map((snapshot) => ({
+                    id: snapshot.material_id,
+                    type: snapshot.type,
+                    density: snapshot.density,
+                    container_volume: snapshot.container_volume,
+                }))
+                : materials.map((material) => ({
+                    id: material.id,
+                    type: material.type,
+                    density: material.density,
+                    container_volume: material.container_volume,
+                })),
+        [isEditMode, materialSnapshots, materials],
+    );
+
+    // Hämta densiteter från rätt materialunderlag.
     const materialDensities = useMemo<MaterialDensities>(() => {
-        const fragrances = materials.filter(
-            (material) => material.type === "fragrance",
-        );
-
-        const dyes = materials.filter(
-            (material) => material.type === "dye",
-        );
-
-        const waxes = materials.filter(
-            (material) => material.type === "wax",
+        const fragrance = calculationMaterials.find(
+            (material) =>
+                material.id === sizesRecipe.fragranceMaterialId &&
+                material.type === "fragrance",
         );
 
         return {
-            fragrance:
-                fragrances.find(
-                    (material) =>
-                        material.id === sizesRecipe.fragranceMaterialId,
-                )?.density ?? null,
+            fragrance: fragrance?.density ?? null,
 
             dyes: Object.fromEntries(
-                dyes.map((material) => [
-                    material.id,
-                    material.density,
-                ]),
+                calculationMaterials
+                    .filter((material) => material.type === "dye")
+                    .map((material) => [
+                        material.id,
+                        material.density,
+                    ]),
             ),
 
             waxes: Object.fromEntries(
-                waxes.map((material) => [
-                    material.id,
-                    material.density,
-                ]),
+                calculationMaterials
+                    .filter((material) => material.type === "wax")
+                    .map((material) => [
+                        material.id,
+                        material.density,
+                    ]),
             ),
         };
-    }, [materials, sizesRecipe.fragranceMaterialId]);
+    }, [calculationMaterials, sizesRecipe.fragranceMaterialId]);
 
-    // Hämta behållarnas volymer från materialregistret.
+    // Behållarvolymer används i viktberäkningarna.
     const containers = useMemo<SizeWeightContainer[]>(
         () =>
-            materials
+            calculationMaterials
                 .filter((material) => material.type === "container")
                 .map((material) => ({
                     id: material.id,
                     volume: material.container_volume,
                 })),
-        [materials],
+        [calculationMaterials],
     );
 
-    // Samla materiallistorna som används av receptvalideringen.
+    // Valideringen kontrollerar material mot det aktuella registret,
+    // men använder snapshots för beräkningar i redigeringsläget.
     const validationMaterials = useMemo<RecipeValidationMaterials>(
         () => ({
-            containers,
+            containers: materials
+                .filter((material) => material.type === "container")
+                .map((material) => ({
+                    id: material.id,
+                    volume: material.container_volume,
+                })),
             dyes: materials.filter(
                 (material) => material.type === "dye",
             ),
@@ -102,11 +122,13 @@ export function useCalculatorRecipeCalculations({
             wicks: materials.filter(
                 (material) => material.type === "wick",
             ),
+            calculationContainers: containers,
+            calculationDensities: materialDensities,
         }),
-        [materials, containers],
+        [materials, containers, materialDensities],
     );
 
-    // Beräkna receptets ingredienser.
+    // Beräkna receptets ingredienser med rätt densiteter och behållarvolymer.
     const calculatedRecipe = useMemo(
         () =>
             calculateFullRecipe(
@@ -117,12 +139,20 @@ export function useCalculatorRecipeCalculations({
         [sizesRecipe, materialDensities, containers],
     );
 
-    // Använd sparade materialsnapshots vid redigering.
-    // Nya recept använder materialregistret.
+    // Kostnader använder snapshots i redigeringsläget.
     const materialCostSources = useMemo<MaterialCostSource[]>(
         () =>
             isEditMode
-                ? materialSnapshots
+                ? materialSnapshots.map((snapshot) => ({
+                    material_id: snapshot.material_id,
+                    name: snapshot.name,
+                    type: snapshot.type,
+                    price_per_unit: snapshot.price_per_unit,
+                    purchase_price: snapshot.purchase_price,
+                    purchase_quantity: snapshot.purchase_quantity,
+                    purchase_unit: snapshot.purchase_unit,
+                    density: snapshot.density,
+                }))
                 : materials.map((material) => ({
                     material_id: material.id,
                     name: material.name,
@@ -136,24 +166,24 @@ export function useCalculatorRecipeCalculations({
         [isEditMode, materialSnapshots, materials],
     );
 
-    // Gemensam kostnadsberäkning för ingredienser och pris.
-    const recipeCosts = useMemo<RecipeCost | null>(() => {
-        if (!calculatedRecipe) {
-            return null;
-        }
-
-        return calculateCosts(
+    // Beräkna kostnader först när ingrediensberäkningen är tillgänglig.
+    const recipeCosts = useMemo(
+        () =>
+            calculatedRecipe
+                ? calculateCosts(
+                    sizesRecipe.sizes,
+                    calculatedRecipe.sizes,
+                    materialCostSources,
+                    sizesRecipe.fragranceMaterialId,
+                )
+                : null,
+        [
             sizesRecipe.sizes,
-            calculatedRecipe.sizes,
-            materialCostSources,
             sizesRecipe.fragranceMaterialId,
-        );
-    }, [
-        sizesRecipe.sizes,
-        sizesRecipe.fragranceMaterialId,
-        calculatedRecipe,
-        materialCostSources,
-    ]);
+            calculatedRecipe,
+            materialCostSources,
+        ],
+    );
 
     return {
         materialDensities,

@@ -56,8 +56,8 @@ function MaterialTableRow({
                 ) : (
                     <span
                         className={`text-sm ${material.isArchived
-                                ? "text-muted"
-                                : "font-medium text-foreground"
+                            ? "text-muted"
+                            : "font-medium text-foreground"
                             }`}
                     >
                         {formatPrice(material.purchasePrice)}
@@ -66,9 +66,9 @@ function MaterialTableRow({
 
                 <span
                     className={`mt-0.5 block text-[11px] ${material.purchaseQuantity === null ||
-                            material.purchaseQuantity <= 0
-                            ? "text-danger"
-                            : "text-muted"
+                        material.purchaseQuantity <= 0
+                        ? "text-danger"
+                        : "text-muted"
                         }`}
                 >
                     {formatQuantity(material)}
@@ -78,8 +78,8 @@ function MaterialTableRow({
             <td className="px-4 py-3.5 text-right align-middle">
                 <span
                     className={`text-[13px] tabular-nums ${getUnitCost(material) === null
-                            ? "font-normal text-muted"
-                            : "font-semibold text-foreground"
+                        ? "font-normal text-muted"
+                        : "font-semibold text-foreground"
                         }`}
                 >
                     {formatUnitCost(material)}
@@ -92,6 +92,9 @@ function MaterialTableRow({
                     onClick={(event) => {
                         event.stopPropagation()
                         onEdit(material)
+                    }}
+                    onKeyDown={(event) => {
+                        event.stopPropagation()
                     }}
                     aria-label={`Redigera ${material.name}`}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-accent transition-colors hover:bg-icon-default-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -132,8 +135,8 @@ function DesktopTable({
                                 key={heading}
                                 scope="col"
                                 className={`whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-accent ${index === 2 || index === 3
-                                        ? "text-right"
-                                        : ""
+                                    ? "text-right"
+                                    : ""
                                     } ${index === 4 ? "text-center" : ""}`}
                             >
                                 {heading}

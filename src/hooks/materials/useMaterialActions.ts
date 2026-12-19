@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { MaterialInsert } from "../../types/material.types";
 import type { MaterialListItem } from "../../components/materials/MaterialInfo";
 import type { ModalAlertData } from "../../components/ui/ModalAlert";
@@ -31,6 +31,8 @@ export function useMaterialActions({
 
     const [isActionLoading, setIsActionLoading] = useState(false);
 
+    const actionInProgress = useRef(false);
+
     // Spara nytt eller uppdaterat material.
     const handleSaveMaterial = async (values: MaterialInsert) => {
         if (selectedMaterial) {
@@ -45,7 +47,9 @@ export function useMaterialActions({
 
     // Arkivera material.
     const handleArchiveMaterial = async () => {
-        if (!selectedMaterial) return;
+        if (!selectedMaterial || actionInProgress.current) return;
+
+        actionInProgress.current = true;
 
         setAlertModal((current) =>
             current ? { ...current, isLoading: true } : current,
@@ -71,13 +75,16 @@ export function useMaterialActions({
                 message: getMaterialActionError(error),
             });
         } finally {
+            actionInProgress.current = false;
             setIsActionLoading(false);
         }
     };
 
     // Återställa arkiverat material.
     const handleRestoreMaterial = async () => {
-        if (!selectedMaterial) return;
+        if (!selectedMaterial || actionInProgress.current) return;
+
+        actionInProgress.current = true;
 
         setAlertModal((current) =>
             current ? { ...current, isLoading: true } : current,
@@ -103,13 +110,16 @@ export function useMaterialActions({
                 message: getMaterialActionError(error),
             });
         } finally {
+            actionInProgress.current = false;
             setIsActionLoading(false);
         }
     };
 
     // Ta bort material permanent.
     const handleDeleteMaterial = async () => {
-        if (!selectedMaterial) return;
+        if (!selectedMaterial || actionInProgress.current) return;
+
+        actionInProgress.current = true;
 
         setAlertModal((current) =>
             current ? { ...current, isLoading: true } : current,
@@ -134,6 +144,7 @@ export function useMaterialActions({
                 message: getMaterialActionError(error),
             });
         } finally {
+            actionInProgress.current = false;
             setIsActionLoading(false);
         }
     };

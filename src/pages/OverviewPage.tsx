@@ -12,11 +12,13 @@ function OverviewPage() {
     const {
         data: recipesData = [],
         isLoading: isLoadingRecipes,
+        isError: isRecipesError,
     } = useRecipes()
 
     const {
         data: materialsData = [],
         isLoading: isLoadingMaterials,
+        isError: isMaterialsError,
     } = useMaterials()
 
     const recipeCounts = useMemo(() => {
@@ -61,12 +63,20 @@ function OverviewPage() {
                 <StatCard
                     title="Sparade recept"
                     value={
-                        isLoadingRecipes ? "..." : String(recipeCount)
+                        isLoadingRecipes
+                            ? "..."
+                            : isRecipesError
+                                ? "–"
+                                : String(recipeCount)
                     }
                     icon={<NotebookText size={20} strokeWidth={1.8} />}
                 >
                     <div className="hidden border-t border-row-border pt-3.5 sm:block">
-                        {hasRecipes ? (
+                        {isRecipesError ? (
+                            <p role="alert" className="mt-4 text-sm text-danger">
+                                Recepten kunde inte hämtas. Försök igen senare.
+                            </p>
+                        ) : hasRecipes ? (
                             <StatusBreakdown counts={recipeCounts} />
                         ) : (
                             <p className="mt-4 text-sm text-muted">
@@ -79,12 +89,20 @@ function OverviewPage() {
                 <StatCard
                     title="Aktiva material"
                     value={
-                        isLoadingMaterials ? "..." : String(materialCount)
+                        isLoadingMaterials
+                            ? "..."
+                            : isMaterialsError
+                                ? "–"
+                                : String(materialCount)
                     }
                     description="Arkiverade material räknas inte."
                     icon={<Package size={20} strokeWidth={1.8} />}
                 >
-                    {hasMaterials ? (
+                    {isMaterialsError ? (
+                        <p role="alert" className="text-sm text-danger">
+                            Materialen kunde inte hämtas. Försök igen senare.
+                        </p>
+                    ) : hasMaterials ? (
                         <p className="text-sm text-muted">
                             Dina aktiva material visas här.
                         </p>
@@ -100,7 +118,13 @@ function OverviewPage() {
                         Recept per status
                     </h2>
 
-                    <StatusBreakdown counts={recipeCounts} large />
+                    {isRecipesError ? (
+                        <p role="alert" className="text-center text-sm text-danger">
+                            Receptens status kunde inte hämtas.
+                        </p>
+                    ) : (
+                        <StatusBreakdown counts={recipeCounts} large />
+                    )}
                 </section>
 
                 <div className="col-span-full h-full lg:col-span-1">

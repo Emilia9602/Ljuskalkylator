@@ -9,7 +9,6 @@ type CandleSettingsProps = {
         maxExclusive?: boolean
     ) => boolean
     parseNumber: (value: string) => number
-    formatPrice: (value: number) => string
 }
 
 function formatVolume(value: number): string {

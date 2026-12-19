@@ -24,28 +24,6 @@ export function useCalculatorRecipeValidation({
     materialsError,
     calculatedRecipe,
 }: UseCalculatorRecipeValidationProps) {
-    const validationResult = useMemo(() => {
-        if (!hasAttemptedSubmit || materialsLoading || materialsError) {
-            return {
-                isValid: true,
-                errors: [] as RecipeValidationError[],
-            };
-        }
-
-        return validateRecipe(
-            recipeName,
-            sizesRecipe,
-            validationMaterials,
-        );
-    }, [
-        hasAttemptedSubmit,
-        materialsLoading,
-        materialsError,
-        recipeName,
-        sizesRecipe,
-        validationMaterials,
-    ]);
-
     const ingredientValidationResult = useMemo(
         () =>
             validateRecipe(
@@ -55,6 +33,22 @@ export function useCalculatorRecipeValidation({
             ),
         [recipeName, sizesRecipe, validationMaterials],
     );
+
+    const validationResult = useMemo(() => {
+        if (!hasAttemptedSubmit || materialsLoading || materialsError) {
+            return {
+                isValid: true,
+                errors: [] as RecipeValidationError[],
+            };
+        }
+
+        return ingredientValidationResult;
+    }, [
+        hasAttemptedSubmit,
+        materialsLoading,
+        materialsError,
+        ingredientValidationResult,
+    ]);
 
     const ingredientsComplete =
         calculatedRecipe !== null &&

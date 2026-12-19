@@ -140,7 +140,7 @@ function TemplateFormFields({
                     <input
                         id="template-reference-weight"
                         type="number"
-                        min="0"
+                        min="0.01"
                         step="any"
                         value={values.referenceWeight}
                         onChange={(event) =>

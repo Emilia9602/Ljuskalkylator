@@ -12,14 +12,12 @@ import CalculatorSaveStatus from "../components/calculator/CalculatorSaveStatus"
 import CalculatorPreviewButton from "../components/calculator/CalculatorPreviewButton";
 
 import type { SizesRecipe } from "../types/recipe.types";
-import type { Material } from "../types/material.types";
 import type { Settings } from "../types/settings.types";
 
 import { buildPreviewData } from "../utils/buildPreviewData";
 import { getRecipeWithDetails } from "../services/recipe.service";
 import { mapRecipeToSizesRecipe } from "../utils/recipes/mapRecipeToSizesRecipe";
 import { createDefaultSizesRecipe } from "../utils/recipes/createDefaultSizesRecipe";
-import { validateRecipe } from "../utils/validation/validateRecipe";
 
 import useMaterials from "../hooks/materials/useMaterials";
 import useSettings from "../hooks/settings/useSettings";
@@ -32,14 +30,22 @@ import { useCalculatorPreviewVisibility } from "../hooks/calculator/useCalculato
 
 // Tillfälliga värden som används internt medan inställningarna laddas.
 // De visas inte i formuläret och ersätts innan ett nytt recept kan användas.
-const initialSettingsFallback = {
+const initialSettingsFallback: Pick<
+    Settings,
+    | "default_fill_percentage"
+    | "default_fragrance_percentage"
+    | "pricing_method"
+    | "default_markup"
+    | "default_margin"
+    | "default_vat"
+> = {
     default_fill_percentage: 90,
     default_fragrance_percentage: 8,
     pricing_method: "markup",
     default_markup: 50,
     default_margin: 30,
     default_vat: 25,
-} as Settings;
+};
 
 function CalculatorPage() {
     const navigate = useNavigate();
@@ -203,7 +209,7 @@ function CalculatorPage() {
     // Beräkna ingredienser, materialkostnader och valideringsunderlag.
     const calculationData = useCalculatorRecipeCalculations({
         sizesRecipe,
-        materials: materials as Material[],
+        materials,
         isEditMode,
         materialSnapshots:
             recipeQuery.data?.recipe_material_snapshots ?? [],
@@ -227,7 +233,10 @@ function CalculatorPage() {
         calculatedRecipe,
     });
 
-    const { validationResult } = validationData;
+    const {
+        validationResult,
+        ingredientValidationResult,
+    } = validationData;
 
     // Hantera vad som ska uppdateras när en sparning lyckas.
     const handleSaved = (
@@ -348,14 +357,8 @@ function CalculatorPage() {
             return;
         }
 
-        const result = validateRecipe(
-            recipeName,
-            sizesRecipe,
-            validationMaterials,
-        );
-
-        if (!result.isValid) {
-            openValidationErrors(result.errors);
+        if (!ingredientValidationResult.isValid) {
+            openValidationErrors(ingredientValidationResult.errors);
             return;
         }
 
@@ -610,10 +613,9 @@ function CalculatorPage() {
                     materialSnapshots={
                         recipeQuery.data?.recipe_material_snapshots ?? []
                     }
-                    materials={materials as Material[]}
+                    materials={materials}
                     isEditMode={isEditMode}
                     hasAttemptedSubmit={hasAttemptedSubmit}
-                    onValidationErrorClick={handleValidationErrorClick}
                 />
 
                 <div

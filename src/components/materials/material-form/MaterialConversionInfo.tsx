@@ -40,7 +40,7 @@ function MaterialConversionInfo({
                         <input
                             id="material-density"
                             type="number"
-                            min="0"
+                            min="0.01"
                             step="0.01"
                             value={density}
                             onChange={(event) =>
@@ -84,7 +84,7 @@ function MaterialConversionInfo({
                         <input
                             id="material-volume"
                             type="number"
-                            min="0"
+                            min="1"
                             step="1"
                             value={containerVolume}
                             onChange={(event) =>

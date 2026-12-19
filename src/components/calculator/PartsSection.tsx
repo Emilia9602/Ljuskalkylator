@@ -501,7 +501,6 @@ function PartsSection({
                         mode="create"
                         initialValues={partToSaveAsTemplate}
                         onSave={savePartAsTemplate}
-                        onRename={async () => { }}
                         onCancel={closeSaveAsTemplate}
                     />
                 </TemplateFormModal>

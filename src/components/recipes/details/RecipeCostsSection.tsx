@@ -12,7 +12,6 @@ type RecipeCostsSectionProps = {
     sizes: RecipeSize[]
     materialPricesSavedAt: string
     usesCurrentPrices?: boolean
-    isCopy: boolean
     isArchived: boolean
     isOpen: boolean
     onToggle: () => void
@@ -50,13 +49,14 @@ function formatKr(value: number): string {
 }
 
 // En kategori är ofullständig om något material saknar kostnad.
-// costs innehåller då den kända delen. Äldre data markerar det med NaN.
+// Icke-numeriska värden ska alltid räknas som ofullständiga,
+// även om en sparad ofullständighetsflagga felaktigt är false.
 function isCostIncomplete(
     size: RecipeSize,
     key: CostCategoryKey,
 ): boolean {
     return (
-        size.costsIncomplete?.[key] ??
+        size.costsIncomplete?.[key] === true ||
         !Number.isFinite(size.costs[key])
     )
 }
@@ -85,7 +85,6 @@ function RecipeCostsSection({
     sizes,
     materialPricesSavedAt,
     usesCurrentPrices = false,
-    isCopy,
     isArchived,
     isOpen,
     onToggle,
@@ -203,9 +202,7 @@ function RecipeCostsSection({
 
     const priceNote = usesCurrentPrices
         ? "Utkastet använder aktuella priser från materialregistret. Priserna sparas med receptet när det markeras som Ej testat eller Godkänt."
-        : isCopy
-            ? `Materialpriserna är kopierade från originalet och motsvarar priserna som sparades ${formatDate(materialPricesSavedAt)}.`
-            : `Materialpriserna är sparade priser från ${formatDate(materialPricesSavedAt)}. De ändras inte automatiskt när materialregistret uppdateras.`
+        : `Materialpriserna är sparade priser från ${formatDate(materialPricesSavedAt)}. De ändras inte automatiskt när materialregistret uppdateras.`
 
     return (
         <RecipeDetailsSection

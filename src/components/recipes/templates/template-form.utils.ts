@@ -6,6 +6,10 @@ import type {
     WaxFormRow,
 } from "./template-form.types"
 
+function parseLocalizedNumber(value: string): number {
+    return Number(value.trim().replace(",", "."))
+}
+
 export function createTemplateFormValues(): TemplateFormValues {
     return {
         name: "",
@@ -116,7 +120,7 @@ export function validateTemplateForm(
         return "Ge mallen ett namn."
     }
 
-    const standardAmount = Number(values.referenceWeight)
+    const standardAmount = parseLocalizedNumber(values.referenceWeight)
 
     if (
         !values.referenceWeight.trim() ||
@@ -130,20 +134,23 @@ export function validateTemplateForm(
         return "Lägg till minst ett vax."
     }
 
-    const hasInvalidWaxRow = values.waxRows.some(
-        (row) =>
+    const hasInvalidWaxRow = values.waxRows.some((row) => {
+        const amount = parseLocalizedNumber(row.amount)
+
+        return (
             !row.materialId ||
             !row.amount.trim() ||
-            !Number.isFinite(Number(row.amount)) ||
-            Number(row.amount) <= 0
-    )
+            !Number.isFinite(amount) ||
+            amount <= 0
+        )
+    })
 
     if (hasInvalidWaxRow) {
         return "Välj vax och ange en giltig procentandel för varje rad."
     }
 
     const waxTotal = values.waxRows.reduce(
-        (total, row) => total + Number(row.amount),
+        (total, row) => total + parseLocalizedNumber(row.amount),
         0
     )
 
@@ -151,13 +158,16 @@ export function validateTemplateForm(
         return "Vaxprocenten måste tillsammans bli 100 %."
     }
 
-    const hasInvalidDyeRow = values.dyeRows.some(
-        (row) =>
+    const hasInvalidDyeRow = values.dyeRows.some((row) => {
+        const amount = parseLocalizedNumber(row.amount)
+
+        return (
             !row.materialId ||
             !row.amount.trim() ||
-            !Number.isFinite(Number(row.amount)) ||
-            Number(row.amount) <= 0
-    )
+            !Number.isFinite(amount) ||
+            amount <= 0
+        )
+    })
 
     if (hasInvalidDyeRow) {
         return "Kontrollera att alla färgämnen har material och en giltig mängd."
@@ -165,14 +175,24 @@ export function validateTemplateForm(
 
     if (
         values.fragranceMode !== "auto" &&
-        values.fragranceMode !== "none" &&
-        (
-            !values.fragranceValue.trim() ||
-            !Number.isFinite(Number(values.fragranceValue)) ||
-            Number(values.fragranceValue) <= 0
-        )
+        values.fragranceMode !== "none"
     ) {
-        return "Ange en giltig mängd för doftfördelningen."
+        const fragranceValue = parseLocalizedNumber(values.fragranceValue)
+
+        if (
+            !values.fragranceValue.trim() ||
+            !Number.isFinite(fragranceValue) ||
+            fragranceValue <= 0
+        ) {
+            return "Ange en mängd för doftfördelningen som är större än 0."
+        }
+
+        if (
+            values.fragranceMode === "pct" &&
+            fragranceValue > 100
+        ) {
+            return "Ange en procent mellan 0 och 100."
+        }
     }
 
     return null

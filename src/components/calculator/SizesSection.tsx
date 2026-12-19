@@ -389,7 +389,15 @@ function SizesSection({
                     const suggestedWeightError = (() => {
                         const error = suggestedWeightResult?.error
 
-                        if (!error) return null
+                        // En ny receptdel saknar ofta vaxmaterial innan
+                        // användaren har hunnit välja vax. Det är inte ett
+                        // fel som behöver visas som en varning här.
+                        if (
+                            !error ||
+                            error.type === "missing-wax-material"
+                        ) {
+                            return null
+                        }
 
                         if (error.type === "missing-wax-density") {
                             return {

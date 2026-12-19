@@ -53,9 +53,6 @@ interface CalculatorSectionsProps {
     isEditMode: boolean;
 
     hasAttemptedSubmit: boolean;
-    onValidationErrorClick: (
-        error: ValidationData["validationResult"]["errors"][number],
-    ) => void;
 }
 
 function CalculatorSections({

@@ -202,7 +202,8 @@ function IngredientsSection({
     const weightPerCandleValue = Number(selectedSize.weightPerCandle)
     const hasWeightPerCandle =
         selectedSize.weightPerCandle.trim() !== "" &&
-        Number.isFinite(weightPerCandleValue)
+        Number.isFinite(weightPerCandleValue) &&
+        weightPerCandleValue > 0
 
     const applySuggestedWeight = () => {
         if (suggestedWeight === null) return

@@ -188,18 +188,21 @@ function TemplateForm({
             setFragranceValueError(
                 fragranceMode === "pct"
                     ? "Ange en procent mellan 0 och 100."
-                    : "Ange en mängd på 0 g eller mer."
+                    : "Ange en mängd större än 0 g."
             )
             return false
         }
 
-        if (fragranceMode === "pct" && (numericValue < 0 || numericValue > 100)) {
-            setFragranceValueError("Ange en procent mellan 0 och 100.")
+        if (
+            fragranceMode === "pct" &&
+            (numericValue <= 0 || numericValue > 100)
+        ) {
+            setFragranceValueError("Ange en procent större än 0 och högst 100.")
             return false
         }
 
-        if (fragranceMode === "g" && numericValue < 0) {
-            setFragranceValueError("Ange en mängd på 0 g eller mer.")
+        if (fragranceMode === "g" && numericValue <= 0) {
+            setFragranceValueError("Ange en mängd större än 0 g.")
             return false
         }
 
@@ -220,6 +223,11 @@ function TemplateForm({
         }
 
         if (mode === "rename") {
+            if (!onRename) {
+                setFormError("Namnändring är inte tillgänglig.")
+                return
+            }
+
             setIsSaving(true)
 
             try {

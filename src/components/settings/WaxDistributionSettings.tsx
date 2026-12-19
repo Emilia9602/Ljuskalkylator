@@ -162,7 +162,7 @@ function WaxDistributionSettings({
 
                         return (
                             <div
-                                key={`${row.wax_material_id}-${index}`}
+                                key={index}
                                 className="flex flex-col gap-1.5"
                             >
                                 <div className="flex items-center gap-2">

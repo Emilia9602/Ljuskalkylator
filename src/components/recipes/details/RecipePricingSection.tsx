@@ -80,6 +80,10 @@ function RecipePricingSection({
 
                     const hasCompleteCost = sizeCost.status === "complete"
 
+                    const hasValidQuantity =
+                        Number.isFinite(sizeCost.quantity) &&
+                        sizeCost.quantity >= 0
+
                     const materialCostPerCandle = hasCompleteCost
                         ? sizeCost.costPerCandle
                         : sizeCost.knownCostPerCandle
@@ -118,8 +122,10 @@ function RecipePricingSection({
                                 </h3>
 
                                 <span className="text-[13px] text-muted">
-                                    {formatNumber(Number(size.quantity), 0)}{" "}
-                                    ljus ·{" "}
+                                    {hasValidQuantity
+                                        ? `${formatNumber(sizeCost.quantity, 0)} ljus`
+                                        : "Antal saknas"}
+                                    {" · "}
                                     {materialCostPerCandle === null
                                         ? "Kostnad saknas"
                                         : `${hasCompleteCost ? "" : "Minst "}${formatMoney(materialCostPerCandle)}/ljus i material`}
@@ -251,8 +257,8 @@ function RecipePricingSection({
 
                                             <span
                                                 className={`text-right text-sm font-bold tabular-nums ${calculation.remainingAmount! < 0
-                                                        ? "text-danger"
-                                                        : "text-foreground"
+                                                    ? "text-danger"
+                                                    : "text-foreground"
                                                     }`}
                                             >
                                                 {formatMoney(
@@ -275,23 +281,23 @@ function RecipePricingSection({
 
                                             <div className="flex items-baseline justify-between gap-2">
                                                 <span className="text-sm text-muted">
-                                                    {formatNumber(
-                                                        Number(size.quantity),
-                                                        0,
-                                                    )}{" "}
-                                                    ljus
+                                                    {hasValidQuantity
+                                                        ? `${formatNumber(sizeCost.quantity, 0)} ljus`
+                                                        : "Antal saknas"}
                                                 </span>
 
                                                 <span
                                                     className={`whitespace-nowrap text-sm font-bold tabular-nums ${calculation.remainingAmount! < 0
-                                                            ? "text-danger"
-                                                            : "text-foreground"
+                                                        ? "text-danger"
+                                                        : "text-foreground"
                                                         }`}
                                                 >
-                                                    {formatMoney(
-                                                        calculation.remainingAmount! *
-                                                        sizeCost.quantity,
-                                                    )}
+                                                    {hasValidQuantity
+                                                        ? formatMoney(
+                                                            calculation.remainingAmount! *
+                                                            sizeCost.quantity,
+                                                        )
+                                                        : "–"}
                                                 </span>
                                             </div>
                                         </div>
@@ -316,6 +322,29 @@ function RecipePricingSection({
                                                     %)
                                                 </span>
                                             </span>
+                                        </div>
+
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-sm text-muted">
+                                                För hela storleken
+                                            </span>
+
+                                            <div className="flex items-baseline justify-between gap-2">
+                                                <span className="text-sm text-muted">
+                                                    {hasValidQuantity
+                                                        ? `${formatNumber(sizeCost.quantity, 0)} ljus`
+                                                        : "Antal saknas"}
+                                                </span>
+
+                                                <span className="whitespace-nowrap text-sm font-bold tabular-nums text-foreground">
+                                                    {hasValidQuantity
+                                                        ? `Högst ${formatMoney(
+                                                            calculation.knownRemainingAmount! *
+                                                            sizeCost.quantity,
+                                                        )}`
+                                                        : "–"}
+                                                </span>
+                                            </div>
                                         </div>
 
                                         <p className="m-0 text-xs leading-relaxed text-muted">

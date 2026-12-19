@@ -26,9 +26,9 @@ function MobileMaterialRow({
     const materialType = getMaterialType(material.type)
     const missing = getMissingInfo(material)
     const unitCost = getUnitCost(material)
+    const purchaseQuantity = material.purchaseQuantity
     const hasQuantity =
-        material.purchaseQuantity !== null &&
-        material.purchaseQuantity > 0
+        purchaseQuantity !== null && purchaseQuantity > 0
 
     return (
         <li className="border-b border-row-border last:border-b-0">
@@ -43,8 +43,8 @@ function MobileMaterialRow({
                         <span
                             title={material.name}
                             className={`min-w-0 text-sm font-semibold leading-[1.3] ${material.isArchived
-                                    ? "text-muted"
-                                    : "text-foreground"
+                                ? "text-muted"
+                                : "text-foreground"
                                 }`}
                         >
                             {material.name}
@@ -85,11 +85,11 @@ function MobileMaterialRow({
                                         {formatPrice(material.purchasePrice)}
                                     </span>
 
-                                    {hasQuantity && (
+                                    {hasQuantity && purchaseQuantity !== null && (
                                         <span className="text-muted">
                                             {" "}
                                             för{" "}
-                                            {material.purchaseQuantity!.toLocaleString(
+                                            {purchaseQuantity.toLocaleString(
                                                 "sv-SE"
                                             )}{" "}
                                             {getUnitLabel(material.purchaseUnit)}
@@ -114,8 +114,8 @@ function MobileMaterialRow({
                     {missing.length > 0 && (
                         <span
                             className={`flex items-center gap-[5px] text-xs font-medium leading-none ${material.isArchived
-                                    ? "text-muted"
-                                    : "text-[#8A5248]"
+                                ? "text-muted"
+                                : "text-danger"
                                 }`}
                         >
                             <CircleAlert
@@ -133,10 +133,10 @@ function MobileMaterialRow({
 
                 <span
                     className={`whitespace-nowrap text-right text-[13px] font-semibold leading-[1.3] tabular-nums ${unitCost === null
-                            ? "font-normal text-muted"
-                            : material.isArchived
-                                ? "text-muted"
-                                : "text-foreground"
+                        ? "font-normal text-muted"
+                        : material.isArchived
+                            ? "text-muted"
+                            : "text-foreground"
                         }`}
                 >
                     {formatUnitCost(material)}

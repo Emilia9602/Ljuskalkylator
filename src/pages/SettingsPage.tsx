@@ -312,7 +312,6 @@ function SettingsPage() {
                     inputClass="min-h-12 w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20"
                     isValidNumber={isValidNumber}
                     parseNumber={parseNumber}
-                    formatPrice={formatPrice}
                 />
             </Card>
 

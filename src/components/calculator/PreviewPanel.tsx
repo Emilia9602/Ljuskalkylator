@@ -76,8 +76,8 @@ function PreviewPanel({
                     </span>
                     <span
                         className={`text-right text-sm font-bold tabular-nums ${preview.totalCostIncomplete
-                                ? "text-danger"
-                                : "text-foreground"
+                            ? "text-danger"
+                            : "text-foreground"
                             }`}
                     >
                         {preview.totalCost}
@@ -91,12 +91,6 @@ function PreviewPanel({
                     </h3>
 
                     {preview.sizes.map((size, index) => {
-                        const hasKnownCost = size.costPer !== "–";
-
-                        const hasKnownRemainingAmount =
-                            size.leftPer !== "–" &&
-                            size.leftPer !== "Kan inte beräknas än";
-
                         return (
                             <div
                                 key={`${size.name}-${index}`}
@@ -118,12 +112,12 @@ function PreviewPanel({
                                         </span>
                                         <span
                                             className={`shrink-0 whitespace-nowrap text-right font-medium tabular-nums ${size.incomplete
-                                                    ? "text-danger"
-                                                    : "text-foreground"
+                                                ? "text-danger"
+                                                : "text-foreground"
                                                 }`}
                                         >
                                             {size.incomplete &&
-                                                hasKnownCost &&
+                                                size.hasKnownCost &&
                                                 "Minst "}
                                             {size.costPer}
                                         </span>
@@ -155,7 +149,7 @@ function PreviewPanel({
                                         </span>
                                         <span className="shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-foreground">
                                             {size.incomplete &&
-                                                hasKnownRemainingAmount &&
+                                                size.hasKnownRemainingAmount &&
                                                 "Högst "}
                                             {size.leftPer}
                                         </span>

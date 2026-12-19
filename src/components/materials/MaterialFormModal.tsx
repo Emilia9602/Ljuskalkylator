@@ -52,6 +52,14 @@ function isMaterialFormDraft(value: unknown): value is MaterialFormDraft {
     )
 }
 
+function removeMaterialFormDraft() {
+    try {
+        sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+    } catch {
+        // Formuläret ska fortfarande kunna stängas om lagring inte är tillgänglig.
+    }
+}
+
 interface MaterialFormModalProps {
     isOpen: boolean
     material: MaterialListItem | null
@@ -125,11 +133,11 @@ function MaterialFormModal({
                 if (isMaterialFormDraft(parsedDraft)) {
                     savedDraft = parsedDraft
                 } else {
-                    sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+                    removeMaterialFormDraft()
                 }
             }
         } catch {
-            sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+            removeMaterialFormDraft()
         }
 
         const currentMaterialId = material?.id ?? null
@@ -262,7 +270,7 @@ function MaterialFormModal({
         `${value.toLocaleString("sv-SE", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 4,
-        })} kr`
+        })}\u00A0kr`
 
     const hasMissingCostInfo =
         missingKeys.has("price") || missingKeys.has("quantity")
@@ -281,7 +289,7 @@ function MaterialFormModal({
 
     // Rensa utkastet när användaren uttryckligen stänger formuläret.
     const handleClose = () => {
-        sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+        removeMaterialFormDraft()
         onClose()
     }
 
@@ -379,7 +387,7 @@ function MaterialFormModal({
 
         try {
             await onSave(values)
-            sessionStorage.removeItem(MATERIAL_FORM_DRAFT_KEY)
+            removeMaterialFormDraft()
             onClose()
         } catch (error) {
             console.error("Kunde inte spara material:", error)

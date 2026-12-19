@@ -267,15 +267,21 @@ export function useRecipeDetailsCalculations({
 
             uniqueContainers.set(size.container_id, {
                 id: size.container_id,
-                volume:
-                    snapshot?.container_volume ??
-                    currentContainer?.container_volume ??
-                    null,
+                volume: snapshot
+                    ? snapshot.container_volume
+                    : currentContainer?.container_volume ?? null,
             });
         });
 
         return Array.from(uniqueContainers.values());
     }, [data, currentMaterialsById]);
+
+    // Sparade recept använder snapshot-volymer.
+    // Utkast använder aktuella volymer från materialregistret.
+    const calculationContainers = useMemo(
+        () => (isDraft ? containers : savedContainerVolumes),
+        [isDraft, containers, savedContainerVolumes],
+    );
 
     const calculatedRecipe = useMemo(() => {
         if (!calculationInput) return null;
@@ -283,9 +289,9 @@ export function useRecipeDetailsCalculations({
         return calculateFullRecipe(
             calculationInput,
             materialDensities,
-            containers,
+            calculationContainers,
         );
-    }, [calculationInput, materialDensities, containers]);
+    }, [calculationInput, materialDensities, calculationContainers]);
 
     // Beräkna receptets totala doftmängd för samtliga ljus.
     const totalFragranceWeight = useMemo<number | null>(() => {
