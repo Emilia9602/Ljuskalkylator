@@ -115,13 +115,16 @@ function CalculatorPage() {
     const {
         openValidationError,
         openValidationErrors,
+        setSelectedSizeId,
     } = navigationData;
 
     // Håll reda på vilket recept som redan har lästs in.
     const loadedRecipeId = useRef<number | null>(null);
 
     // Håll reda på om standardvärdena för ett nytt recept har initierats.
-    const initializedNewRecipe = useRef(false);
+    // State i stället för ref, eftersom värdet styr vad som visas.
+    const [isNewRecipeInitialized, setIsNewRecipeInitialized] =
+        useState(false);
 
     // Fyll formuläret när det befintliga receptet har hämtats.
     useEffect(() => {
@@ -140,15 +143,13 @@ function CalculatorPage() {
         );
 
         setSizesRecipe(mapRecipeToSizesRecipe(recipe));
-        navigationData.setSelectedSizeId(
-            recipe.recipe_sizes[0]?.id ?? "",
-        );
+        setSelectedSizeId(recipe.recipe_sizes[0]?.id ?? "");
 
         setHasUnsavedChanges(false);
         setHasAttemptedSubmit(false);
 
         loadedRecipeId.current = recipe.id;
-    }, [recipeQuery.data, navigationData.setSelectedSizeId]);
+    }, [recipeQuery.data, setSelectedSizeId]);
 
     // Initiera ett nytt recept när inställningarna har hämtats.
     useEffect(() => {
@@ -160,7 +161,7 @@ function CalculatorPage() {
             waxRatiosQuery.isError ||
             !settings ||
             !waxRatios ||
-            initializedNewRecipe.current
+            isNewRecipeInitialized
         ) {
             return;
         }
@@ -168,12 +169,12 @@ function CalculatorPage() {
         const defaultRecipe = createDefaultSizesRecipe(settings, waxRatios);
 
         setSizesRecipe(defaultRecipe);
-        navigationData.setSelectedSizeId(defaultRecipe.sizes[0]?.id ?? "");
+        setSelectedSizeId(defaultRecipe.sizes[0]?.id ?? "");
 
         setHasUnsavedChanges(false);
         setHasAttemptedSubmit(false);
 
-        initializedNewRecipe.current = true;
+        setIsNewRecipeInitialized(true);
     }, [
         isEditMode,
         settings,
@@ -182,7 +183,8 @@ function CalculatorPage() {
         waxRatios,
         waxRatiosQuery.isLoading,
         waxRatiosQuery.isError,
-        navigationData.setSelectedSizeId,
+        isNewRecipeInitialized,
+        setSelectedSizeId,
     ]);
 
     // Markera receptet som ändrat när information eller inställningar uppdateras.
@@ -434,7 +436,7 @@ function CalculatorPage() {
         !isEditMode &&
         (settingsQuery.isLoading ||
             waxRatiosQuery.isLoading ||
-            !initializedNewRecipe.current)
+            !isNewRecipeInitialized)
     ) {
         return (
             <p role="status" className="p-6 text-muted">

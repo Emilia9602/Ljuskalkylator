@@ -42,8 +42,17 @@ export function useRecipeList({
         }))
     }, [recipeData])
 
-    const activeRecipes = recipes.filter((recipe) => !recipe.isArchived)
-    const archivedRecipes = recipes.filter((recipe) => recipe.isArchived)
+    // Dela upp recepten i aktiva och arkiverade.
+    // useMemo gör att listorna bara skapas om när recepten ändras.
+    const activeRecipes = useMemo(
+        () => recipes.filter((recipe) => !recipe.isArchived),
+        [recipes],
+    )
+
+    const archivedRecipes = useMemo(
+        () => recipes.filter((recipe) => recipe.isArchived),
+        [recipes],
+    )
 
     const counts = {
         alla: activeRecipes.length,
@@ -92,7 +101,7 @@ export function useRecipeList({
                 new Date(a.updatedAt).getTime()
             )
         })
-    }, [recipes, showingArchived, statusFilter, search, sort])
+    }, [activeRecipes, archivedRecipes, showingArchived, statusFilter, search, sort])
 
     return {
         recipes,
